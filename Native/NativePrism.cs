@@ -67,6 +67,9 @@ internal sealed unsafe class NativePrism : IDisposable
         sizeof(AtkUnitBase) == 0x238 && sizeof(AtkUldManager) == 0x90 && sizeof(AtkResNode) == 0xC0 &&
         sizeof(AtkComponentNode) == 0xD0 && sizeof(AtkComponentBase) == 0xC0 &&
         sizeof(AtkComponentButton) == 0xF0 && sizeof(AtkComponentGaugeBar) == 0x1A8 &&
+        sizeof(AtkComponentSlider) == 0x100 && sizeof(AtkComponentScrollBar) == 0x140 &&
+        sizeof(AtkUldComponentDataSlider) == 0x34 && sizeof(AtkUldComponentDataCheckBox) == 0x1C &&
+        sizeof(AtkImageNode) == 0xD0 && sizeof(AtkComponentCheckBox) == 0x110 &&
         sizeof(AtkUldComponentInfo) == 0x18 && sizeof(AtkNineGridNode) == 0xE0 &&
         sizeof(AtkUldPartsList) == 0x10 && sizeof(AtkUldPart) == 0x10 &&
         sizeof(AtkUldAsset) == 0x20 && sizeof(AtkTexture) == 0x18;

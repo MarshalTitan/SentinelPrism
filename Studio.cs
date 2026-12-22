@@ -163,6 +163,11 @@ internal sealed partial class Feature
                 r.Value("Atlas pixel data",$"{v.TextureBytes:N0} bytes");
                 r.Value("Observed windows / surfaces",$"{v.Windows} / {v.Nodes}");
                 r.Value("Checks / conflicts",$"{v.Scans} / {v.Conflicts}");
+                if(r.Button("copyReport","Copy surface readings"))
+                {
+                    try { ImGui.SetClipboardText(SurfaceReport()); note="Copied local counts. No account or character data is included."; }
+                    catch { note="Clipboard unavailable."; }
+                }
                 r.Paragraph("Open a target in game and check its readings here. A matched surface does not prove visibility or correct compositing. GPU frame time is unavailable.");
                 foreach (var g in NativeCatalog.Groups.Where(g=>settings.Groups.Contains(g.Id)))
                 {
@@ -175,6 +180,8 @@ internal sealed partial class Feature
                 if (r.Toggle("plates","Inner backgrounds",settings.Panels)) { settings.Panels=!settings.Panels; Changed(); }
                 if (r.Toggle("buttons","Button backgrounds",settings.Buttons)) { settings.Buttons=!settings.Buttons; Changed(); }
                 if (r.Toggle("tabs","Native tab backgrounds",settings.Tabs)) { settings.Tabs=!settings.Tabs; Changed(); }
+                if (r.Toggle("rails","Slider and scrollbar plates",settings.Rails)) { settings.Rails=!settings.Rails; Changed(); }
+                if (r.Toggle("checks","Checkbox background tint",settings.Checks)) { settings.Checks=!settings.Checks; Changed(); }
                 r.Paragraph("Appearance in the sidebar controls this plugin window. Native Windows and HUD Elements select the game surfaces.");
                 r.Line("Emergency command",Mint,true);
                 r.Paragraph("/sprism off removes the finish. /sprism restore also clears build approval. Your presets are retained.");
@@ -182,6 +189,20 @@ internal sealed partial class Feature
                 break;
         }
         r.End();
+    }
+    internal string SurfaceReport()
+    {
+        var s = Stats;
+        var text = new System.Text.StringBuilder("Sentinel Prism ").AppendLine(typeof(Plugin).Assembly.GetName().Version?.ToString());
+        text.AppendLine($"Enabled {Enabled} | compatible {s.Compatible} | HUD {hud} | UI manager {mods} | quality {Active.Quality}");
+        text.AppendLine($"Surfaces {s.Nodes} | CPU sample {s.ScanMs:F3} ms | peak {s.PeakMs:F3} ms | plate bytes {s.TextureBytes}");
+        foreach (var g in NativeCatalog.Groups)
+        {
+            if (!settings.Groups.Contains(g.Id)) continue;
+            var group = native?.GroupStats(g.Id) ?? default;
+            text.AppendLine($"{g.Id} | checks {group.Scans} | windows {group.Windows} | surfaces {group.Nodes} | skipped {group.Conflicts}");
+        }
+        return text.ToString();
     }
     private void Sync(ref Rows r)
     {
@@ -226,6 +247,13 @@ internal sealed partial class Feature
         if (page!=7) GalleryCard(c,ref r,Effective);
         if (page==4)
         {
+            if (Enabled && Stats.Status.Contains("fallback",StringComparison.OrdinalIgnoreCase))
+            {
+                r.Line("Only tint, opacity and contrast are available in fallback.",Gold);
+                int opacity=100-r.Slider("alpha","Transparency",100-f.Opacity,0,50);
+                if(opacity!=f.Opacity) Edit(f with {Opacity=opacity});
+                return;
+            }
             if (f.Quality>0) f=f with { Frost=r.Slider("frost","Frost intensity",f.Frost) };
             else r.Line("Choose Balanced or above to adjust frost.",Muted);
             f=f with {
@@ -254,7 +282,7 @@ internal sealed partial class Feature
                 if (ImGui.ColorEdit3("Selected accent",ref accent,ImGuiColorEditFlags.NoInputs|ImGuiColorEditFlags.NoOptions)) f=f with {Accent=Finish.Pack(accent)};
                 r.Y+=ImGui.GetItemRectSize().Y/c.Scale+17;
             }
-            f=f with { Saturation=r.Slider("sat","Tint saturation",f.Saturation) };
+            if (!Enabled || !Stats.Status.Contains("fallback",StringComparison.OrdinalIgnoreCase)) f=f with { Saturation=r.Slider("sat","Tint saturation",f.Saturation) };
         }
         else if (page==6)
         {

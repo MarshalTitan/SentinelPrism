@@ -2,6 +2,7 @@ using SentinelPrism;
 using SentinelCore.Ipc;
 using SentinelCore.UI;
 using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json;
 
 int checks=0;
@@ -10,6 +11,10 @@ void Require(bool condition,string reason)
     if(!condition) throw new Exception(reason);
     checks++;
 }
+var dalamud = typeof(Dalamud.Plugin.IDalamudPluginInterface).Assembly;
+var header = dalamud.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(x => x.Key == "GitHashClientStructs")?.Value;
+Console.WriteLine($"API assembly {dalamud.GetName().Version}, ClientStructs metadata {header}");
+Require(NativePrism.KnownHeaders(dalamud.GetName().Version!, header),"Actual pinned runtime must pass the header check");
 var s=new Settings();
 var saves=0;
 using var f=new Feature(s,()=>saves++);
@@ -57,6 +62,9 @@ Require(Call("status").Theme=="Liquid Crystal","Unavailable Profiles fallback");
 s.Groups.Add("casts");
 Require(!s.Style(s.Base,true,false).Groups.Contains("casts") && s.Style(s.Base,false,false).Groups.Contains("casts"),"HUD handoff");
 Require(s.Style(s.Base,false,true) is {Quality:0,ReducedMotion:true, IntervalMs:>=750},"Background budgets");
+s.Rails=s.Checks=false;
+Require(s.Style(s.Base,false,false) is { Rails:false, Checks:false },"Native rail and check opt-outs");
+Require(!f.SurfaceReport().Contains(key) && !f.SurfaceReport().Contains("Field 1"),"Anonymous local counts");
 s.Delete("Gold");
 var old=Newtonsoft.Json.JsonConvert.SerializeObject(s);
 var restored=Newtonsoft.Json.JsonConvert.DeserializeObject<Settings>(old)!;

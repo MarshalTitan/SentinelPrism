@@ -18,6 +18,8 @@ public sealed class Settings : SentinelPreferences
     public int Interval { get; set; } = 200;
     public bool Buttons { get; set; } = true;
     public bool Tabs { get; set; } = true;
+    public bool Rails { get; set; } = true;
+    public bool Checks { get; set; } = true;
     public bool Panels { get; set; } = true;
     public HashSet<string> Groups { get; set; } = new(NativeCatalog.Groups.Take(8).Select(g => g.Id));
     public Finish Base { get; set; } = new();
@@ -60,7 +62,7 @@ public sealed class Settings : SentinelPreferences
         id is "parameters" or "casts" or "target" or "focus" or "experience" or "party" or "alliance" or "limit" or "tracker";
     internal NativeStyle Style(Finish f, bool hud, bool economize) => f.Style() with
     {
-        Enabled = Enabled, Buttons = Buttons, Tabs = Tabs, Panels = Panels,
+        Enabled = Enabled, Buttons = Buttons, Tabs = Tabs, Panels = Panels, Rails = Rails, Checks = Checks,
         Groups = NativeCatalog.Groups.Where(g => Groups.Contains(g.Id) && !(hud && Reserved(g.Id))).Select(g=>g.Id).ToArray(),
         IntervalMs = economize ? Math.Max(750, Interval) : Interval,
         ReducedMotion = economize || f.ReducedMotion, Quality = economize ? 0 : f.Quality

@@ -57,7 +57,7 @@ def stamp():
     if not re.fullmatch(r"[a-f0-9]{40}",commit) or commit != os.environ.get("GITHUB_SHA",commit):
         raise ValueError("Build commit mismatch")
     with zipfile.ZipFile(installer) as z:
-        entries = [(i.filename.replace(chr(92),"/"), z.read(i)) for i in z.infolist()]
+        entries = [(i.filename.replace(chr(92),"/"), z.read(i)) for i in z.infolist() if i.filename != "SOURCE_COMMIT.txt"]
     entries.append(("SOURCE_COMMIT.txt", (commit+"\n").encode()))
     with zipfile.ZipFile(installer, "w") as z:
         for key, body in sorted(entries):
@@ -82,6 +82,8 @@ def validate(libraries):
         info = json.loads(z.read(name + ".json"))
         if (info["AssemblyVersion"], info["DalamudApiLevel"], info["InternalName"]) != (version, 15, name):
             raise ValueError("Wrong release identity")
+        if (info.get("Name"),info.get("Author"),info.get("RepoUrl"),info.get("SupportsProfiles")) != ("Sentinel Prism","MTitan",f"https://github.com/{repo}", True):
+            raise ValueError("Missing profile support or wrong manifest metadata")
         if info.get("IconUrl") != f"https://raw.githubusercontent.com/{repo}/main/assets/icon.png":
             raise ValueError("Wrong public icon URL")
         if hashlib.sha256(z.read(paths["assets/icon.png"])).hexdigest() != "aac643ff3b0839951c4b198ede16f30a70decd2497f4a0a4bf2897b8da4c03d4":
@@ -108,7 +110,7 @@ def publish(info):
     remote = None
     if manifest.exists():
         remote = json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/contents/repo.json"]))
-        if base64.b64decode(remote["content"]) != manifest.read_bytes():
+        if json.loads(base64.b64decode(remote["content"])) != json.loads(manifest.read_bytes()):
             raise ValueError("Parallel manifest edit")
     info.update(TestingAssemblyVersion=version, TestingDalamudApiLevel=15, SupportsProfiles=True,
                 DownloadLinkInstall=url, DownloadLinkUpdate=url, DownloadLinkTesting=url,

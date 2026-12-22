@@ -25,6 +25,8 @@ internal sealed record NativeStyle
     public bool ReducedMotion { get; init; }
     public bool Buttons { get; init; } = true;
     public bool Tabs { get; init; } = true;
+    public bool Rails { get; init; } = true;
+    public bool Checks { get; init; } = true;
     public bool Panels { get; init; } = true;
     public int IntervalMs { get; init; } = 160;
 }

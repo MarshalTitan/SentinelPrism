@@ -34,8 +34,8 @@ internal sealed unsafe class NativeAtlas : IDisposable
             {
                 var kind = (GlassAtlas.Surface)i;
                 bool button = kind is GlassAtlas.Surface.Button or GlassAtlas.Surface.Selected;
-                if (button && !style.Tabs && !style.Buttons) continue;
-                if (kind == GlassAtlas.Surface.Panel && !style.Panels) continue;
+                if (button && !style.Tabs && !style.Buttons && !style.Rails) continue;
+                if (kind == GlassAtlas.Surface.Panel && !style.Panels && !style.Rails) continue;
                 int width = button ? 64 : side, height = button ? 32 : side;
                 var rgba = GlassAtlas.Render(style, width, height, kind);
                 using var wrap = textures.CreateFromRaw(RawImageSpecification.Rgba32(width, height), rgba, "Sentinel Prism " + kind);

@@ -100,11 +100,12 @@ internal sealed partial class Feature : IDisposable
             if (disposed) return;
             long now = Environment.TickCount64;
             if (saveAt != 0 && now >= saveAt) Flush();
+            if (sampled != null && recentlyOpen <= now) ReleasePreview();
             if (now < nextCheck && !dirty) return;
             nextCheck = now + 350;
             try
             {
-                if (now >= nextBackground && (Enabled || recentlyOpen > now || dirty || build.Length == 0))
+                if (now >= nextBackground && (Enabled || recentlyOpen > now || dirty))
                 {
                     nextBackground = now + 2200;
                     CheckBuild(native!.BuildKey);
@@ -114,7 +115,7 @@ internal sealed partial class Feature : IDisposable
                     dirty |= oldHud != hud;
                     hub = Loaded("SentinelHub");
                     mods = Loaded("Penumbra") || Loaded("Aetherment");
-                    if (Loaded("SentinelProfiles"))
+                    if ((settings.Links.Count > 0 || recentlyOpen > now) && Loaded("SentinelProfiles"))
                     {
                         try { ReadProfile(pi.GetIpcSubscriber<string>("SentinelProfiles.Hub.v1.Snapshot").InvokeFunc()); }
                         catch { ReadProfile(null); }
