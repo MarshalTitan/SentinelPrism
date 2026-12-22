@@ -6,6 +6,14 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. No game installation files or mod collections are written.
 
+## Changes in 0.1.1.0
+
+- **Selection** follows the native checked state, including alternate visible faces. A bright underline marks the active tab. Focus and hover leave the selection alone.
+- **Frame edges** are removed for the duration of a draw when a matching full window face was replaced. Canvas windows keep their native backing. The Fishing Log can still style its list rows independently. Short headings in the Challenge Log have their own treatment.
+- **Native Windows → Add character, logs, menus and duties** includes 12 groups in one click. It keeps existing choices and leaves HUD and master activation unchanged. New candidates include PvP Character, PvP Profile, Companion, Gold Saucer, Duty Menu, Duty Recorder settings, Collection and both sides of Master's Bestiary. Recognized book and PvP pages use pale glass to preserve dark type.
+- **Crystal job, crafting, menu and fishing icons** can be switched off independently. Preview examples under **Theme Gallery**. The procedural designs use specific class/job identifiers, recipe controls and menu or fishing texture regions. Items, fish, actions, status effects and unknown images keep their original art.
+- **Diagnostics → Copy surface readings** includes counts per observed addon from the last two minutes. Look for swaps, hidden frame layers, active tabs, headings, icons and protected canvases. A window without a compatible replacement can still show native textures.
+
 ## Install and try
 
 1. Add [the public Sentinel feed](https://raw.githubusercontent.com/MarshalTitan/Sentinel/main/repo.json) under Dalamud Settings → Experimental → Custom Plugin Repositories. Save, refresh the installer and install **Sentinel Prism**. Update **Sentinel Hub** to 0.19.1.0 or later if using Hub controls.
@@ -35,7 +43,7 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 ## What the effects do
 
-The native game composites translucent material over the current environment. Frost, highlights, shallow shadows, rounding and rim lighting are generated from original artwork code. No scene blur, true optical refraction, lighting sensor or scene capture is present. Native text, icons and input geometry remain under game control. See [rendering research](docs/RESEARCH.md), [coverage by addon](docs/COVERAGE.md) and the [validation guide](docs/TESTING.md).
+The native game composites translucent material over the current environment. Frost, highlights, shallow shadows, rounding and rim lighting are generated from original artwork code. No scene blur, true optical refraction, lighting sensor or scene capture is present. Prism substitutes artwork on existing nodes during the game draw. It leaves text, input geometry and unmatched artwork under game control. See [rendering research](docs/RESEARCH.md), [coverage by addon](docs/COVERAGE.md) and the [validation guide](docs/TESTING.md).
 
 ## Build the exact tag
 

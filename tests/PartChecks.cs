@@ -64,7 +64,37 @@ internal static unsafe partial class SurfaceFixChecks
         Check(frame.Framed && frame.Hidden == 1 && n->Color.A == 0 && n->Alpha_2 == 0, "No old gradation over new frame");
         frame.Restore();
         Check(n->Color.A == 255 && n->Alpha_2 == 255 && n->AddGreen == 18, "Gradation restored");
+        // The same layer can be owned by the root instead of the window.
+        AtkResNode** outer = stackalloc AtkResNode*[2];
+        outer[0] = nodes[0]; outer[1] = n;
+        Manager(&unit->UldManager, outer, 2);
+        Manager(&((AtkComponentBase*)&window)->UldManager, children, 1, &type);
+        frame.Begin(unit, Group("Inventory"), Style, plates, 330, "Inventory");
+        Check(frame.Framed && frame.Hidden == 1 && n->Color.A == 0, "Root gradient removed with confirmed frame");
+        frame.Restore();
+        Check(n->Color.A == 255, "Root gradient restored");
         resource->TexPathHash = 0;
+
+        // A configuration page can host another component's tab strip.
+        AtkComponentTab tab = default;
+        AtkComponentNode sub = default;
+        AtkUldComponentInfo tabType = new() { ComponentType = ComponentType.Tab };
+        var face = Grid(list, 82, 150, 20);
+        var previous = face;
+        AtkResNode** faces = stackalloc AtkResNode*[1];
+        faces[0] = (AtkResNode*)&face;
+        Component(&sub, (AtkComponentBase*)&tab, &tabType, faces, 1, 83);
+        ((AtkComponentButton*)&tab)->Flags = 1u << 18;
+        children[1] = (AtkResNode*)&sub;
+        Manager(&((AtkComponentBase*)&window)->UldManager, children, 2, &type);
+        Manager(&unit->UldManager, outer, 1);
+        frame.Begin(unit, Group("ConfigCharacter"), Style, plates, 340, "ConfigCharacter");
+        Check(frame.ActiveTabs == 1 && face.PartsList == &plates[(int)Surface.Selected].List, "Nested tab");
+        frame.Restore();
+        Check(Same(&face, &previous), "Nested tab restoration");
+        frame.Begin(unit, Group("ConfigCharacter"), Style with { Tabs = false }, plates, 350, "ConfigCharacter");
+        Check(frame.TabsDrawn == 0 && Same(&face, &previous), "Nested tab opt-out");
+        frame.Restore();
     }
 
     private static void ReusedRows(AtkUnitBase* unit, AtkUldPartsList* parts, NativeAtlas.Plate* plates)

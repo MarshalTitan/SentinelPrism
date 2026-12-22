@@ -111,7 +111,7 @@ internal sealed unsafe partial class NativeDraw
         }
     }
 
-    private void Tab(int parent, AtkComponentBase* cm, NativeStyle style, NativeAtlas.Plate* plates, long now, ref int budget)
+    private void Tab(int parent, AtkComponentBase* cm, NativeStyle style, NativeAtlas.Plate* plates, long now, ref int budget, int child = -1)
     {
         var owner = (AtkResNode*)cm->OwnerNode;
         var button = (AtkComponentButton*)cm;
@@ -138,7 +138,7 @@ internal sealed unsafe partial class NativeDraw
             if (Canvas && n->Height > 48 || !named && !(n->Type == NodeType.NineGrid &&
                 (wide || n == button->ButtonBGNode && n->Width >= 32 && n->Height >= 14))) continue;
             if (named && (n->Width < 24 || n->Height < 10)) continue;
-            PaintGrid(parent, j, selected ? Surface.Selected : Surface.Inactive, style, plates, glow);
+            PaintGrid(parent, j, selected ? Surface.Selected : Surface.Inactive, style, plates, glow, child);
         }
         if (Count > before) { TabsDrawn++; if (selected) ActiveTabs++; }
     }
@@ -157,18 +157,21 @@ internal sealed unsafe partial class NativeDraw
             (m->LoadedState == AtkLoadState.Loaded || (cm->ComponentFlags & 1) != 0);
     }
 
-    private void Symbols(int parent, AtkComponentBase* cm, NativeStyle style, ref int budget)
+    private void Inside(int parent, AtkComponentBase* cm, NativeStyle style, NativeAtlas.Plate* plates, long now, ref int budget)
     {
         var m = &cm->UldManager;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
         {
             var n = m->NodeList[j];
             if (!Visible(n)) continue;
-            if (n->Type == NodeType.Image) Symbol(parent, j, cm, n, style);
+            if (iconSheet != null && n->Type == NodeType.Image) Symbol(parent, j, cm, n, style);
             if (!IsComponent(n)) continue;
             var child = ((AtkComponentNode*)n)->Component;
             if (!Ready(child, (AtkComponentNode*)n)) continue;
             var sub = &child->UldManager;
+            if (style.Tabs && ((AtkUldComponentInfo*)sub->Objects)->ComponentType is ComponentType.Tab or ComponentType.RadioButton)
+                Tab(parent, child, style, plates, now, ref budget, j);
+            if (iconSheet == null) continue;
             for (int k = 0; k < sub->NodeListCount && budget-- > 0; k++)
             {
                 var icon = sub->NodeList[k];

@@ -166,7 +166,18 @@ internal sealed unsafe partial class NativeDraw
             if (area > best) { largest = i; best = area; }
         }
 
-        if (Canvas || largest < 0) return;
+        if (Canvas) return;
+        if (largest < 0)
+        {
+            // Some windows put the gradient outside the window component.
+            if (Framed)
+                for (int i = 0; i < manager->NodeListCount && budget-- > 0; i++)
+                {
+                    var n = manager->NodeList[i];
+                    if (Visible(n) && FrameAsset(n)) Hide(-1, i, style);
+                }
+            return;
+        }
         bool standalone = unit->WindowNode == null || group.Id == "item";
         var primary = manager->NodeList[largest];
         if (group.Hud)
@@ -190,7 +201,9 @@ internal sealed unsafe partial class NativeDraw
         {
             var n = manager->NodeList[i];
             if (i == largest || !Visible(n)) continue;
-            if (Framed && FrameAsset(n))
+            if (Framed && (FrameAsset(n) || Backing(n, 76, 30) && Full(primary, unit->RootNode) &&
+                n->Width == primary->Width && n->Height == primary->Height &&
+                n->X == primary->X && n->Y == primary->Y && n->ParentNode == primary->ParentNode))
                 Hide(-1, i, style);
             else if (style.Panels && (Backing(n, 96, 56) || paper && PaperImage(n)) &&
                 (paper || (long)n->Width * n->Height < best * .90))
@@ -202,12 +215,11 @@ internal sealed unsafe partial class NativeDraw
     {
         var owner = (AtkComponentNode*)unit->UldManager.NodeList[parent];
         var component = owner->Component;
-        if (component == null || component->OwnerNode != owner) return;
+        if (!Ready(component, owner)) return;
         var m = &component->UldManager;
-        if (m->BaseType != AtkUldManagerBaseType.Component || m->Objects == null || !Valid(m)) return;
-        if (m->LoadedState != AtkLoadState.Loaded && (component->ComponentFlags & 1) == 0) return;
         var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
-        if (iconSheet != null) Symbols(parent, component, style, ref budget);
+        if (!group.Hud && (iconSheet != null || style.Tabs))
+            Inside(parent, component, style, plates, now, ref budget);
         if (type == ComponentType.Window)
         {
             if (!group.Hud && !Canvas) Frame(parent, component, style, plates, ref budget);
@@ -423,7 +435,10 @@ internal sealed unsafe partial class NativeDraw
         change.Applied = change.Original;
         if (change.Borrowed != null)
         {
-            change.Applied.ClearNativeTint();
+            // Preserve intentional disabled appearance on buttons and symbols.
+            if (kind is not (Surface.Button or Surface.Inactive) || owner == null ||
+                (owner->NodeFlags & NodeFlags.Enabled) != 0)
+                change.Applied.ClearNativeTint();
             Replaced++;
             if (symbol >= 0) SymbolsDrawn++;
         }
