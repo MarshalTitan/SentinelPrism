@@ -23,7 +23,7 @@ internal sealed unsafe class NativePrism : IDisposable
     }
 
     private readonly record struct Reading(long At, int Replacements, int Tints, int Hidden,
-        int Active, int Tabs, int Headings, int Icons, bool Canvas, bool Frame);
+        int Active, int Tabs, int Headings, int Icons, bool Canvas, bool Frame, int Buttons, int Popups, int Insets);
     private readonly Dictionary<string, Reading> recent = new(StringComparer.Ordinal);
     internal void AppendDetails(System.Text.StringBuilder text)
     {
@@ -32,7 +32,7 @@ internal sealed unsafe class NativePrism : IDisposable
         {
             long seconds = (now - entry.At) / 1000;
             if (seconds > 120 || !byName[name].Enabled) continue;
-            text.AppendLine($"{name} | {seconds}s ago | swaps {entry.Replacements} | tint {entry.Tints} | frame {entry.Frame} | edges removed {entry.Hidden} | selected/tabs {entry.Active}/{entry.Tabs} | headings {entry.Headings} | icons {entry.Icons} | protected canvas {entry.Canvas}");
+            text.AppendLine($"{name} | {seconds}s ago | swaps {entry.Replacements} | tint {entry.Tints} | frame {entry.Frame} | layers removed {entry.Hidden} | insets {entry.Insets} | buttons {entry.Buttons} | popups {entry.Popups} | selected/tabs {entry.Active}/{entry.Tabs} | headings {entry.Headings} | icons {entry.Icons} | protected canvas {entry.Canvas}");
         }
     }
 
@@ -256,7 +256,8 @@ internal sealed unsafe class NativePrism : IDisposable
                 atlas == null ? null : atlas.Icons);
             atlas?.Request(free.RequestedIcons);
             recent[args.AddonName] = new(now, free.Replaced, free.Count - free.Replaced - free.Hidden,
-                free.Hidden, free.ActiveTabs, free.TabsDrawn, free.Headings, free.SymbolsDrawn, free.Canvas, free.Framed);
+                free.Hidden, free.ActiveTabs, free.TabsDrawn, free.Headings, free.SymbolsDrawn, free.Canvas, free.Framed,
+                free.ButtonsDrawn, free.PopupFrames, free.Insets);
             probe.Scans++;
             scans++;
             probe.Windows++;

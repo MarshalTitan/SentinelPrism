@@ -5,24 +5,28 @@ namespace SentinelPrism;
 
 internal sealed unsafe partial class NativeDraw
 {
-    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab }
+    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab, List, Button }
     private static readonly Dictionary<uint, Asset> Known = Index();
     private static Dictionary<uint, Asset> Index()
     {
         Dictionary<uint, Asset> result = [];
-        foreach (string skin in new[] { "WindowA", "WindowB", "WindowF", "WindowH" })
+        foreach (string skin in new[] { "WindowA", "WindowB", "WindowF", "WindowH", "WindowPvP" })
         foreach (string state in new[] { "", "_Bg", "_BgNormal", "_BgSelected" })
         foreach (string side in new[] { "_Corner", "_H", "_V", "_HV" })
             IconArt.RegisterSheet(result, skin + state + side, Asset.Shell);
         foreach (string sheet in new[] { "WindowA_Gradation", "WindowA_Gradiant", "WindowB_Gradation" })
             IconArt.RegisterSheet(result, sheet, Asset.Gradient);
         foreach (string sheet in new[] { "WindowB", "Journal", "Journal_Frame", "Achievement", "AchievementInfo",
-            "MonsterNoteBook", "XBMMonsterNotebook", "XBMMonsterBookDetail", "PvpProfile", "PvP" })
+            "MonsterNoteBook", "XBMMonsterNotebook", "XBMMonsterBookDetail", "PvpProfile", "PvP", "Orchestrion", "OrchestrionSubWindow", "VVDFinder" })
             IconArt.RegisterSheet(result, sheet, Asset.Paper);
-        foreach (string sheet in new[] { "ListItemA", "ListItemB", "ListItemC", "ListItem", "ContentsNote", "TreeList" })
+        foreach (string sheet in new[] { "ListItemA", "ListItemB", "ListItemC", "ListItem", "ContentsNote", "TreeList", "MonsterNote", "MonsterNoteBook_Row", "GoldSaucerCardDeck" })
             IconArt.RegisterSheet(result, sheet, Asset.Strip);
         foreach (string sheet in new[] { "TabButtonA", "TabButtonB", "TabButtonC" })
             IconArt.RegisterSheet(result, sheet, Asset.Tab);
+        foreach (string sheet in new[] { "ListA", "ListB", "ContextMenu", "MenuA" })
+            IconArt.RegisterSheet(result, sheet, Asset.List);
+        foreach (string sheet in new[] { "ButtonA", "ButtonA_Custom", "ButtonB" })
+            IconArt.RegisterSheet(result, sheet, Asset.Button);
         return result;
     }
 
@@ -51,6 +55,7 @@ internal sealed unsafe partial class NativeDraw
             || name.StartsWith("XBMMonster", StringComparison.Ordinal);
         rows = paper || name is "FishingNote" or "ContentsNote" or "FishGuide2" or "GoldSaucerInfo" or
             "ConfigCharacter" or "ConfigSystem" or "ConfigLog" or "RecipeNote" or "ContentsFinderMenu";
+        ConfigureControls();
         iconSheet = style.Icons && name is ("Character" or "CharacterClass" or "CharacterInspect" or "GearSetList"
             or "PvPCharacter" or "PvpProfile" or "PvpProfileAction" or "_MainCommand" or "_MainCross"
             or "SystemMenu" or "ConfigPartyListRoleSort" or "RecipeNote" or "FishingNote" or "FishGuide2")
@@ -61,15 +66,7 @@ internal sealed unsafe partial class NativeDraw
     // resources outside the live ULD part table are read.
     private static Asset Sheet(AtkResNode* n)
     {
-        if (n == null || n->Type is not (NodeType.Image or NodeType.NineGrid)) return Asset.Unknown;
-        bool image = n->Type == NodeType.Image;
-        var list = image ? ((AtkImageNode*)n)->PartsList : ((AtkNineGridNode*)n)->PartsList;
-        uint id = image ? ((AtkImageNode*)n)->PartId : ((AtkNineGridNode*)n)->PartId;
-        if (list == null || list->Parts == null || list->PartCount is 0 or > 4096 || id >= list->PartCount)
-            return Asset.Unknown;
-        var asset = list->Parts[id].UldAsset;
-        if (asset == null || asset->AtkTexture.TextureType != TextureType.Resource) return Asset.Unknown;
-        var resource = asset->AtkTexture.Resource;
+        var resource = Resource(n);
         if (resource == null || resource->IconId != 0) return Asset.Unknown;
         return Known.GetValueOrDefault(resource->TexPathHash);
     }
@@ -99,16 +96,30 @@ internal sealed unsafe partial class NativeDraw
         if (best < 0) return;
         var primary = m->NodeList[best];
         int previous = Replaced;
-        PaintGrid(parent, best, paper ? Surface.Paper : Surface.Window, style, plates, 0);
+        PaintGrid(parent, best, popup ? Surface.Tooltip : paper ? Surface.Paper : Surface.Window, style, plates, 0);
         // Suppression is conditional on a successful swap inside this window.
         // In particular, never remove an edge when the atlas failed to load.
-        if (Replaced == previous || !Full(primary, (AtkResNode*)component->OwnerNode)) return;
+        if (Replaced == previous) return;
+        var owner = (AtkResNode*)component->OwnerNode;
+        bool confirmed = Full(primary, owner) || Full(primary, unit->RootNode);
+        if (!confirmed && (owner->Width == 0 || owner->Height == 0))
+        {
+            for (int i=0; i<m->NodeListCount && budget-- > 0; i++)
+                if (Inset(m->NodeList[i],primary)) { confirmed=true; break; }
+        }
+        if (!confirmed) return;
         Framed = true;
         for (int i = 0; i < m->NodeListCount && budget-- > 0; i++)
         {
             var layer = m->NodeList[i];
             if (i == best || !Visible(layer)) continue;
-            if (FrameAsset(layer) || Backing(layer, 64, 30) && Full(layer, primary))
+            if (Inset(layer, primary))
+            {
+                int prior = Hidden;
+                Hide(parent, i, style);
+                Insets += Hidden - prior;
+            }
+            else if (FrameAsset(layer) || Backing(layer, 64, 30) && Full(layer, primary))
                 Hide(parent, i, style);
         }
     }
@@ -178,8 +189,20 @@ internal sealed unsafe partial class NativeDraw
             var child = ((AtkComponentNode*)n)->Component;
             if (!Ready(child, (AtkComponentNode*)n)) continue;
             var sub = &child->UldManager;
-            if (style.Tabs && ((AtkUldComponentInfo*)sub->Objects)->ComponentType is ComponentType.Tab or ComponentType.RadioButton)
+            var childType = ((AtkUldComponentInfo*)sub->Objects)->ComponentType;
+            if (style.Tabs && childType is ComponentType.Tab or ComponentType.RadioButton)
                 Tab(parent, child, style, plates, now, ref budget, j);
+            else if (extended && style.Buttons && childType == ComponentType.Button)
+                Button(parent, j, child, style, plates, now, ref budget);
+            else if (extended && style.Buttons && childType == ComponentType.DropDownList)
+                NestedField(parent, j, child, style, plates, ref budget);
+            else if (popup && style.Panels && childType is ComponentType.List or ComponentType.TreeList)
+                Menu(parent, j, child, style, plates, ref budget);
+            else if (extended && !popup && style.Panels && childType == ComponentType.ListItemRenderer)
+            {
+                for (int k=0; k<sub->NodeListCount && budget-- > 0; k++)
+                    Row(parent, k, sub->NodeList[k], style, plates, j);
+            }
             if (iconSheet == null) continue;
             for (int k = 0; k < sub->NodeListCount && budget-- > 0; k++)
             {
@@ -236,6 +259,11 @@ internal sealed unsafe partial class NativeDraw
         NativeAtlas.Plate* plates, ref int budget)
     {
         bool template = type == ComponentType.ListItemRenderer;
+        if (popup)
+        {
+            if (!template) Menu(parent,-1,cm,style,plates,ref budget);
+            return;
+        }
         var list = template ? null : (AtkComponentList*)cm;
         var m = &cm->UldManager;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)

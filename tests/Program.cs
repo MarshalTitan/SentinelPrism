@@ -119,6 +119,7 @@ foreach(int q in Enumerable.Range(0,4))
 NativeChecks.Run();
 SurfaceFixChecks.Run();
 DropDownChecks.Run();
+OuterChecks.Run();
 IconChecks.Run();
 Parallel.For(0,4,i =>
 {

@@ -151,6 +151,14 @@ internal sealed unsafe partial class NativeDraw
             if (n->Type == NodeType.Image && iconSheet != null)
                 Symbol(-1, i, null, n, style);
             if (Canvas || group.Hud && !broadHud) continue;
+            if (popup && style.Panels && n->Width >= 48 && n->Height >= 12 &&
+                (n->Type == NodeType.NineGrid || Sheet(n) == Asset.List))
+            {
+                int before = Count;
+                PaintGrid(-1,i,Surface.Tooltip,style,plates,0);
+                if (Count > before) PopupFrames++;
+                continue;
+            }
             if (rows && style.Panels && Strip(n) && n->Height < 40)
             {
                 Row(-1, i, n, style, plates);
@@ -266,29 +274,17 @@ internal sealed unsafe partial class NativeDraw
             }
             return;
         }
-        bool button = type == ComponentType.Button;
+        if (type == ComponentType.Button)
+        {
+            if (style.Buttons && !group.Hud) Button(parent, -1, component, style, plates, now, ref budget);
+            return;
+        }
         bool border = type == ComponentType.GaugeBar;
-
         bool input = type is ComponentType.TextInput or ComponentType.NumericInput;
-        if (group.Hud && !border) return;
-        if (!(button || border || input) || (input || border) && !style.Panels ||
-            button && !style.Buttons) return;
+        if (!style.Panels || !(border || input) || group.Hud && !border) return;
 
-        bool focus = false;
-        AtkResNode* exact = null;
-        if (button)
-        {
-            var b = (AtkComponentButton*)component;
-            exact = b->ButtonBGNode;
-            if (exact == null) return;
-            focus = unit->FocusNode == (AtkResNode*)owner || unit->ComponentFocusNode == (AtkResNode*)owner;
-        }
-        else if (border)
-        {
-            exact = (AtkResNode*)((AtkComponentGaugeBar*)component)->BorderNineGridNode;
-            if (exact == null && !group.Hud) return;
-        }
-
+        var exact = border ? (AtkResNode*)((AtkComponentGaugeBar*)component)->BorderNineGridNode : null;
+        if (border && exact == null && !group.Hud) return;
         long area = 0;
         int background = -1;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
@@ -299,18 +295,13 @@ internal sealed unsafe partial class NativeDraw
                 n->Type == NodeType.Image && n->Width >= 32 && n->Height is >= 3 and <= 64)
                 PaintGrid(parent, j, Surface.Panel, style, null, 0, tint: TintOnly.Gauge);
             if (border && exact == null) continue;
-            if (button && (unit->CursorTarget == n || unit->FocusNode == n)) focus = true;
             if (Canvas && n->Height > 48) continue;
             if (exact != null && n != exact || !Backing(n, 32, border ? 4 : 14)) continue;
             long size = (long)n->Width * n->Height;
             if (size > area) { area = size; background = j; }
         }
         if (background < 0) return;
-        float glow = 0;
-        if (button && (((AtkResNode*)owner)->NodeFlags & NodeFlags.Enabled) != 0)
-            glow = motion.Sample(unit->Id, ((AtkResNode*)owner)->NodeId, now, focus, style);
-        var kind = button ? Surface.Button : Surface.Panel;
-        PaintGrid(parent, background, kind, style, border || group.Hud ? null : plates, glow);
+        PaintGrid(parent, background, Surface.Panel, style, border || group.Hud ? null : plates, 0);
     }
 
     // Only direct, explicitly declared rail children. The ULD slider assigns
