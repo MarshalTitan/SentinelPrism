@@ -73,7 +73,7 @@ internal sealed partial class Feature
             c.Text(label,4,Y+18,17,c.Width*.36f-8);
             c.Cursor(c.Width*.36f,Y+3);
             ImGui.SetNextItemWidth(c.Width*.63f*c.Scale);
-            ImGui.InputText("##"+id,ref text,(uint)limit);
+            ImGui.InputText("##"+id,ref text,limit);
             Y+=Math.Max(44,ImGui.GetItemRectSize().Y/c.Scale+12);
         }
         public void End()

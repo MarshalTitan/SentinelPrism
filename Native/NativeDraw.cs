@@ -173,6 +173,7 @@ internal sealed unsafe class NativeDraw
         {
             var b = (AtkComponentButton*)component;
             exact = b->ButtonBGNode;
+            if (exact == null) return;
             selected = tab && (b->Flags & (1u << 18)) != 0;
             focus = unit->FocusNode == (AtkResNode*)owner || unit->ComponentFocusNode == (AtkResNode*)owner;
         }
@@ -292,7 +293,13 @@ internal sealed unsafe class NativeDraw
             if (change.Borrowed != null)
             {
                 if (grid->PartsList == change.Borrowed) change.Before.Restore(grid);
-                else Conflicts++; // another owner replaced the whole slice
+                else
+                {
+                    // Another listener may restore its snapshot (our borrowed
+                    // pointer) after this callback. Do not release the atlas.
+                    Conflicts++;
+                    Detached = true;
+                }
             }
             if (!change.Original.Replace(change.Node, change.Applied)) Conflicts++;
             change = default;
