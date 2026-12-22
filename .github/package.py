@@ -61,6 +61,18 @@ def stamp():
     entries.append(("SOURCE_COMMIT.txt", (commit+"\n").encode()))
     with zipfile.ZipFile(installer, "w") as z:
         for key, body in sorted(entries):
+            if key == name + ".json":
+                info = json.loads(body)
+                for field in ("Name", "Author", "RepoUrl", "SupportsProfiles"):
+                    value = props.findtext("PropertyGroup/" + field)
+                    if field == "SupportsProfiles":
+                        value = value == "true"
+                    if info.get(field) is None:
+                        print("Including explicit project setting", field)
+                        info[field] = value
+                    elif info[field] != value:
+                        raise ValueError(f"Unexpected {field}: {info[field]!r}")
+                body = (json.dumps(info, sort_keys=True, indent=2) + "\n").encode()
             entry=zipfile.ZipInfo(key, (2000,1,1,0,0,0))
             entry.create_system=0
             z.writestr(entry,body,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)

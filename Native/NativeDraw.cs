@@ -9,12 +9,17 @@ namespace SentinelPrism;
 // renderers, gauge fills, progress values, node geometry or input handlers.
 internal sealed unsafe class NativeDraw
 {
+    private enum TintOnly { No, CheckOn, CheckOff, Gauge }
+
     private struct Undo
     {
         public AtkResNode* Owner;
         public AtkComponentBase* Component;
+        public AtkResNode* Child;
+        public AtkComponentBase* NestedButton;
         public AtkResNode* Node;
-        public int OwnerIndex, NodeIndex;
+        public int OwnerIndex, ChildIndex, NodeIndex;
+        public NodeType Type;
         public uint NodeId;
         public Slice Before;
         public AtkUldPartsList* Borrowed;
@@ -158,6 +163,31 @@ internal sealed unsafe class NativeDraw
         if (m->BaseType != AtkUldManagerBaseType.Component || m->Objects == null || !Valid(m)) return;
         if (m->LoadedState != AtkLoadState.Loaded && (component->ComponentFlags & 1) == 0) return;
         var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
+        if (type is ComponentType.ScrollBar or ComponentType.Slider)
+        {
+            if (!group.Hud && style.Rails) Rail(parent, component, type, style, plates, now, ref budget);
+            return;
+        }
+        if (type == ComponentType.CheckBox)
+        {
+            if (group.Hud || !style.Checks || m->ComponentData == null) return;
+            var b = (AtkComponentButton*)component;
+            var data = (AtkUldComponentDataCheckBox*)m->ComponentData;
+            uint backgroundId = data->Nodes[1];
+            if (backgroundId == 0 || backgroundId == data->Nodes[0] || backgroundId == data->Nodes[2]) return;
+            for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+            {
+                var n = m->NodeList[j];
+                if (n == null || n != b->ButtonBGNode || n->NodeId != backgroundId ||
+                    n->Width is < 8 or > 64 || n->Height is < 8 or > 64) continue;
+                // Only tint the original background. Keep the entire timeline,
+                // checkmark, focus, disabled alpha and dimensions intact.
+                PaintGrid(parent, j, Surface.Button, style, null, 0,
+                    tint: (b->Flags & (1u << 18)) != 0 ? TintOnly.CheckOn : TintOnly.CheckOff);
+                return;
+            }
+            return;
+        }
         bool tab = type is ComponentType.Tab or ComponentType.RadioButton;
         bool button = type == ComponentType.Button || tab;
         bool border = type == ComponentType.GaugeBar;
@@ -180,7 +210,7 @@ internal sealed unsafe class NativeDraw
         else if (border)
         {
             exact = (AtkResNode*)((AtkComponentGaugeBar*)component)->BorderNineGridNode;
-            if (exact == null) return;
+            if (exact == null && !group.Hud) return;
         }
 
         long area = 0;
@@ -189,6 +219,10 @@ internal sealed unsafe class NativeDraw
         {
             var n = m->NodeList[j];
             if (n == null) continue;
+            if (border && group.Hud && n == (AtkResNode*)((AtkComponentGaugeBar*)component)->BackdropImageNode &&
+                n->Type == NodeType.Image && n->Width >= 32 && n->Height is >= 3 and <= 64)
+                PaintGrid(parent, j, Surface.Panel, style, null, 0, tint: TintOnly.Gauge);
+            if (border && exact == null) continue;
             if (button && (unit->CursorTarget == n || unit->FocusNode == n)) focus = true;
             if (exact != null && n != exact || !Backing(n, window ? 64 : 32, border ? 4 : 14)) continue;
             long size = (long)n->Width * n->Height;
@@ -202,18 +236,74 @@ internal sealed unsafe class NativeDraw
         PaintGrid(parent, background, kind, style, border || group.Hud ? null : plates, glow);
     }
 
-    private void PaintGrid(int parent, int index, Surface kind, NativeStyle style, NativeAtlas.Plate* plates, float glow)
+    // Only direct, explicitly declared rail children. The ULD slider assigns
+    // 0 to progress, 1 to the thumb, 2 to the number, and 3 to the track.
+    // Scrollbars provide typed pointers. No fallback to arbitrary artwork.
+    private void Rail(int parent, AtkComponentBase* component, ComponentType type, NativeStyle style,
+        NativeAtlas.Plate* plates, long now, ref int budget)
+    {
+        var m = &component->UldManager;
+        bool slider = type == ComponentType.Slider;
+        var data = slider ? (AtkUldComponentDataSlider*)m->ComponentData : null;
+        var scroll = slider ? null : (AtkComponentScrollBar*)component;
+        if (slider && data == null) return;
+        for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+        {
+            var n = m->NodeList[j];
+            if (!Visible(n) || n->NodeId == 0) continue;
+            if (slider && n->NodeId == data->Nodes[0] && n->NodeId != data->Nodes[2] &&
+                Backing(n, 4, 4) && Math.Min(n->Width, n->Height) <= 24)
+            {
+                PaintGrid(parent, j, Surface.Selected, style, plates, 0);
+                continue;
+            }
+            if (!IsComponent(n)) continue;
+            var child = (AtkComponentNode*)n;
+            bool thumb = slider ? n->NodeId == data->Nodes[1] : child == scroll->ThumbNode;
+            bool track = slider ? n->NodeId == data->Nodes[3] : child == scroll->TrackNode;
+            if (thumb == track || (slider && n->NodeId == data->Nodes[2])) continue;
+            var button = (AtkComponentButton*)child->Component;
+            if (button == null || (!slider && button != (thumb ? scroll->ThumbButton : scroll->TrackButton))) continue;
+            var cm = child->Component;
+            var parts = &cm->UldManager;
+            if (cm->OwnerNode != child || parts->BaseType != AtkUldManagerBaseType.Component ||
+                parts->Objects == null || !Valid(parts) ||
+                (parts->LoadedState != AtkLoadState.Loaded && (cm->ComponentFlags & 1) == 0) ||
+                ((AtkUldComponentInfo*)parts->Objects)->ComponentType != ComponentType.Button) continue;
+            int found = -1;
+            bool focus = unit->FocusNode == n || unit->ComponentFocusNode == n;
+            for (int k = 0; k < parts->NodeListCount && budget-- > 0; k++)
+            {
+                var piece = parts->NodeList[k];
+                if (piece == null) continue;
+                if (piece == unit->CursorTarget || piece == unit->FocusNode) focus = true;
+                if (piece == button->ButtonBGNode && Backing(piece, 4, 4)) found = k;
+            }
+            if (found < 0) continue;
+            float glow = (n->NodeFlags & NodeFlags.Enabled) == 0 ? 0 :
+                motion.Sample(unit->Id, ((AtkResNode*)component->OwnerNode)->NodeId * 31 + n->NodeId, now, focus, style);
+            PaintGrid(parent, found, thumb ? Surface.Selected : Surface.Panel, style, plates, glow, j);
+        }
+    }
+
+    private void PaintGrid(int parent, int index, Surface kind, NativeStyle style, NativeAtlas.Plate* plates, float glow,
+        int childIndex = -1, TintOnly tint = TintOnly.No)
     {
         if (Count >= undo.Length) return;
         AtkResNode* owner = parent < 0 ? null : unit->UldManager.NodeList[parent];
         var cm = owner == null ? null : ((AtkComponentNode*)owner)->Component;
-        var n = cm == null ? unit->UldManager.NodeList[index] : cm->UldManager.NodeList[index];
+        var child = childIndex < 0 ? null : cm->UldManager.NodeList[childIndex];
+        var nested = child == null ? null : ((AtkComponentNode*)child)->Component;
+        var n = nested != null ? nested->UldManager.NodeList[index] :
+            cm == null ? unit->UldManager.NodeList[index] : cm->UldManager.NodeList[index];
+        if (!Visible(n) || (n->Type != NodeType.NineGrid && (tint == TintOnly.No || n->Type != NodeType.Image))) return;
         for (int i = 0; i < Count; ++i) if (undo[i].Node == n) return;
-        var grid = (AtkNineGridNode*)n;
-        var list = grid->PartsList;
-        if (list == null || list->Parts == null || list->PartCount is 0 or > 4096 || grid->PartId >= list->PartCount)
+        var grid = n->Type == NodeType.NineGrid ? (AtkNineGridNode*)n : null;
+        var list = grid == null ? ((AtkImageNode*)n)->PartsList : grid->PartsList;
+        uint partId = grid == null ? ((AtkImageNode*)n)->PartId : grid->PartId;
+        if (list == null || list->Parts == null || list->PartCount is 0 or > 4096 || partId >= list->PartCount)
             return;
-        var asset = list->Parts[grid->PartId].UldAsset;
+        var asset = list->Parts[partId].UldAsset;
         // A kernel/crest texture already installed by another provider is not ours.
         if (asset == null || asset->AtkTexture.TextureType != TextureType.Resource || asset->AtkTexture.Resource == null)
         {
@@ -225,17 +315,27 @@ internal sealed unsafe class NativeDraw
         change = new Undo
         {
             Owner = owner, OwnerIndex = parent, Component = cm, Node = n, NodeIndex = index,
-            NodeId = n->NodeId, Original = new Paint(n), Before = new Slice(grid)
+            Child = child, ChildIndex = childIndex, NestedButton = nested, Type = n->Type,
+            NodeId = n->NodeId, Original = new Paint(n), Before = grid == null ? default : new Slice(grid)
         };
         var plate = plates == null ? null : plates + (int)kind;
-        if (plate != null && plate->List.PartCount == 1 && grid->BlendMode == 0)
+        if (tint == TintOnly.No && grid != null && plate != null && plate->List.PartCount == 1 && grid->BlendMode == 0)
             change.Borrowed = &plate->List;
-        var tint = GlassAtlas.Color(kind == Surface.Selected ? style.Accent : style.Tint);
+        var color = GlassAtlas.Color(kind == Surface.Selected ? style.Accent : style.Tint);
         var addition = GlassAtlas.Color(style.Accent) * glow * 53f;
         var opacity = 1f;
-        if (change.Borrowed == null)
+        if (tint != TintOnly.No)
         {
-            addition += tint * (69f - GlassAtlas.Clamp(style.Contrast) * 36f);
+            addition = tint switch
+            {
+                TintOnly.CheckOn => new Vector3(5, 56, 24),
+                TintOnly.CheckOff => new Vector3(11),
+                _ => color * 32f,
+            };
+        }
+        else if (change.Borrowed == null)
+        {
+            addition += color * (69f - GlassAtlas.Clamp(style.Contrast) * 36f);
             opacity = Math.Max(.5f, GlassAtlas.Clamp(style.Opacity, .85f));
         }
         change.Applied = change.Original;
@@ -272,9 +372,15 @@ internal sealed unsafe class NativeDraw
             if (!Present(m, change.OwnerIndex, change.Owner) || !IsComponent(change.Owner) ||
                 ((AtkComponentNode*)change.Owner)->Component != change.Component) return false;
             m = &change.Component->UldManager;
+            if (change.Child != null)
+            {
+                if (!Present(m, change.ChildIndex, change.Child) || !IsComponent(change.Child) ||
+                    ((AtkComponentNode*)change.Child)->Component != change.NestedButton) return false;
+                m = &change.NestedButton->UldManager;
+            }
         }
         return Present(m, change.NodeIndex, change.Node) &&
-            change.Node->Type == NodeType.NineGrid && change.Node->NodeId == change.NodeId;
+            change.Node->Type == change.Type && change.Node->NodeId == change.NodeId;
     }
 
     public void Restore()

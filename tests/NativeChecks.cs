@@ -46,6 +46,9 @@ internal static unsafe class NativeChecks
             (typeof(AtkComponentNode), "Component", 0xC0),
             (typeof(AtkComponentBase), "OwnerNode", 0xA8),
             (typeof(AtkComponentButton), "ButtonBGNode", 0xD0),
+            (typeof(AtkComponentScrollBar), "ThumbNode", 0xC0),
+            (typeof(AtkComponentScrollBar), "TrackButton", 0xD8),
+            (typeof(AtkImageNode), "PartsList", 0xC0),
             (typeof(AtkComponentGaugeBar), "BorderNineGridNode", 0x180),
             (typeof(AtkUldPart), "UldAsset", 0),
             (typeof(AtkTexture), "KernelTexture", 8),
@@ -225,5 +228,107 @@ internal static unsafe class NativeChecks
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Console.WriteLine($"Simulated two-surface transaction, {iterations} loops in {elapsed.TotalMilliseconds:F2} ms, {bytes} managed bytes. Excludes GPU and game.");
         Assert(grid.PartsList == &list && buttonGrid.PartsList == &list && frame.Address == 0, "No lingering borrow");
+
+        AtkComponentNode rail = owner;
+        AtkComponentScrollBar scroll = default;
+        AtkUldComponentInfo railInfo = new() { ComponentType = ComponentType.ScrollBar };
+        AtkResNode** railNodes = stackalloc AtkResNode*[2];
+        railNodes[0] = (AtkResNode*)&owner;
+        railNodes[1] = null;
+        rail.Component = (AtkComponentBase*)&scroll;
+        rail.Component->OwnerNode = &rail;
+        rail.Component->UldManager.Objects = (AtkUldObjectInfo*)&railInfo;
+        SetManager(&rail.Component->UldManager, railNodes, 2, AtkUldManagerBaseType.Component);
+        nodes[3] = (AtkResNode*)&rail;
+        railNodes[0]->NodeId = 17;
+        info.ComponentType = ComponentType.Button;
+        scroll.ThumbNode = &owner;
+        scroll.ThumbButton = &button;
+        scroll.ScrollPosition = 55;
+        frame.Begin(&unit, group, style, plates, 11000);
+        Assert(frame.Count == 2 && buttonGrid.PartsList == &plates[(int)Surface.Selected].List, "Typed scrollbar thumb");
+        frame.Restore();
+        Assert(scroll.ScrollPosition == 55 && buttonGrid.PartsList == &list, "Scrollbar position and full restore");
+        scroll.ThumbButton = null;
+        frame.Begin(&unit, group, style, plates, 11010);
+        Assert(frame.Count == 1 && buttonGrid.PartsList == &list, "Ambiguous scrollbar button");
+        frame.Restore();
+        scroll.ThumbNode = null;
+        scroll.TrackNode = &owner;
+        scroll.TrackButton = &button;
+        frame.Begin(&unit, group, style, plates, 11020);
+        Assert(buttonGrid.PartsList == &plates[(int)Surface.Panel].List, "Typed scrollbar track");
+        frame.Restore();
+        AtkComponentSlider slider = default;
+        slider.Value = 19;
+        AtkUldComponentDataSlider sliderData = default;
+        sliderData.Nodes[0] = 16;
+        sliderData.Nodes[1] = 17;
+        sliderData.Nodes[2] = 12;
+        sliderData.Nodes[3] = 19;
+        var progress = original;
+        railNodes[1] = (AtkResNode*)&progress;
+        railNodes[1]->Height = 7;
+        railNodes[1]->NodeId = 16;
+        railInfo.ComponentType = ComponentType.Slider;
+        *(AtkComponentBase*)&slider = *rail.Component;
+        rail.Component = (AtkComponentBase*)&slider;
+        rail.Component->UldManager.ComponentData = (AtkUldComponentDataBase*)&sliderData;
+        frame.Begin(&unit, group, style, plates, 11030);
+        Assert(frame.Count == 3 && progress.PartsList != &list && buttonGrid.PartsList != &list, "Slider fill and thumb");
+        frame.Restore();
+        Assert(railNodes[1]->Height == 7 && slider.Value == 19 && progress.PartsList == &list, "Slider geometry and value");
+        frame.Begin(&unit, group, style with { Rails = false }, plates, 11040);
+        Assert(frame.Count == 1 && progress.PartsList == &list && buttonGrid.PartsList == &list, "Rails disabled");
+        frame.Restore();
+        sliderData.Nodes[2] = 17;
+        frame.Begin(&unit, group, style, plates, 11050);
+        Assert(frame.Count == 2 && buttonGrid.PartsList == &list, "Never replace a slider value");
+        frame.Restore();
+
+        AtkComponentCheckBox checkbox = default;
+        AtkImageNode checkBackground = default;
+        *(AtkResNode*)&checkBackground = *node;
+        var checkNode = (AtkResNode*)&checkBackground;
+        checkNode->Width = checkNode->Height = 18;
+        checkNode->Type = NodeType.Image;
+        checkBackground.PartsList = &list;
+        var mark = checkBackground;
+        ((AtkResNode*)&mark)->NodeId = 25;
+        AtkUldComponentDataCheckBox checkData = default;
+        checkData.Nodes[1] = checkNode->NodeId;
+        checkData.Nodes[2] = ((AtkResNode*)&mark)->NodeId;
+        *(AtkComponentBase*)&checkbox = *rail.Component;
+        rail.Component = (AtkComponentBase*)&checkbox;
+        railInfo.ComponentType = ComponentType.CheckBox;
+        rail.Component->UldManager.ComponentData = (AtkUldComponentDataBase*)&checkData;
+        ((AtkComponentButton*)&checkbox)->ButtonBGNode = checkNode;
+        ((AtkComponentButton*)&checkbox)->Flags = 1u << 18;
+        railNodes[0] = checkNode; railNodes[1] = (AtkResNode*)&mark;
+        frame.Begin(&unit, group, style, plates, 11060);
+        Assert(frame.Count == 2 && checkNode->AddGreen > checkNode->AddRed &&
+            railNodes[1]->AddGreen == 0 && checkNode->Color.A == 222, "Checkbox tint excludes checkmark and alpha");
+        frame.Restore();
+        Assert(checkNode->AddGreen == 0 && checkBackground.PartsList == &list, "Checkbox restored");
+        frame.Begin(&unit, group, style with { Checks = false }, plates, 11070);
+        Assert(frame.Count == 1 && checkNode->AddGreen == 0, "Checkbox switch");
+        frame.Restore();
+
+        AtkComponentGaugeBar gauge = default;
+        *(AtkComponentBase*)&gauge = *rail.Component;
+        rail.Component = (AtkComponentBase*)&gauge;
+        railInfo.ComponentType = ComponentType.GaugeBar;
+        gauge.BackdropImageNode = &checkBackground;
+        checkNode->Width = 120;
+        railNodes[1] = (AtkResNode*)&progress;
+        var hud = NativeCatalog.Groups.Single(g => g.Id == "parameters");
+        var selected = style with { Groups = [hud.Id] };
+        Assert(NativeCatalog.Eligible(selected, hud) && !NativeCatalog.Eligible(selected, group) &&
+            !NativeCatalog.Eligible(selected with { Enabled = false }, hud), "Selected groups and master disable");
+        frame.Begin(&unit, hud, style, plates, 11080);
+        Assert(frame.Count == 1 && checkNode->AddBlue > 0 && progress.PartsList == &list &&
+            grid.PartsList == &list && checkBackground.PartsList == &list, "HUD tint excludes fill and unrelated backgrounds");
+        frame.Restore();
+        Assert(checkNode->AddBlue == 0, "Gauge backdrop restored");
     }
 }

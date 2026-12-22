@@ -134,7 +134,7 @@ internal sealed unsafe class NativePrism : IDisposable
         {
             active = next;
             foreach (var p in byGroup.Values)
-                p.Enabled = Array.IndexOf(next.Groups, p.Group.Id) >= 0;
+                p.Enabled = NativeCatalog.Eligible(next, p.Group);
             if (!registered)
             {
                 try

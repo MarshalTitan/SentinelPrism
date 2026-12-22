@@ -5,6 +5,9 @@ namespace SentinelPrism;
 // or patch all addons by pattern, especially not future game or other plugins' widgets.
 internal static class NativeCatalog
 {
+    internal static bool Eligible(NativeStyle style, NativeGroup group)
+        => style.Enabled && Array.IndexOf(style.Groups, group.Id) >= 0;
+
     internal static readonly NativeGroup[] Groups =
     [
         new("character", "Character and attributes", false, "Character", "CharacterClass", "CharacterRepute", "CharacterInspect"),
