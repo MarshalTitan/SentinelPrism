@@ -24,13 +24,18 @@ internal sealed unsafe class NativeAtlas : IDisposable
     internal long ByteCount { get; private set; }
     internal Plate* Plates { get; private set; }
     internal Plate* Icons { get; private set; }
-    private AtkUldPart* cells;
+    private const int Total = (int)GlassAtlas.Surface.Count + IconArt.Count;
+    private readonly NativeStyle appearance;
+    private byte[]? cpuSymbols;
+    private readonly byte[] tile = new byte[IconArt.Size * IconArt.Size * 4];
+    private ulong pending, completed;
 
     internal NativeAtlas(NativeStyle style, ITextureProvider textures)
     {
+        appearance = style;
         try
         {
-            Plates = (Plate*)NativeMemory.AllocZeroed((nuint)GlassAtlas.Surface.Count + 1, (nuint)sizeof(Plate));
+            Plates = (Plate*)NativeMemory.AllocZeroed(Total, (nuint)sizeof(Plate));
             int side = style.Quality switch { 0 => 48, 1 => 80, 2 => 112, _ => 144 };
             for (int i = 0; i < (int)GlassAtlas.Surface.Count; i++)
             {
@@ -49,28 +54,39 @@ internal sealed unsafe class NativeAtlas : IDisposable
                 plate->List.PartCount = 1;
                 plate->Slice = (short)Math.Ceiling(GlassAtlas.Radius(style, width, height, button) + 2);
             }
-            if (style.Icons)
-            {
-                var sheet = Plates + (int)GlassAtlas.Surface.Count;
-                Upload(textures, sheet, IconArt.Render(style), IconArt.Width, IconArt.Height, "Symbols");
-                const int count = IconArt.Columns * IconArt.Rows;
-                cells = (AtkUldPart*)NativeMemory.AllocZeroed(count, (nuint)sizeof(AtkUldPart));
-                for (int i = 0; i < count; i++)
-                {
-                    cells[i].UldAsset = &sheet->Asset;
-                    cells[i].Width = cells[i].Height = IconArt.Size;
-                    cells[i].U = (ushort)(i % IconArt.Columns * IconArt.Size);
-                    cells[i].V = (ushort)(i / IconArt.Columns * IconArt.Size);
-                }
-                sheet->List.Parts = cells;
-                sheet->List.PartCount = count;
-                Icons = sheet;
-            }
+            if (style.Icons) Icons = Plates + (int)GlassAtlas.Surface.Count;
         }
         catch
         {
             Dispose();
             throw;
+        }
+    }
+
+    // Allocate only the glyphs actually requested by a visible native window.
+    // Between draws, bound the upload cost and retain every cell until retirement.
+    internal void Request(ulong mask)
+    {
+        if (Icons != null) pending |= mask & ~completed;
+    }
+
+    internal void Prepare(ITextureProvider textures)
+    {
+        if (pending == 0 || Icons == null) return;
+        cpuSymbols ??= IconArt.Render(appearance);
+        for (int i = 0; i < 5 && pending != 0; i++)
+        {
+            int id = System.Numerics.BitOperations.TrailingZeroCount(pending);
+            ulong bit = 1UL << id;
+            completed |= bit;
+            pending &= ~bit;
+            if (id >= IconArt.Drawn) continue;
+            IconArt.CopyCell(cpuSymbols, id, tile);
+            var plate = Icons + id;
+            Upload(textures, plate, tile, IconArt.Size, IconArt.Size, "Glyph " + id);
+            plate->Part = new AtkUldPart { UldAsset = &plate->Asset, Width = IconArt.Size, Height = IconArt.Size };
+            plate->List.Parts = &plate->Part;
+            plate->List.PartCount = 1;
         }
     }
 
@@ -96,9 +112,8 @@ internal sealed unsafe class NativeAtlas : IDisposable
         var plates = Plates;
         if (plates == null) return;
         Plates = Icons = null;
-        NativeMemory.Free(cells);
-        cells = null;
-        for (int i = 0; i <= (int)GlassAtlas.Surface.Count; i++)
+        cpuSymbols = null;
+        for (int i = 0; i < Total; i++)
         {
             var plate = plates + i;
             if (!plate->Created) continue;

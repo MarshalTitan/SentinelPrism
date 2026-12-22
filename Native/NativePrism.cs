@@ -81,7 +81,7 @@ internal sealed unsafe class NativePrism : IDisposable
         sizeof(AtkUnitBase) == 0x238 && sizeof(AtkUldManager) == 0x90 && sizeof(AtkResNode) == 0xC0 &&
         sizeof(AtkComponentNode) == 0xD0 && sizeof(AtkComponentBase) == 0xC0 &&
         sizeof(AtkComponentButton) == 0xF0 && sizeof(AtkComponentGaugeBar) == 0x1A8 &&
-        sizeof(AtkComponentList) == 0x1B0 && sizeof(AtkComponentListItemRenderer) == 0x1A8 &&
+        sizeof(AtkComponentDropDownList) == 0xE0 && sizeof(AtkComponentList) == 0x1B0 && sizeof(AtkComponentListItemRenderer) == 0x1A8 &&
         sizeof(AtkTextureResource) == 0x20 &&
         sizeof(AtkComponentSlider) == 0x100 && sizeof(AtkComponentScrollBar) == 0x140 &&
         sizeof(AtkUldComponentDataSlider) == 0x34 && sizeof(AtkUldComponentDataCheckBox) == 0x1C &&
@@ -201,6 +201,11 @@ internal sealed unsafe class NativePrism : IDisposable
                 else status = "Native HUD tint";
             }
         }
+        if (next.Icons && atlas != null)
+        {
+            try { atlas.Prepare(textures); }
+            catch { status = "Some icons unavailable. Using original artwork for missing textures."; }
+        }
         Publish();
     }
 
@@ -249,6 +254,7 @@ internal sealed unsafe class NativePrism : IDisposable
             long now = Environment.TickCount64;
             free.Begin(unit, probe.Group, active, atlas == null ? null : atlas.Plates, now, args.AddonName,
                 atlas == null ? null : atlas.Icons);
+            atlas?.Request(free.RequestedIcons);
             recent[args.AddonName] = new(now, free.Replaced, free.Count - free.Replaced - free.Hidden,
                 free.Hidden, free.ActiveTabs, free.TabsDrawn, free.Headings, free.SymbolsDrawn, free.Canvas, free.Framed);
             probe.Scans++;

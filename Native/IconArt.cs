@@ -102,6 +102,17 @@ internal static unsafe partial class IconArt
         return mask;
     }
 
+    // ULD can auto-fit an icon from the entire kernel texture even when a
+    // sub-region was supplied. Only the ImGui gallery uses atlas UVs.
+    internal static void CopyCell(ReadOnlySpan<byte> source, int id, Span<byte> destination)
+    {
+        if ((uint)id >= Drawn || source.Length != Width * Height * 4 || destination.Length != Size * Size * 4)
+            throw new ArgumentOutOfRangeException(nameof(id));
+        int start = ((id / Columns * Size) * Width + id % Columns * Size) * 4;
+        for (int row = 0; row < Size; row++)
+            source.Slice(start + row * Width * 4, Size * 4).CopyTo(destination[(row * Size * 4)..]);
+    }
+
     internal static byte[] Render(NativeStyle style)
     {
         var result = new byte[Width * Height * 4];

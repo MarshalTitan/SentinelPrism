@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.1.0</Version>
+    <Version>0.1.2.0</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Experimental native texture replacements with bright selected tabs, clear map canvases, new window groups and optional original icons. Open /sprism to preview and enable. Use /sprism off to revert. Generated textures without live blur. No external UI mod required.</Description>
+    <Description>Experimental native styling with individual job textures, menu and dropdown faces, deck and log headers, portrait controls and layered window cleanup. Open /sprism to preview and enable. Use /sprism off to revert. Generated textures without live blur. No external UI mod required.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>

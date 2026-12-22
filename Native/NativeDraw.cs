@@ -218,7 +218,12 @@ internal sealed unsafe partial class NativeDraw
         if (!Ready(component, owner)) return;
         var m = &component->UldManager;
         var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
-        if (!group.Hud && (iconSheet != null || style.Tabs))
+        if (type == ComponentType.DropDownList)
+        {
+            if (!group.Hud && style.Buttons) DropDown(parent, component, style, plates, ref budget);
+            return;
+        }
+        if (!group.Hud && (iconSheet != null || style.Tabs || style.Buttons || rows && style.Panels))
             Inside(parent, component, style, plates, now, ref budget);
         if (type == ComponentType.Window)
         {
@@ -392,9 +397,10 @@ internal sealed unsafe partial class NativeDraw
             Child = child, ChildIndex = childIndex, NestedButton = nested, Type = n->Type,
             NodeId = n->NodeId, Original = new Paint(n), Before = grid == null ? default : new Slice(grid)
         };
-        var plate = symbol >= 0 ? iconSheet : plates == null ? null : plates + (int)kind;
+        if (symbol >= 0 && (grid != null || iconSheet == null || symbol >= IconArt.Drawn)) return;
+        var plate = symbol >= 0 ? iconSheet + symbol : plates == null ? null : plates + (int)kind;
         if (tint == TintOnly.No && plate != null && plate->List.Parts != null &&
-            (symbol >= 0 ? symbol < plate->List.PartCount : plate->List.PartCount == 1) &&
+            plate->List.PartCount == 1 &&
             (grid == null || grid->BlendMode == 0))
             change.Borrowed = &plate->List;
         if (grid == null && tint == TintOnly.No && change.Borrowed == null) return;
@@ -448,8 +454,8 @@ internal sealed unsafe partial class NativeDraw
         if (change.Borrowed != null && grid == null)
         {
             var image = (AtkImageNode*)n;
-            image->PartId = (ushort)Math.Max(0, symbol);
-            image->WrapMode = 0;
+            image->PartId = 0;
+            image->WrapMode = 2; // stretch one complete texture over the existing node
             image->PartsList = change.Borrowed;
         }
         else if (change.Borrowed != null)

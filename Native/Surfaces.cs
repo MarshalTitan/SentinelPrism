@@ -33,6 +33,7 @@ internal sealed unsafe partial class NativeDraw
     internal bool Framed { get; private set; }
     internal int Replaced { get; private set; }
     internal int Hidden { get; private set; }
+    internal ulong RequestedIcons { get; private set; }
     internal int SymbolsDrawn { get; private set; }
     internal int TabsDrawn { get; private set; }
     internal int ActiveTabs { get; private set; }
@@ -42,6 +43,7 @@ internal sealed unsafe partial class NativeDraw
     {
         name = addonName;
         Replaced = Hidden = SymbolsDrawn = TabsDrawn = ActiveTabs = Headings = 0;
+        RequestedIcons = 0;
         Framed = false;
         Canvas = name is "AreaMap" or "FishingNote" or "_NaviMap";
         paper = name is "PvPCharacter" or "Achievement" or "AchievementInfo"
@@ -146,7 +148,14 @@ internal sealed unsafe partial class NativeDraw
     private void Symbol(int parent, int j, AtkComponentBase* cm, AtkResNode* n, NativeStyle style, int child = -1)
     {
         int cell = IconArt.Match(name, (AtkImageNode*)n, cm, unit);
-        if (cell >= 0) PaintGrid(parent, j, Surface.Button, style, null, 0, child, symbol:cell);
+        if (cell < 0 || cell >= IconArt.Drawn || cell >= IconArt.Count || iconSheet == null) return;
+        if (!style.JobIcons && name is not ("RecipeNote" or "FishingNote" or "FishGuide2" or "_MainCommand" or "_MainCross" or "SystemMenu")) return;
+        if (iconSheet[cell].List.PartCount == 0)
+        {
+            RequestedIcons |= 1UL << cell;
+            return;
+        }
+        PaintGrid(parent, j, Surface.Button, style, null, 0, child, symbol:cell);
     }
 
     private static bool Ready(AtkComponentBase* cm, AtkComponentNode* owner)

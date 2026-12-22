@@ -17,23 +17,47 @@ internal static unsafe partial class SurfaceFixChecks
         AtkResNode** nodes = stackalloc AtkResNode*[1];
         nodes[0] = n;
         Manager(&unit->UldManager, nodes, 1);
-        NativeAtlas.Plate icons = default;
-        AtkUldPart* cells = stackalloc AtkUldPart[IconArt.Count];
-        icons.List.Parts = cells;
-        icons.List.PartCount = IconArt.Count;
+        NativeAtlas.Plate* icons = stackalloc NativeAtlas.Plate[IconArt.Count];
+        new Span<NativeAtlas.Plate>(icons, IconArt.Count).Clear();
         resource->IconId = 62119;
-        frame.Begin(unit, Group("CharacterClass"), Style, plates, 100, "CharacterClass", &icons);
-        Check(frame.SymbolsDrawn == 1 && image.PartsList == &icons.List && image.PartId == 19 &&
-            image.WrapMode == 0 && n->AddGreen == 0, "Job image borrows its own cell");
+        frame.Begin(unit, Group("CharacterClass"), Style, plates, 90, "CharacterClass", icons);
+        Check(frame.RequestedIcons == (1UL << 19) && Same(&image, &original), "Use stock art during deferred upload");
+        frame.Restore();
+        for (int id = 1; id <= 42; id++)
+        {
+            icons[id].Part.UldAsset = &icons[id].Asset;
+            icons[id].Part.Width = icons[id].Part.Height = IconArt.Size;
+            icons[id].List.Parts = &icons[id].Part;
+            icons[id].List.PartCount = 1;
+        }
+        frame.Begin(unit, Group("CharacterClass"), Style, plates, 100, "CharacterClass", icons);
+        Check(frame.SymbolsDrawn == 1 && image.PartsList == &icons[19].List && image.PartId == 0 &&
+            image.WrapMode == 2 && n->AddGreen == 0, "Job image uses one stretched standalone texture");
         frame.Restore();
         Check(Same(&image, &original), "Restore the original image part, wrap and tint exactly");
-        frame.Begin(unit, Group("CharacterClass"), Style with { Icons = false }, plates, 200, "CharacterClass", &icons);
+        frame.Begin(unit, Group("CharacterClass"), Style with { Icons = false }, plates, 200, "CharacterClass", icons);
         Check(frame.Count == 0 && Same(&image, &original), "Icon opt-out");
         frame.Restore();
-        frame.Begin(unit, Group("Inventory"), Style, plates, 210, "Inventory", &icons);
+        frame.Begin(unit, Group("PvPCharacter"), Style with { JobIcons = false }, plates, 206, "PvPCharacter", icons);
+        Check(frame.Count == 0 && frame.RequestedIcons == 0 && Same(&image, &original), "Independent class icon switch");
+        frame.Restore();
+        image.Flags = ImageNodeFlags.AutoFit;
+        var fitted = image;
+        for (int id = 1; id <= 42; id++)
+        {
+            resource->IconId = (uint)(62000+id);
+            frame.Begin(unit, Group("PvPCharacter"), Style, plates, 207, "PvPCharacter", icons);
+            Check(image.PartsList == &icons[id].List && image.PartsList->PartCount == 1 &&
+                image.PartId == 0 && image.PartsList->Parts->U == 0 && image.PartsList->Parts->V == 0 &&
+                image.PartsList->Parts->UldAsset == &icons[id].Asset, "Auto-fit can only show one job");
+            frame.Restore();
+            Check(Same(&image, &fitted), "Auto-fit fully restored");
+        }
+        image = original;
+        frame.Begin(unit, Group("Inventory"), Style, plates, 210, "Inventory", icons);
         Check(frame.Count == 0 && Same(&image, &original), "No inventory item substitution");
         frame.Restore();
-        frame.Begin(unit, Group("CharacterClass"), Style, plates, 220, "CharacterClass", &icons);
+        frame.Begin(unit, Group("CharacterClass"), Style, plates, 220, "CharacterClass", icons);
         AtkUldPartsList other = *list;
         image.PartsList = &other;
         frame.Restore();

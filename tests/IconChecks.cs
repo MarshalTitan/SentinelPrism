@@ -25,11 +25,16 @@ internal static unsafe class IconChecks
         Require(sheet.AsSpan().SequenceEqual(IconArt.Render(style)), "Stable artwork");
         Require(!sheet.AsSpan().SequenceEqual(IconArt.Render(style with { Accent = new(1, .2f, .1f) })), "Appearance linked to icons");
         var unique = new HashSet<string>();
+        var tile = new byte[IconArt.Size * IconArt.Size * 4];
         for (int id = 0; id < IconArt.Drawn; id++)
         {
             int left = id % IconArt.Columns * IconArt.Size;
             int top = id / IconArt.Columns * IconArt.Size;
             Require(sheet[(top * IconArt.Width + left) * 4 + 3] == 0, "Clear outer corners");
+            IconArt.CopyCell(sheet, id, tile);
+            for(int row=0;row<IconArt.Size;row++)
+                Require(tile.AsSpan(row*IconArt.Size*4,IconArt.Size*4).SequenceEqual(
+                    sheet.AsSpan(((top+row)*IconArt.Width+left)*4,IconArt.Size*4)), "One complete isolated glyph per texture");
             var mark = new byte[IconArt.Size * IconArt.Size];
             for (int y = 3; y < IconArt.Size - 3; y++)
             for (int x = 3; x < IconArt.Size - 3; x++)

@@ -21,8 +21,11 @@ migration.Repair();
 Require(migration.CrystalIcons && migration.Groups.SetEquals(["item","chat"]),"Previous version groups preserved");
 migration.AddWindowSet();
 migration.AddWindowSet();
-Require(!migration.Enabled && migration.Groups.Count == 14 && migration.Groups.Contains("chat") &&
+Require(!migration.Enabled && migration.Groups.Count == 16 && migration.Groups.Contains("social") && migration.Groups.Contains("context") && migration.Groups.Contains("chat") &&
     migration.Groups.Contains("progress") && migration.Groups.Contains("gather"), "Window set is additive and cannot activate Prism");
+migration.CrystalJobIcons=false;
+Require(JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false,false) is
+    { JobIcons:false, Icons:true }, "Job icon opt-out is independent");
 migration.CrystalIcons=false;
 Require(!JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false,false).Icons,
     "Icon opt-out persists");
@@ -115,6 +118,7 @@ foreach(int q in Enumerable.Range(0,4))
 }
 NativeChecks.Run();
 SurfaceFixChecks.Run();
+DropDownChecks.Run();
 IconChecks.Run();
 Parallel.For(0,4,i =>
 {

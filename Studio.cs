@@ -223,11 +223,16 @@ internal sealed partial class Feature
             if (r.Button("windowSet","Add character, logs, menus and duties",colour:Mint))
             {
                 settings.AddWindowSet();
-                Changed("Added 12 groups including PvP, Inventory, Gathering, Configuration and Gold Saucer.");
+                Changed("Selected 14 groups including Social, Popups, Gold Saucer, Mount Speed and Portraits.");
             }
             if (r.Toggle("icons","Crystal job, crafting, menu and fishing icons",settings.CrystalIcons))
             {
                 settings.CrystalIcons=!settings.CrystalIcons;
+                Changed();
+            }
+            if (settings.CrystalIcons && r.Toggle("jobIcons","Use Crystal class and job icons",settings.CrystalJobIcons))
+            {
+                settings.CrystalJobIcons=!settings.CrystalJobIcons;
                 Changed();
             }
             r.Paragraph("Map artwork stays clear. Tabs use a bright underline for the active page. See Diagnostics for the most recent matches.");
