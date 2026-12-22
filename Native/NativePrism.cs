@@ -22,6 +22,20 @@ internal sealed unsafe class NativePrism : IDisposable
             Windows > 0 ? "No safe plate" : Scans > 0 ? "Closed" : "Not seen");
     }
 
+    private readonly record struct Reading(long At, int Replacements, int Tints, int Hidden,
+        int Active, int Tabs, int Headings, int Icons, bool Canvas, bool Frame);
+    private readonly Dictionary<string, Reading> recent = new(StringComparer.Ordinal);
+    internal void AppendDetails(System.Text.StringBuilder text)
+    {
+        long now = Environment.TickCount64;
+        foreach (var (name, entry) in recent)
+        {
+            long seconds = (now - entry.At) / 1000;
+            if (seconds > 120 || !byName[name].Enabled) continue;
+            text.AppendLine($"{name} | {seconds}s ago | swaps {entry.Replacements} | tint {entry.Tints} | frame {entry.Frame} | edges removed {entry.Hidden} | selected/tabs {entry.Active}/{entry.Tabs} | headings {entry.Headings} | icons {entry.Icons} | protected canvas {entry.Canvas}");
+        }
+    }
+
     private readonly Dictionary<string, Probe> byName = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Probe> byGroup = new(StringComparer.Ordinal);
     private readonly IAddonLifecycle addons;
@@ -67,6 +81,8 @@ internal sealed unsafe class NativePrism : IDisposable
         sizeof(AtkUnitBase) == 0x238 && sizeof(AtkUldManager) == 0x90 && sizeof(AtkResNode) == 0xC0 &&
         sizeof(AtkComponentNode) == 0xD0 && sizeof(AtkComponentBase) == 0xC0 &&
         sizeof(AtkComponentButton) == 0xF0 && sizeof(AtkComponentGaugeBar) == 0x1A8 &&
+        sizeof(AtkComponentList) == 0x1B0 && sizeof(AtkComponentListItemRenderer) == 0x1A8 &&
+        sizeof(AtkTextureResource) == 0x20 &&
         sizeof(AtkComponentSlider) == 0x100 && sizeof(AtkComponentScrollBar) == 0x140 &&
         sizeof(AtkUldComponentDataSlider) == 0x34 && sizeof(AtkUldComponentDataCheckBox) == 0x1C &&
         sizeof(AtkImageNode) == 0xD0 && sizeof(AtkComponentCheckBox) == 0x110 &&
@@ -230,7 +246,11 @@ internal sealed unsafe class NativePrism : IDisposable
         transactions++;
         try
         {
-            free.Begin(unit, probe.Group, active, atlas == null ? null : atlas.Plates, Environment.TickCount64);
+            long now = Environment.TickCount64;
+            free.Begin(unit, probe.Group, active, atlas == null ? null : atlas.Plates, now, args.AddonName,
+                atlas == null ? null : atlas.Icons);
+            recent[args.AddonName] = new(now, free.Replaced, free.Count - free.Replaced - free.Hidden,
+                free.Hidden, free.ActiveTabs, free.TabsDrawn, free.Headings, free.SymbolsDrawn, free.Canvas, free.Framed);
             probe.Scans++;
             scans++;
             probe.Windows++;
@@ -280,6 +300,7 @@ internal sealed unsafe class NativePrism : IDisposable
     private void Stop()
     {
         if (transactions != 0) return; // Restore in the matching PostDraw
+        recent.Clear();
         active = installed = null;
         nextBuild = 0;
         if (registered)

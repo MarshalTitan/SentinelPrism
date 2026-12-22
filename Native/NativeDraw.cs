@@ -4,12 +4,11 @@ using Surface = SentinelPrism.GlassAtlas.Surface;
 
 namespace SentinelPrism;
 
-// A draw transaction never owns game memory. Only existing typed, visible
-// backgrounds are considered, never text, icons, collisions, children of list
-// renderers, gauge fills, progress values, node geometry or input handlers.
-internal sealed unsafe class NativeDraw
+// A draw transaction borrows only parts and colours. Never change node geometry,
+// selection, event handlers, text, visibility flags or the game's resource objects.
+internal sealed unsafe partial class NativeDraw
 {
-    private enum TintOnly { No, CheckOn, CheckOff, Gauge }
+    private enum TintOnly { No, CheckOn, CheckOff, Gauge, HideChrome }
 
     private struct Undo
     {
@@ -22,6 +21,9 @@ internal sealed unsafe class NativeDraw
         public NodeType Type;
         public uint NodeId;
         public Slice Before;
+        public AtkUldPartsList* OriginalImage;
+        public ushort ImageId;
+        public byte Wrap;
         public AtkUldPartsList* Borrowed;
         public Paint Original, Applied;
     }
@@ -49,13 +51,21 @@ internal sealed unsafe class NativeDraw
     private struct Paint
     {
         private short red, green, blue, red2, green2, blue2;
-        private byte alpha, alpha2;
+        private byte alpha, alpha2, r, g, b, r2, g2, b2;
 
         public Paint(AtkResNode* n)
         {
             red = n->AddRed; green = n->AddGreen; blue = n->AddBlue;
             red2 = n->AddRed_2; green2 = n->AddGreen_2; blue2 = n->AddBlue_2;
+            r = n->MultiplyRed; g = n->MultiplyGreen; b = n->MultiplyBlue;
+            r2 = n->MultiplyRed_2; g2 = n->MultiplyGreen_2; b2 = n->MultiplyBlue_2;
             alpha = n->Color.A; alpha2 = n->Alpha_2;
+        }
+
+        public void ClearNativeTint()
+        {
+            red = green = blue = red2 = green2 = blue2 = 0;
+            r = g = b = r2 = g2 = b2 = 100;
         }
 
         public void Tint(Vector3 v, float opacity)
@@ -77,13 +87,19 @@ internal sealed unsafe class NativeDraw
             if (n->AddRed_2 == expected.red2) n->AddRed_2 = red2; else ok = false;
             if (n->AddGreen_2 == expected.green2) n->AddGreen_2 = green2; else ok = false;
             if (n->AddBlue_2 == expected.blue2) n->AddBlue_2 = blue2; else ok = false;
+            if (n->MultiplyRed == expected.r) n->MultiplyRed = r; else ok = false;
+            if (n->MultiplyGreen == expected.g) n->MultiplyGreen = g; else ok = false;
+            if (n->MultiplyBlue == expected.b) n->MultiplyBlue = b; else ok = false;
+            if (n->MultiplyRed_2 == expected.r2) n->MultiplyRed_2 = r2; else ok = false;
+            if (n->MultiplyGreen_2 == expected.g2) n->MultiplyGreen_2 = g2; else ok = false;
+            if (n->MultiplyBlue_2 == expected.b2) n->MultiplyBlue_2 = b2; else ok = false;
             if (n->Color.A == expected.alpha) n->Color.A = alpha; else ok = false;
             if (n->Alpha_2 == expected.alpha2) n->Alpha_2 = alpha2; else ok = false;
             return ok;
         }
     }
 
-    private readonly Undo[] undo = new Undo[96];
+    private readonly Undo[] undo = new Undo[192];
     private readonly HoverMotion motion = new();
     private AtkUnitBase* unit;
     public nint Address => (nint)unit;
@@ -102,13 +118,15 @@ internal sealed unsafe class NativeDraw
         Visible(n) && n->Type == NodeType.NineGrid && n->Width >= w && n->Height >= h &&
         n->Width <= 8192 && n->Height <= 8192 && n->Color.A > 0;
 
-    public void Begin(AtkUnitBase* addon, NativeGroup group, NativeStyle style, NativeAtlas.Plate* plates, long now)
+    public void Begin(AtkUnitBase* addon, NativeGroup group, NativeStyle style, NativeAtlas.Plate* plates, long now,
+        string addonName = "", NativeAtlas.Plate* icons = null)
     {
         if (unit != null) throw new InvalidOperationException("Nested use of one native transaction");
         Conflicts = 0;
         Detached = false;
         Depth = 0;
         GroupId = group.Id;
+        Configure(addonName, style, icons);
         if (addon == null || !style.Enabled) return;
         unit = addon;
         var manager = &unit->UldManager;
@@ -119,7 +137,7 @@ internal sealed unsafe class NativeDraw
         bool broadHud = group.Id is "party" or "alliance" or "hotbars" or "cross" or "tracker" or "chat" or "notify" or "map";
         int largest = -1;
         long best = 0;
-        int budget = 4096;
+        int budget = 6144;
         for (int i = 0; i < manager->NodeListCount && Count < undo.Length && budget > 0; ++i)
         {
             var n = manager->NodeList[i];
@@ -130,7 +148,15 @@ internal sealed unsafe class NativeDraw
                 continue;
             }
 
-            if ((group.Hud && !broadHud) || !Backing(n, 76, 30)) continue;
+            if (n->Type == NodeType.Image && iconSheet != null)
+                Symbol(-1, i, null, n, style);
+            if (Canvas || group.Hud && !broadHud) continue;
+            if (rows && style.Panels && Strip(n) && n->Height < 40)
+            {
+                Row(-1, i, n, style, plates);
+                continue;
+            }
+            if (!Backing(n, 76, 30) && !(paper && PaperImage(n))) continue;
             long area = (long)n->Width * n->Height;
             // HUD never replaces the artwork, and only a broad plate spanning
             // most of the root qualifies. Skip cells, cooldowns and status rows.
@@ -140,17 +166,35 @@ internal sealed unsafe class NativeDraw
             if (area > best) { largest = i; best = area; }
         }
 
-        if (largest < 0) return;
+        if (Canvas || largest < 0) return;
         bool standalone = unit->WindowNode == null || group.Id == "item";
-        if (standalone || style.Panels)
-            PaintGrid(-1, largest, group.Id == "item" ? Surface.Tooltip : standalone ? Surface.Window : Surface.Panel,
-                style, group.Hud ? null : plates, 0);
-        if (group.Hud || !style.Panels) return;
-        for (int i = 0; i < manager->NodeListCount && Count < undo.Length; i++)
+        var primary = manager->NodeList[largest];
+        if (group.Hud)
+        {
+            PaintGrid(-1, largest, Surface.Window, style, null, 0);
+            return;
+        }
+        // A root-sized frame can sit outside the Window component. Avoid
+        // stacking a second translucent shell over a matching window.
+        bool duplicate = Framed && FrameAsset(primary) && Full(primary, unit->RootNode);
+        if (duplicate)
+            Hide(-1, largest, style);
+        else if (standalone || style.Panels || paper)
+        {
+            int before = Replaced;
+            PaintGrid(-1, largest, group.Id == "item" ? Surface.Tooltip : paper ? Surface.Paper :
+                standalone ? Surface.Window : Surface.Panel, style, plates, 0);
+            if (Replaced > before && (standalone || paper) && Full(primary, unit->RootNode)) Framed = true;
+        }
+        for (int i = 0; i < manager->NodeListCount && Count < undo.Length && budget-- > 0; i++)
         {
             var n = manager->NodeList[i];
-            if (i != largest && Backing(n, 96, 56) && (long)n->Width * n->Height < best * .90)
-                PaintGrid(-1, i, Surface.Panel, style, plates, 0);
+            if (i == largest || !Visible(n)) continue;
+            if (Framed && FrameAsset(n))
+                Hide(-1, i, style);
+            else if (style.Panels && (Backing(n, 96, 56) || paper && PaperImage(n)) &&
+                (paper || (long)n->Width * n->Height < best * .90))
+                PaintGrid(-1, i, paper ? Surface.Paper : Surface.Panel, style, plates, 0);
         }
     }
 
@@ -163,6 +207,23 @@ internal sealed unsafe class NativeDraw
         if (m->BaseType != AtkUldManagerBaseType.Component || m->Objects == null || !Valid(m)) return;
         if (m->LoadedState != AtkLoadState.Loaded && (component->ComponentFlags & 1) == 0) return;
         var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
+        if (iconSheet != null) Symbols(parent, component, style, ref budget);
+        if (type == ComponentType.Window)
+        {
+            if (!group.Hud && !Canvas) Frame(parent, component, style, plates, ref budget);
+            return;
+        }
+        if (type is ComponentType.Tab or ComponentType.RadioButton)
+        {
+            if (style.Tabs && (!group.Hud || group.Id == "chat"))
+                Tab(parent, component, style, group.Hud ? null : plates, now, ref budget);
+            return;
+        }
+        if (rows && style.Panels && type is ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer)
+        {
+            Rows(parent, component, type, style, plates, ref budget);
+            return;
+        }
         if (type is ComponentType.ScrollBar or ComponentType.Slider)
         {
             if (!group.Hud && style.Rails) Rail(parent, component, type, style, plates, now, ref budget);
@@ -188,23 +249,21 @@ internal sealed unsafe class NativeDraw
             }
             return;
         }
-        bool tab = type is ComponentType.Tab or ComponentType.RadioButton;
-        bool button = type == ComponentType.Button || tab;
+        bool button = type == ComponentType.Button;
         bool border = type == ComponentType.GaugeBar;
-        bool window = type == ComponentType.Window;
-        bool input = type is ComponentType.TextInput or ComponentType.NumericInput;
-        if (group.Hud && !border && !(tab && group.Id == "chat")) return;
-        if (!(button || window || border || input) || (input || border) && !style.Panels ||
-            tab && !style.Tabs || type == ComponentType.Button && !style.Buttons) return;
 
-        bool focus = false, selected = false;
+        bool input = type is ComponentType.TextInput or ComponentType.NumericInput;
+        if (group.Hud && !border) return;
+        if (!(button || border || input) || (input || border) && !style.Panels ||
+            button && !style.Buttons) return;
+
+        bool focus = false;
         AtkResNode* exact = null;
         if (button)
         {
             var b = (AtkComponentButton*)component;
             exact = b->ButtonBGNode;
             if (exact == null) return;
-            selected = tab && (b->Flags & (1u << 18)) != 0;
             focus = unit->FocusNode == (AtkResNode*)owner || unit->ComponentFocusNode == (AtkResNode*)owner;
         }
         else if (border)
@@ -224,7 +283,8 @@ internal sealed unsafe class NativeDraw
                 PaintGrid(parent, j, Surface.Panel, style, null, 0, tint: TintOnly.Gauge);
             if (border && exact == null) continue;
             if (button && (unit->CursorTarget == n || unit->FocusNode == n)) focus = true;
-            if (exact != null && n != exact || !Backing(n, window ? 64 : 32, border ? 4 : 14)) continue;
+            if (Canvas && n->Height > 48) continue;
+            if (exact != null && n != exact || !Backing(n, 32, border ? 4 : 14)) continue;
             long size = (long)n->Width * n->Height;
             if (size > area) { area = size; background = j; }
         }
@@ -232,7 +292,7 @@ internal sealed unsafe class NativeDraw
         float glow = 0;
         if (button && (((AtkResNode*)owner)->NodeFlags & NodeFlags.Enabled) != 0)
             glow = motion.Sample(unit->Id, ((AtkResNode*)owner)->NodeId, now, focus, style);
-        var kind = selected ? Surface.Selected : button ? Surface.Button : window ? Surface.Window : Surface.Panel;
+        var kind = button ? Surface.Button : Surface.Panel;
         PaintGrid(parent, background, kind, style, border || group.Hud ? null : plates, glow);
     }
 
@@ -287,16 +347,18 @@ internal sealed unsafe class NativeDraw
     }
 
     private void PaintGrid(int parent, int index, Surface kind, NativeStyle style, NativeAtlas.Plate* plates, float glow,
-        int childIndex = -1, TintOnly tint = TintOnly.No)
+        int childIndex = -1, TintOnly tint = TintOnly.No, int symbol = -1)
     {
         if (Count >= undo.Length) return;
         AtkResNode* owner = parent < 0 ? null : unit->UldManager.NodeList[parent];
         var cm = owner == null ? null : ((AtkComponentNode*)owner)->Component;
-        var child = childIndex < 0 ? null : cm->UldManager.NodeList[childIndex];
+        var child = childIndex < -1 ? Renderer(cm, childIndex) :
+            childIndex < 0 ? null : cm->UldManager.NodeList[childIndex];
+        if (childIndex != -1 && child == null) return;
         var nested = child == null ? null : ((AtkComponentNode*)child)->Component;
         var n = nested != null ? nested->UldManager.NodeList[index] :
             cm == null ? unit->UldManager.NodeList[index] : cm->UldManager.NodeList[index];
-        if (!Visible(n) || (n->Type != NodeType.NineGrid && (tint == TintOnly.No || n->Type != NodeType.Image))) return;
+        if (!Visible(n) || n->Type is not (NodeType.NineGrid or NodeType.Image)) return;
         for (int i = 0; i < Count; ++i) if (undo[i].Node == n) return;
         var grid = n->Type == NodeType.NineGrid ? (AtkNineGridNode*)n : null;
         var list = grid == null ? ((AtkImageNode*)n)->PartsList : grid->PartsList;
@@ -318,13 +380,28 @@ internal sealed unsafe class NativeDraw
             Child = child, ChildIndex = childIndex, NestedButton = nested, Type = n->Type,
             NodeId = n->NodeId, Original = new Paint(n), Before = grid == null ? default : new Slice(grid)
         };
-        var plate = plates == null ? null : plates + (int)kind;
-        if (tint == TintOnly.No && grid != null && plate != null && plate->List.PartCount == 1 && grid->BlendMode == 0)
+        var plate = symbol >= 0 ? iconSheet : plates == null ? null : plates + (int)kind;
+        if (tint == TintOnly.No && plate != null && plate->List.Parts != null &&
+            (symbol >= 0 ? symbol < plate->List.PartCount : plate->List.PartCount == 1) &&
+            (grid == null || grid->BlendMode == 0))
             change.Borrowed = &plate->List;
+        if (grid == null && tint == TintOnly.No && change.Borrowed == null) return;
+        if (grid == null && change.Borrowed != null)
+        {
+            change.OriginalImage = list;
+            change.ImageId = (ushort)partId;
+            change.Wrap = ((AtkImageNode*)n)->WrapMode;
+        }
         var color = GlassAtlas.Color(kind == Surface.Selected ? style.Accent : style.Tint);
         var addition = GlassAtlas.Color(style.Accent) * glow * 53f;
         var opacity = 1f;
-        if (tint != TintOnly.No)
+        if (tint == TintOnly.HideChrome)
+        {
+            addition = Vector3.Zero;
+            opacity = 0;
+            Hidden++;
+        }
+        else if (tint != TintOnly.No)
         {
             addition = tint switch
             {
@@ -335,14 +412,32 @@ internal sealed unsafe class NativeDraw
         }
         else if (change.Borrowed == null)
         {
-            addition += color * (69f - GlassAtlas.Clamp(style.Contrast) * 36f);
+            addition += kind switch
+            {
+                Surface.Selected => new Vector3(36, 98, 134),
+                Surface.Inactive => new Vector3(-35),
+                _ => color * (69f - GlassAtlas.Clamp(style.Contrast) * 36f)
+            };
             opacity = Math.Max(.5f, GlassAtlas.Clamp(style.Opacity, .85f));
         }
         change.Applied = change.Original;
+        if (change.Borrowed != null)
+        {
+            change.Applied.ClearNativeTint();
+            Replaced++;
+            if (symbol >= 0) SymbolsDrawn++;
+        }
         change.Applied.Tint(addition, opacity);
         // The undo entry is live before the first field changes.
         Count++;
-        if (change.Borrowed != null)
+        if (change.Borrowed != null && grid == null)
+        {
+            var image = (AtkImageNode*)n;
+            image->PartId = (ushort)Math.Max(0, symbol);
+            image->WrapMode = 0;
+            image->PartsList = change.Borrowed;
+        }
+        else if (change.Borrowed != null)
         {
             short slice = (short)Math.Min((int)plate->Slice, (Math.Min((int)n->Width, n->Height) - 1) / 2);
             grid->PartId = 0;
@@ -374,7 +469,10 @@ internal sealed unsafe class NativeDraw
             m = &change.Component->UldManager;
             if (change.Child != null)
             {
-                if (!Present(m, change.ChildIndex, change.Child) || !IsComponent(change.Child) ||
+                bool found = change.ChildIndex < -1
+                    ? Renderer(change.Component, change.ChildIndex) == change.Child
+                    : Present(m, change.ChildIndex, change.Child);
+                if (!found || !IsComponent(change.Child) ||
                     ((AtkComponentNode*)change.Child)->Component != change.NestedButton) return false;
                 m = &change.NestedButton->UldManager;
             }
@@ -398,7 +496,14 @@ internal sealed unsafe class NativeDraw
             var grid = (AtkNineGridNode*)change.Node;
             if (change.Borrowed != null)
             {
-                if (grid->PartsList == change.Borrowed) change.Before.Restore(grid);
+                var image = (AtkImageNode*)change.Node;
+                if (change.Type == NodeType.Image && image->PartsList == change.Borrowed)
+                {
+                    image->PartsList = change.OriginalImage;
+                    image->PartId = change.ImageId;
+                    image->WrapMode = change.Wrap;
+                }
+                else if (change.Type == NodeType.NineGrid && grid->PartsList == change.Borrowed) change.Before.Restore(grid);
                 else
                 {
                     // Another listener may restore its snapshot (our borrowed
@@ -410,6 +515,7 @@ internal sealed unsafe class NativeDraw
             if (!change.Original.Replace(change.Node, change.Applied)) Conflicts++;
             change = default;
         }
+        iconSheet = null;
         unit = null;
         Depth = 0;
     }

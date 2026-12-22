@@ -142,7 +142,7 @@ internal sealed partial class Feature
                 }
                 if(r.Button("cancel","Return to current",1,2)) { preview=Effective; previewIndex=Array.IndexOf(names,preview.Theme); }
                 if (r.Toggle("light","Preview on a bright background",bright)) bright=!bright;
-                r.Paragraph("This is an appearance sample. The game keeps its own geometry, icons, fonts, controls and hitboxes. Applying a palette turns off colour sync.");
+                r.Paragraph("This is an appearance sample. The game keeps its own geometry, gameplay icons, fonts, controls and hitboxes. Applying a palette turns off colour sync.");
                 break;
             case 2: case 3: Groups(ref r,page==3); break;
             case 4: case 5: case 6: case 7: Design(c,ref r,page); break;
@@ -203,6 +203,7 @@ internal sealed partial class Feature
             var group = native?.GroupStats(g.Id) ?? default;
             text.AppendLine($"{g.Id} | checks {group.Scans} | windows {group.Windows} | surfaces {group.Nodes} | skipped {group.Conflicts}");
         }
+        native?.AppendDetails(text);
         return text.ToString();
     }
     private void Sync(ref Rows r)
@@ -217,6 +218,20 @@ internal sealed partial class Feature
     {
         r.Paragraph(isHud ? "HUD backgrounds are optional. Recast, job, selection and status icons keep their native graphics." :
             "Each switch enables checks for compatible native surfaces. Hover for addon names. See Diagnostics for matches.");
+        if (!isHud)
+        {
+            if (r.Button("windowSet","Add character, logs, menus and duties",colour:Mint))
+            {
+                settings.AddWindowSet();
+                Changed("Added 12 groups including PvP, Inventory, Gathering, Configuration and Gold Saucer.");
+            }
+            if (r.Toggle("icons","Crystal job, crafting, menu and fishing icons",settings.CrystalIcons))
+            {
+                settings.CrystalIcons=!settings.CrystalIcons;
+                Changed();
+            }
+            r.Paragraph("Map artwork stays clear. Tabs use a bright underline for the active page. See Diagnostics for the most recent matches.");
+        }
         if (r.Button("starter",isHud?"Disable all HUD":"First eight only",0,2))
         {
             foreach (var g in NativeCatalog.Groups.Where(g=>g.Hud==isHud)) settings.Groups.Remove(g.Id);

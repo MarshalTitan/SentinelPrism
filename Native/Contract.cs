@@ -24,6 +24,7 @@ internal sealed record NativeStyle
     public float Speed { get; init; } = 1f;
     public bool ReducedMotion { get; init; }
     public bool Buttons { get; init; } = true;
+    public bool Icons { get; init; } = true;
     public bool Tabs { get; init; } = true;
     public bool Rails { get; init; } = true;
     public bool Checks { get; init; } = true;

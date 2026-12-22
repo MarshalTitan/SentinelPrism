@@ -71,7 +71,7 @@ internal sealed partial class Feature
         float tab=(leftWidth-49)/2;
         Plate(GlassAtlas.Surface.Selected,36,70,tab,33);
         tile.Text("Items",36,86,16,tab,Ink,true,.5f);
-        Plate(GlassAtlas.Surface.Button,40+tab,70,tab,33);
+        Plate(GlassAtlas.Surface.Inactive,40+tab,70,tab,33);
         tile.Text("Gear",40+tab,86,16,tab,Ink,false,.5f);
         float slot=Math.Min(44,(leftWidth-64)/5f);
         for (int i=0;i<5;i++)

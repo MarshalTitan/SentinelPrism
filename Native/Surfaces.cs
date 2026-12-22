@@ -1,0 +1,260 @@
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using Surface = SentinelPrism.GlassAtlas.Surface;
+
+namespace SentinelPrism;
+
+internal sealed unsafe partial class NativeDraw
+{
+    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab }
+    private static readonly Dictionary<uint, Asset> Known = Index();
+    private static Dictionary<uint, Asset> Index()
+    {
+        Dictionary<uint, Asset> result = [];
+        foreach (string skin in new[] { "WindowA", "WindowB", "WindowF", "WindowH" })
+        foreach (string state in new[] { "", "_Bg", "_BgNormal", "_BgSelected" })
+        foreach (string side in new[] { "_Corner", "_H", "_V", "_HV" })
+            IconArt.RegisterSheet(result, skin + state + side, Asset.Shell);
+        foreach (string sheet in new[] { "WindowA_Gradation", "WindowA_Gradiant", "WindowB_Gradation" })
+            IconArt.RegisterSheet(result, sheet, Asset.Gradient);
+        foreach (string sheet in new[] { "WindowB", "Journal", "Journal_Frame", "Achievement", "AchievementInfo",
+            "MonsterNoteBook", "XBMMonsterNotebook", "XBMMonsterBookDetail", "PvpProfile", "PvP" })
+            IconArt.RegisterSheet(result, sheet, Asset.Paper);
+        foreach (string sheet in new[] { "ListItemA", "ListItemB", "ListItemC", "ListItem", "ContentsNote", "TreeList" })
+            IconArt.RegisterSheet(result, sheet, Asset.Strip);
+        foreach (string sheet in new[] { "TabButtonA", "TabButtonB", "TabButtonC" })
+            IconArt.RegisterSheet(result, sheet, Asset.Tab);
+        return result;
+    }
+
+    private string name = "";
+    private bool rows, paper;
+    private NativeAtlas.Plate* iconSheet;
+    internal bool Canvas { get; private set; }
+    internal bool Framed { get; private set; }
+    internal int Replaced { get; private set; }
+    internal int Hidden { get; private set; }
+    internal int SymbolsDrawn { get; private set; }
+    internal int TabsDrawn { get; private set; }
+    internal int ActiveTabs { get; private set; }
+    internal int Headings { get; private set; }
+
+    private void Configure(string addonName, NativeStyle style, NativeAtlas.Plate* icons)
+    {
+        name = addonName;
+        Replaced = Hidden = SymbolsDrawn = TabsDrawn = ActiveTabs = Headings = 0;
+        Framed = false;
+        Canvas = name is "AreaMap" or "FishingNote" or "_NaviMap";
+        paper = name is "PvPCharacter" or "Achievement" or "AchievementInfo"
+            || name.StartsWith("PvpProfile", StringComparison.Ordinal)
+            || name.StartsWith("XBMMonster", StringComparison.Ordinal);
+        rows = paper || name is "FishingNote" or "ContentsNote" or "FishGuide2" or "GoldSaucerInfo" or
+            "ConfigCharacter" or "ConfigSystem" or "ConfigLog" or "RecipeNote" or "ContentsFinderMenu";
+        iconSheet = style.Icons && name is ("Character" or "CharacterClass" or "CharacterInspect" or "GearSetList"
+            or "PvPCharacter" or "PvpProfile" or "PvpProfileAction" or "_MainCommand" or "_MainCross"
+            or "SystemMenu" or "ConfigPartyListRoleSort" or "RecipeNote" or "FishingNote" or "FishGuide2")
+            ? icons : null;
+    }
+
+    // Only the selected part's path hash is inspected. No path strings or
+    // resources outside the live ULD part table are read.
+    private static Asset Sheet(AtkResNode* n)
+    {
+        if (n == null || n->Type is not (NodeType.Image or NodeType.NineGrid)) return Asset.Unknown;
+        bool image = n->Type == NodeType.Image;
+        var list = image ? ((AtkImageNode*)n)->PartsList : ((AtkNineGridNode*)n)->PartsList;
+        uint id = image ? ((AtkImageNode*)n)->PartId : ((AtkNineGridNode*)n)->PartId;
+        if (list == null || list->Parts == null || list->PartCount is 0 or > 4096 || id >= list->PartCount)
+            return Asset.Unknown;
+        var asset = list->Parts[id].UldAsset;
+        if (asset == null || asset->AtkTexture.TextureType != TextureType.Resource) return Asset.Unknown;
+        var resource = asset->AtkTexture.Resource;
+        if (resource == null || resource->IconId != 0) return Asset.Unknown;
+        return Known.GetValueOrDefault(resource->TexPathHash);
+    }
+
+    private static bool FrameAsset(AtkResNode* n) => Sheet(n) is Asset.Shell or Asset.Gradient;
+    private static bool PaperImage(AtkResNode* n) => Visible(n) && n->Type == NodeType.Image &&
+        n->Width is >= 128 and <= 4096 && n->Height is >= 96 and <= 4096 &&
+        n->Color.A > 0 && Sheet(n) is Asset.Paper or Asset.Shell;
+    private static bool Full(AtkResNode* n, AtkResNode* owner) =>
+        owner->Width >= 64 && owner->Height >= 30 && n->Width >= .90f * owner->Width &&
+        n->Height >= .90f * owner->Height && n->Width <= 1.1f * owner->Width && n->Height <= 1.1f * owner->Height;
+    private void Hide(int parent, int index, NativeStyle style)
+        => PaintGrid(parent, index, Surface.Window, style, null, 0, tint:TintOnly.HideChrome);
+
+    private void Frame(int parent, AtkComponentBase* component, NativeStyle style, NativeAtlas.Plate* plates, ref int budget)
+    {
+        var m = &component->UldManager;
+        int best = -1;
+        long area = 0;
+        for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+        {
+            var n = m->NodeList[j];
+            if (!Backing(n, 64, 30) && !(paper && PaperImage(n))) continue;
+            long size = (long)n->Width * n->Height;
+            if (size > area) { best = j; area = size; }
+        }
+        if (best < 0) return;
+        var primary = m->NodeList[best];
+        int previous = Replaced;
+        PaintGrid(parent, best, paper ? Surface.Paper : Surface.Window, style, plates, 0);
+        // Suppression is conditional on a successful swap inside this window.
+        // In particular, never remove an edge when the atlas failed to load.
+        if (Replaced == previous || !Full(primary, (AtkResNode*)component->OwnerNode)) return;
+        Framed = true;
+        for (int i = 0; i < m->NodeListCount && budget-- > 0; i++)
+        {
+            var layer = m->NodeList[i];
+            if (i == best || !Visible(layer)) continue;
+            if (FrameAsset(layer) || Backing(layer, 64, 30) && Full(layer, primary))
+                Hide(parent, i, style);
+        }
+    }
+
+    private void Tab(int parent, AtkComponentBase* cm, NativeStyle style, NativeAtlas.Plate* plates, long now, ref int budget)
+    {
+        var owner = (AtkResNode*)cm->OwnerNode;
+        var button = (AtkComponentButton*)cm;
+        var m = &cm->UldManager;
+        bool selected = button->IsChecked;
+        bool focus = unit->FocusNode == owner || unit->ComponentFocusNode == owner || unit->CursorTarget == owner;
+        // A selected radio can have an entirely different visible face from
+        // ButtonBGNode. Never promote a sibling just for keyboard focus/hover.
+        for (int j = 0; j < m->NodeListCount && !focus && budget-- > 0; j++)
+        {
+            var n = m->NodeList[j];
+            if (Visible(n) && (n == unit->CursorTarget || n == unit->FocusNode)) focus = true;
+        }
+        float glow = (owner->NodeFlags & NodeFlags.Enabled) == 0 ? 0 :
+            motion.Sample(unit->Id, owner->NodeId, now, focus, style) * (selected ? .18f : .40f);
+        int before = Count;
+        for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+        {
+            var n = m->NodeList[j];
+            if (!Visible(n) || n->Color.A == 0 || n->Type is not (NodeType.Image or NodeType.NineGrid)) continue;
+            bool named = Sheet(n) == Asset.Tab;
+            bool wide = n->Width >= 32 && n->Height is >= 12 and <= 64 && n->Width > n->Height &&
+                (owner->Width == 0 || n->Width >= owner->Width * .62f);
+            if (Canvas && n->Height > 48 || !named && !(n->Type == NodeType.NineGrid &&
+                (wide || n == button->ButtonBGNode && n->Width >= 32 && n->Height >= 14))) continue;
+            if (named && (n->Width < 24 || n->Height < 10)) continue;
+            PaintGrid(parent, j, selected ? Surface.Selected : Surface.Inactive, style, plates, glow);
+        }
+        if (Count > before) { TabsDrawn++; if (selected) ActiveTabs++; }
+    }
+
+    private void Symbol(int parent, int j, AtkComponentBase* cm, AtkResNode* n, NativeStyle style, int child = -1)
+    {
+        int cell = IconArt.Match(name, (AtkImageNode*)n, cm, unit);
+        if (cell >= 0) PaintGrid(parent, j, Surface.Button, style, null, 0, child, symbol:cell);
+    }
+
+    private static bool Ready(AtkComponentBase* cm, AtkComponentNode* owner)
+    {
+        if (cm == null || cm->OwnerNode != owner) return false;
+        var m = &cm->UldManager;
+        return m->BaseType == AtkUldManagerBaseType.Component && m->Objects != null && Valid(m) &&
+            (m->LoadedState == AtkLoadState.Loaded || (cm->ComponentFlags & 1) != 0);
+    }
+
+    private void Symbols(int parent, AtkComponentBase* cm, NativeStyle style, ref int budget)
+    {
+        var m = &cm->UldManager;
+        for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+        {
+            var n = m->NodeList[j];
+            if (!Visible(n)) continue;
+            if (n->Type == NodeType.Image) Symbol(parent, j, cm, n, style);
+            if (!IsComponent(n)) continue;
+            var child = ((AtkComponentNode*)n)->Component;
+            if (!Ready(child, (AtkComponentNode*)n)) continue;
+            var sub = &child->UldManager;
+            for (int k = 0; k < sub->NodeListCount && budget-- > 0; k++)
+            {
+                var icon = sub->NodeList[k];
+                if (Visible(icon) && icon->Type == NodeType.Image) Symbol(parent, k, child, icon, style, j);
+            }
+        }
+    }
+
+    private static bool Strip(AtkResNode* n) => Visible(n) && n->Color.A > 0 &&
+        n->Width is >= 72 and <= 1280 && n->Height is >= 14 and <= 44 && n->Width >= n->Height * 3 &&
+        (n->Type == NodeType.NineGrid || n->Type == NodeType.Image && Sheet(n) == Asset.Strip);
+
+    private void Row(int parent, int index, AtkResNode* n, NativeStyle style, NativeAtlas.Plate* plates,
+        int child = -1, bool selected = false)
+    {
+        if (!Strip(n)) return;
+        int before = Count;
+        PaintGrid(parent, index, paper ? Surface.Paper : selected ? Surface.Selected : Surface.Row,
+            style, plates, 0, child);
+        if (Count > before) Headings++;
+    }
+
+    // Some scroll lists have only a template in NodeList. Preserve the
+    // renderer slot in the undo record, so a recycled row is never followed
+    // just because we saw it before the draw. -1 means no nested component.
+    private const int CategoryBase = -65538;
+    private static AtkResNode* Renderer(AtkComponentBase* cm, int key)
+    {
+        if (cm == null || cm->UldManager.Objects == null ||
+            ((AtkUldComponentInfo*)cm->UldManager.Objects)->ComponentType is not (ComponentType.List or ComponentType.TreeList))
+            return null;
+        var list = (AtkComponentList*)cm;
+        AtkComponentListItemRenderer* item;
+        if (key <= CategoryBase)
+        {
+            int slot = CategoryBase - key;
+            if (list->CategoryItemRendererList == null || slot >= list->NumCategoryRenderers) return null;
+            item = list->CategoryItemRendererList[slot].AtkComponentListItemRenderer;
+        }
+        else
+        {
+            int slot = -2 - key;
+            if (slot < 0 || list->ItemRendererList == null || list->AllocatedItemRendererListLength is <= 0 or > 65536 ||
+                slot >= list->AllocatedItemRendererListLength || slot >= list->ListLength) return null;
+            item = list->ItemRendererList[slot].AtkComponentListItemRenderer;
+        }
+        if (item == null) return null;
+        var owner = ((AtkComponentBase*)item)->OwnerNode;
+        return owner != null && owner->Component == (AtkComponentBase*)item ? (AtkResNode*)owner : null;
+    }
+
+    private void Rows(int parent, AtkComponentBase* cm, ComponentType type, NativeStyle style,
+        NativeAtlas.Plate* plates, ref int budget)
+    {
+        bool template = type == ComponentType.ListItemRenderer;
+        var list = template ? null : (AtkComponentList*)cm;
+        var m = &cm->UldManager;
+        for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+        {
+            var n = m->NodeList[j];
+            if (!Visible(n)) continue;
+            if (template || !IsComponent(n))
+                Row(parent, j, n, style, plates);
+            else RowChild(parent, j, n, list, style, plates, ref budget);
+        }
+        if (template) return;
+        int start = Math.Max(0, list->FirstVisibleItemIndex);
+        int end = Math.Min(Math.Min(list->ListLength, list->AllocatedItemRendererListLength), 65536);
+        for (int j = start; j < end && j - start < 64 && budget-- > 0; j++)
+            RowChild(parent, -2 - j, Renderer(cm, -2 - j), list, style, plates, ref budget);
+        for (int j = 0; j < list->NumCategoryRenderers && j < 64 && budget-- > 0; j++)
+            RowChild(parent, CategoryBase - j, Renderer(cm, CategoryBase - j), list, style, plates, ref budget);
+    }
+
+    private void RowChild(int parent, int child, AtkResNode* n, AtkComponentList* list, NativeStyle style,
+        NativeAtlas.Plate* plates, ref int budget)
+    {
+        if (!Visible(n) || !IsComponent(n)) return;
+        var cm = ((AtkComponentNode*)n)->Component;
+        if (!Ready(cm, (AtkComponentNode*)n)) return;
+        var m = &cm->UldManager;
+        var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
+        if (type is not (ComponentType.ListItemRenderer or ComponentType.Button or ComponentType.RadioButton)) return;
+        bool selected = type == ComponentType.ListItemRenderer && list->SelectedItemIndex >= 0 &&
+            ((AtkComponentListItemRenderer*)cm)->ListItemIndex == list->SelectedItemIndex;
+        for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+            Row(parent, j, m->NodeList[j], style, plates, child, selected);
+    }
+}

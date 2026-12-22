@@ -97,13 +97,15 @@ foreach(int q in Enumerable.Range(0,4))
         for(int i=0;i<(int)GlassAtlas.Surface.Count;i++)
         {
             var kind=(GlassAtlas.Surface)i;
-            bool button=kind is GlassAtlas.Surface.Selected or GlassAtlas.Surface.Button;
+            bool button=GlassAtlas.IsControl(kind);
             var data=GlassAtlas.Render(style,button?64:side,button?32:side,kind);
             bytes+=data.Length;
         }
     Console.WriteLine($"Atlas {q} CPU-only {bytes/25} bytes, {clock.Elapsed.TotalMilliseconds/25:F3} ms/build (25 builds, no GPU)");
 }
 NativeChecks.Run();
+SurfaceFixChecks.Run();
+IconChecks.Run();
 Parallel.For(0,4,i =>
 {
     var local = new Settings();

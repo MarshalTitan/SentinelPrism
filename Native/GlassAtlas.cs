@@ -6,7 +6,7 @@ namespace SentinelPrism;
 // reads the back buffer. The live scene is visible through native alpha blending.
 internal static class GlassAtlas
 {
-    internal enum Surface { Window, Panel, Button, Selected, Tooltip, Count }
+    internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Count }
 
     public static byte[] Render(NativeStyle style, int width, int height, bool button) =>
         Render(style, width, height, button ? Surface.Button : Surface.Window);
@@ -15,6 +15,9 @@ internal static class GlassAtlas
         float.IsFinite(x) ? Math.Clamp(x, 0, 1) : fallback;
 
     internal static Vector3 Color(Vector3 v) => new(Clamp(v.X), Clamp(v.Y), Clamp(v.Z));
+
+    internal static bool IsControl(Surface kind) =>
+        kind is Surface.Button or Surface.Selected or Surface.Inactive or Surface.Row;
 
     internal static float Radius(NativeStyle style, int width, int height, bool button)
         => Math.Min(Math.Min(width, height) * .5f - 1, (button ? 11 : 17) * Clamp(style.Rounding));
@@ -25,7 +28,7 @@ internal static class GlassAtlas
             throw new ArgumentOutOfRangeException(nameof(width));
         var pixels = new byte[width * height * 4];
         var selected = surface == Surface.Selected;
-        var button = surface == Surface.Button || selected;
+        var button = IsControl(surface);
         var quality = Math.Clamp(style.Quality, 0, 3);
         var frost = Clamp(style.Frost);
         var contrast = Clamp(style.Contrast);
@@ -44,7 +47,13 @@ internal static class GlassAtlas
         });
         if (surface == Surface.Tooltip) opacity = Math.Max(opacity, .92f);
         if (surface == Surface.Panel) opacity *= .74f;
-        if (selected) opacity = Math.Max(opacity, .9f);
+        if (selected || surface is Surface.Inactive or Surface.Paper or Surface.Row)
+            opacity = Math.Max(opacity, surface == Surface.Paper ? .98f : .94f);
+        // Preserve the game's dark type on book and PvP pages. The selected
+        // tab has a light floor even when the user has a black accent.
+        if (selected) color = Vector3.Lerp(new(.11f, .47f, .87f), accent, .41f) + new Vector3(.035f);
+        if (surface == Surface.Inactive) color = new Vector3(.023f, .055f, .119f) + color * .13f;
+        if (surface == Surface.Row) color *= .57f;
         var radius = Radius(style, width, height, button);
         var half = new Vector2(width, height) * .5f;
         var ice = Vector3.Lerp(Vector3.One, accent, .1f);
@@ -83,6 +92,22 @@ internal static class GlassAtlas
                 }
                 fill *= 1 - .59f * shadow * lower * bevel;
                 fill = Vector3.Lerp(fill, ice, Clamp(grade * light + rim * edge * (1.4f - .74f * v)));
+                if (surface == Surface.Inactive)
+                    fill = Vector3.Lerp(color, fill, .32f);
+                if (surface == Surface.Paper)
+                {
+                    var paper = Vector3.Lerp(new(.82f, .91f, 1), Vector3.One, (1 - v) * .62f);
+                    fill = Vector3.Lerp(paper, fill, .09f + .24f * edge);
+                }
+                if (selected)
+                {
+                    // Keep the centre legible under white type. The contrasting
+                    // double rule survives a reduced UI scale and dark presets.
+                    fill = Vector3.Min(fill, new(.28f, .55f, .89f));
+                    if (y >= height - 4 && x >= radius && x < width - radius)
+                        fill = y == height - 4 ? new(.03f, .14f, .32f) : ice;
+                    else fill = Vector3.Lerp(fill, ice, edge * .95f);
+                }
                 int i = (y * width + x) * 4;
                 pixels[i] = Byte(fill.X);
                 pixels[i + 1] = Byte(fill.Y);
