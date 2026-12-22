@@ -83,7 +83,17 @@ internal static unsafe class IconChecks
         Require(IconArt.Match("Character", &image) < 0, "Outside part list");
         image.PartId = 0;
 
+        resource.TexPathHash = 0xabf18693; // ui/icon/062000/062031.tex
+        resource.IconId = 2301;
+        Require(IconArt.Match("Character", &image) < 0, "A known path cannot override a nonzero, unrelated resource ID");
         resource.IconId = 0;
+        Require(IconArt.Match("Character", &image) == 31, "Direct standard job texture");
+        Require(IconArt.Match("_MainCommand", &image) < 0 && IconArt.Match("FishingNote", &image) < 0, "Restrict path fallback to relevant panels");
+        resource.TexPathHash = ~0xb5700d80u; // ui/icon/062000/062512_hr1.tex
+        Require(IconArt.Match("FishingNote", &image) == 18, "Direct high-resolution Fisher texture");
+        resource.TexPathHash = 0x35757ec5; // ui/icon/062000/062043_hr1.tex
+        Require(IconArt.Match("Character", &image) < 0, "Unknown job path");
+        resource.TexPathHash = 0;
         AddonRecipeNote recipe = default;
         var unit = (AtkUnitBase*)&recipe;
         unit->Flags1A1 = 1;

@@ -10,11 +10,14 @@ namespace SentinelPrism;
 internal sealed partial class Feature
 {
     private readonly IDalamudTextureWrap?[] samples = new IDalamudTextureWrap?[(int)GlassAtlas.Surface.Count];
+    private IDalamudTextureWrap? previewIcons;
     private Finish? sampled;
     private long refresh;
     private void ReleasePreview()
     {
         for (int i=0;i<samples.Length;i++) { samples[i]?.Dispose(); samples[i]=null; }
+        previewIcons?.Dispose();
+        previewIcons=null;
         sampled=null;
     }
 
@@ -33,12 +36,15 @@ internal sealed partial class Feature
                 for(int i=0;i<samples.Length;i++)
                 {
                     var surface=(GlassAtlas.Surface)i;
+                    if (surface is GlassAtlas.Surface.Button or GlassAtlas.Surface.Paper or GlassAtlas.Surface.Row) continue;
                     int w=surface switch { GlassAtlas.Surface.Window=>280, GlassAtlas.Surface.Panel=>176, _=>120 };
                     int h=surface switch { GlassAtlas.Surface.Window=>136, GlassAtlas.Surface.Panel=>72,
                         GlassAtlas.Surface.Tooltip=>60, _=>36 };
                     samples[i]=textures.CreateFromRaw(RawImageSpecification.Rgba32(w,h),
                         GlassAtlas.Render(style,w,h,surface),"Prism preview");
                 }
+                previewIcons=textures.CreateFromRaw(RawImageSpecification.Rgba32(IconArt.Width,IconArt.Height),
+                    IconArt.Render(style),"Prism icon samples");
             }
             catch { ReleasePreview(); note="Using flat preview. Check texture support."; }
             sampled=f;
@@ -72,13 +78,20 @@ internal sealed partial class Feature
         Plate(GlassAtlas.Surface.Selected,36,70,tab,33);
         tile.Text("Items",36,86,16,tab,Ink,true,.5f);
         Plate(GlassAtlas.Surface.Inactive,40+tab,70,tab,33);
-        tile.Text("Gear",40+tab,86,16,tab,Ink,false,.5f);
+        tile.Text("Key Items",40+tab,86,16,tab,Ink,false,.5f);
         float slot=Math.Min(44,(leftWidth-64)/5f);
         for (int i=0;i<5;i++)
         {
             float x=38+i*(slot+4);
             dl.AddRectFilled(tile.Point(x,116),tile.Point(x+slot,116+slot),PaintRaw(0x0a0c28,.48f),7*tile.Scale);
-            if(i<3)tile.Icon(i==0?ObsidianIcon.Star:i==1?ObsidianIcon.Bag:ObsidianIcon.Shield,x+slot/2,116+slot/2,slot*.62f,Ink);
+            if (settings.CrystalIcons && previewIcons is {} sheet)
+            {
+                int id=i switch { 0=>19, 1=>8, 2=>18, 3=>51, _=>43 };
+                Vector2 uv=new((id%IconArt.Columns)/(float)IconArt.Columns,(id/IconArt.Columns)/(float)IconArt.Rows);
+                dl.AddImageRounded(sheet.Handle,tile.Point(x,116),tile.Point(x+slot,116+slot),uv,
+                    uv+new Vector2(1f/IconArt.Columns,1f/IconArt.Rows),uint.MaxValue,5*tile.Scale);
+            }
+            else if(i<3)tile.Icon(i==0?ObsidianIcon.Star:i==1?ObsidianIcon.Bag:ObsidianIcon.Shield,x+slot/2,116+slot/2,slot*.62f,Ink);
         }
         float X=leftWidth+17,W=w0-X-26;
         Plate(GlassAtlas.Surface.Tooltip,X,61,W,62);

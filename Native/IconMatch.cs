@@ -41,8 +41,14 @@ internal static unsafe partial class IconArt
 
         bool menu = addonName is "_MainCommand" or "_MainCross" or "SystemMenu";
         bool fishing = addonName is "FishingNote" or "FishGuide2";
-        if (!menu && !fishing) return ClassJob(resource->IconId);
-        if (fishing && ClassJob(resource->IconId) == 18) return 18;
+        if (!menu)
+        {
+            // ULD may load the texture by full path without setting IconId.
+            // A nonzero ID is authoritative even if it is not a known job.
+            int job = resource->IconId == 0 ? JobPaths.GetValueOrDefault(resource->TexPathHash, -1)
+                : ClassJob(resource->IconId);
+            if (!fishing || job == 18) return job;
+        }
         if (!Sheets.TryGetValue(resource->TexPathHash, out var sheet)) return -1;
         if (fishing != (sheet == Sheet.Fishing)) return -1;
         return Cell(sheet, part->U, part->V, part->Width, part->Height);
@@ -89,6 +95,22 @@ internal static unsafe partial class IconArt
     }
 
     private static readonly Dictionary<uint, Sheet> Sheets = TextureNames();
+    private static readonly Dictionary<uint, int> JobPaths = JobTextureNames();
+
+    private static Dictionary<uint, int> JobTextureNames()
+    {
+        var result = new Dictionary<uint, int>();
+        for (uint icon = 62001; icon <= 62842; icon++)
+        {
+            int job = ClassJob(icon);
+            if (job < 0) continue;
+            string path = FormattableString.Invariant($"ui/icon/062000/{icon:D6}");
+            uint standard = PathHash(path + ".tex"), high = PathHash(path + "_hr1.tex");
+            result[standard] = result[~standard] = job;
+            result[high] = result[~high] = job;
+        }
+        return result;
+    }
 
     private static Dictionary<uint, Sheet> TextureNames()
     {

@@ -16,6 +16,16 @@ var header = dalamud.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDef
 Console.WriteLine($"API assembly {dalamud.GetName().Version}, ClientStructs metadata {header}");
 Require(NativePrism.KnownHeaders(dalamud.GetName().Version!, header),"Actual pinned runtime must pass the header check");
 var s=new Settings();
+var migration=JsonSerializer.Deserialize<Settings>("""{"EnabledGroups":["item","chat"],"Enabled":false}""")!;
+migration.Repair();
+Require(migration.CrystalIcons && migration.Groups.SetEquals(["item","chat"]),"Previous version groups preserved");
+migration.AddWindowSet();
+migration.AddWindowSet();
+Require(!migration.Enabled && migration.Groups.Count == 14 && migration.Groups.Contains("chat") &&
+    migration.Groups.Contains("progress") && migration.Groups.Contains("gather"), "Window set is additive and cannot activate Prism");
+migration.CrystalIcons=false;
+Require(!JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false,false).Icons,
+    "Icon opt-out persists");
 var saves=0;
 using var f=new Feature(s,()=>saves++);
 NativeAppearance Call(string command) => NativeAppearance.Decode(f.Exchange(command)) ?? throw new Exception("IPC reply "+command);

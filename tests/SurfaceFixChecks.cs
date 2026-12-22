@@ -3,7 +3,7 @@ using SentinelPrism;
 using Surface = SentinelPrism.GlassAtlas.Surface;
 
 // Native structs in local storage. No dispatch through a game vtable or native setter.
-internal static unsafe class SurfaceFixChecks
+internal static unsafe partial class SurfaceFixChecks
 {
     private static int checks;
     private static readonly NativeStyle Style = new() { Enabled = true, ReducedMotion = true };
@@ -80,6 +80,9 @@ internal static unsafe class SurfaceFixChecks
         Tabs(&unit, &list, plates);
         Windows(&unit, &list, plates);
         Rows(&unit, &list, plates);
+        RealParts(&unit, &list, plates);
+        ReusedRows(&unit, &list, plates);
+        Palettes();
         Console.WriteLine($"Prism surface regressions: {checks} passed (synthetic native layouts)");
     }
 
