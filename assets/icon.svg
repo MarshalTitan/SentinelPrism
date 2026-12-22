@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 192 192">
+ <defs>
+  <linearGradient id="edge" x2=".3" y2="1"><stop stop-color="#c6ffe9"/><stop offset=".48" stop-color="#51eeb4"/><stop offset="1" stop-color="#158b69"/></linearGradient>
+  <linearGradient id="surface" x2=".3" y2="1"><stop stop-color="#292852"/><stop offset=".5" stop-color="#121b33"/><stop offset="1" stop-color="#0a0d1b"/></linearGradient>
+  <linearGradient id="shard" x2=".84" y2=".85"><stop stop-color="#ecffff"/><stop offset=".46" stop-color="#64efff"/><stop offset="1" stop-color="#9b7aff"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#5976f5" stop-opacity=".58"/><stop offset="1" stop-color="#4455ce" stop-opacity="0"/></radialGradient>
+ </defs>
+ <path fill="#0b1111" stroke="url(#edge)" stroke-width="5" d="M96 5L176 34V92Q176 146 96 187Q16 146 16 92V34Z"/>
+ <path fill="url(#surface)" stroke="#346454" stroke-width="2" d="M96 16L165 42V92Q165 138 96 174Q27 138 27 92V42Z"/>
+
+ <path stroke="#549981" stroke-width="2" d="M41 54L78 40M114 40L151 54"/>
+ <circle cx="96" cy="94" r="69" fill="url(#glow)"/>
+ <path d="M96 25L135 87L96 157L57 87Z" fill="url(#shard)" stroke="#c8f9ff" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M96 26L81 87H59ZM96 155L112 87H133Z" fill="#2373ce"/>
+ <path d="M96 26L112 87H133Z" fill="#90baff"/>
+ <path d="M96 155L81 87H59Z" fill="#66e8ff"/>
+ <path d="M96 26L81 87H112Z" fill="#c4faff"/>
+ <path d="M96 155L112 87H81Z" fill="#8484ff"/>
+ <path d="M58 87H134M96 26L81 87L96 155L112 87L96 26" stroke="white" stroke-opacity=".88" stroke-width="2" fill="none"/>
+ <path d="M52 48Q53 61 66 63Q53 65 52 78Q50 65 38 63Q50 61 52 48ZM138 91Q139 104 152 106Q139 108 138 121Q136 108 124 106Q136 104 138 91Z" fill="#e6ffff"/>
+</svg>

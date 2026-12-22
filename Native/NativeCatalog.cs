@@ -1,0 +1,55 @@
+namespace SentinelPrism;
+
+// An allow-list of addon families, not a claim of in-client validation. Per-draw type
+// and layout checks decide which of their actual surfaces are eligible. Never enumerate
+// or patch all addons by pattern, especially not future game or other plugins' widgets.
+internal static class NativeCatalog
+{
+    internal static readonly NativeGroup[] Groups =
+    [
+        new("character", "Character and attributes", false, "Character", "CharacterClass", "CharacterRepute", "CharacterInspect"),
+        new("inventory", "Inventory and expanded bags", false, "Inventory", "InventoryLarge", "InventoryExpansion", "InventoryEvent"),
+        new("saddlebag", "Chocobo saddlebag", false, "InventoryBuddy"),
+        new("confirm", "Confirmation and choice dialogs", false, "SelectYesno", "SelectOk", "SelectString", "SelectIconString", "InputNumeric"),
+        new("item", "Item tooltips and comparison", false, "ItemDetail", "ItemDetailCompare"),
+        new("retainer", "Retainers and ventures", false, "RetainerList", "InventoryRetainer", "InventoryRetainerLarge", "RetainerTaskAsk", "RetainerTaskList", "RetainerTaskResult", "RetainerSell", "RetainerItemTransferList"),
+        new("market", "Market board and history", false, "ItemSearch", "ItemSearchResult", "ItemHistory", "ItemSearchHistory", "ItemSearchFilter"),
+        new("finder", "Party Finder", false, "LookingForGroup", "LookingForGroupDetail", "LookingForGroupCondition"),
+        new("equipment", "Gearsets, armoury and currency", false, "GearSetList", "ArmouryBoard", "Currency"),
+        new("repairs", "Materia, repairs and desynthesis", false, "Repair", "MateriaAttach", "MateriaAttachDialog", "MateriaRetrieveDialog", "MaterializeDialog", "SalvageDialog", "SalvageAutoDialog", "SalvageItemSelector", "SalvageResult"),
+        new("glamour", "Glamour, armoire and dyes", false, "Cabinet", "CabinetWithdraw", "MiragePrismPrismBox", "MiragePrismPrismBoxCrystallize", "MiragePrismExecute", "MiragePrismRemove", "MiragePrismMiragePlate", "ColorantColoring"),
+        new("menus", "Main and system menus", false, "_MainCommand", "_MainCross", "SystemMenu", "ActionMenu", "Macro", "Emote"),
+        new("configuration", "Configuration and layout", false, "ConfigCharacter", "ConfigSystem", "ConfigKeybind", "_HudLayoutWindow", "ConfigPartyListRoleSort"),
+        new("collection", "Mounts, minions and unlocks", false, "MountNoteBook", "MinionNoteBook", "OrnamentNoteBook", "Orchestrion", "GlassSelect"),
+        new("activity", "Timers and recommendations", false, "ContentsInfo", "RecommendList", "WeeklyBingo", "WeeklyPuzzle"),
+        new("duties", "Duty Finder and rewards", false, "ContentsFinder", "ContentsFinderConfirm", "RaidFinder", "ContentsFinderStatus", "ContentsResult", "VoteMvp", "NeedGreed"),
+        new("social", "Social, friends and search", false, "Social", "FriendList", "FreeCompany", "LinkShell", "CrossWorldLinkshell", "ContactList", "PlayerSearch", "BannerEditor", "BannerPreview", "Trade"),
+        new("craft", "Crafting and recipe materials", false, "RecipeNote", "RecipeMaterialList", "Synthesis", "SynthesisSimple"),
+        new("gather", "Gathering, collectables and fishing", false, "GatheringNote", "Gathering", "GatheringMasterpiece", "FishingNote", "FishGuide2", "SpearFishing", "Bait", "PurifyResult"),
+        new("supply", "Deliveries and levequests", false, "GuildLeve", "GuildLeveDifficulty", "SatisfactionList", "SatisfactionSupply", "GrandCompanySupplyList", "GrandCompanySupplyReward", "Request"),
+        new("shop", "Vendors and exchanges", false, "Shop", "InclusionShop", "FreeShop", "ShopExchangeItem", "ShopExchangeItemDialog", "ShopCardDialog", "CollectablesShop"),
+        new("travel", "Maps, teleport and travel", false, "AreaMap", "Teleport", "TelepotTown", "WorldTravelSelect", "AetherCurrent"),
+        new("quests", "Quest journal and rewards", false, "Journal", "JournalDetail", "JournalAccept", "JournalResult"),
+        new("progress", "Achievements, logs and FATEs", false, "Achievement", "ContentsNote", "MonsterNote", "MobHunt", "AdventureNoteBook", "FateProgress", "FateReward"),
+        new("blu", "Blue Mage and Masked Carnivale", false, "AOZNotebook", "AOZContentBriefing", "AOZContentResult"),
+        new("context", "Context and right-click menus", false, "ContextMenu", "ContextIconMenu", "ContextMenuTitle", "ContextSubMenu"),
+        new("dialogue", "NPC dialogue and help", false, "Talk", "Dialogue", "Tooltip", "HowTo", "HowToNotice", "OperationGuide"),
+
+        // HUD is opt-in. The renderer accepts only existing non-interactive backing
+        // plates and explicit gauge borders. It never replaces combat indicators.
+        new("hotbars", "Hotbar plates", true, "_ActionBar", "_ActionBar01", "_ActionBar02", "_ActionBar03", "_ActionBar04", "_ActionBar05", "_ActionBar06", "_ActionBar07", "_ActionBar08", "_ActionBar09"),
+        new("cross", "Cross hotbar plates", true, "_ActionCross", "_ActionDoubleCrossL", "_ActionDoubleCrossR"),
+        new("parameters", "HP, MP, CP and GP borders", true, "_ParameterWidget"),
+        new("experience", "Experience border", true, "_Exp"),
+        new("casts", "Cast bar borders", true, "_CastBar", "CastBarEnemy"),
+        new("target", "Target borders", true, "_TargetInfo", "_TargetInfoMainTarget", "_TargetInfoCastBar"),
+        new("focus", "Focus target borders", true, "_FocusTargetInfo"),
+        new("party", "Party background", true, "_PartyList"),
+        new("alliance", "Alliance frames", true, "_AllianceList1", "_AllianceList2"),
+        new("chat", "Chat backgrounds and tabs", true, "ChatLog", "ChatLogPanel_0", "ChatLogPanel_1", "ChatLogPanel_2", "ChatLogPanel_3"),
+        new("map", "Minimap frame", true, "_NaviMap"),
+        new("tracker", "Quest and duty tracker plates", true, "_ToDoList"),
+        new("limit", "Limit Break border", true, "_LimitBreak"),
+        new("notify", "Notification plates", true, "_Notification"),
+    ];
+}

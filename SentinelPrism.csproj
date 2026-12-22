@@ -1,0 +1,26 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <Author>MTitan</Author>
+    <Name>Sentinel Prism</Name>
+    <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
+    <Description>Opt-in experimental native backgrounds, control textures and optional HUD styling. Open /sprism to preview and enable. Use /sprism off to revert. No scene blur or external mods required.</Description>
+    <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
+    <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
+    <Tags>sentinel;ui;appearance</Tags>
+    <SupportsProfiles>true</SupportsProfiles>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/$(MSBuildProjectName)</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <InternalsVisibleTo Include="Tests" />
+    <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.9.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.9.1]" />
+  </ItemGroup>
+</Project>

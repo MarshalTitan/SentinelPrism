@@ -1,0 +1,94 @@
+using SentinelPrism;
+using SentinelCore.Ipc;
+using SentinelCore.UI;
+using System.Diagnostics;
+using System.Text.Json;
+
+int checks=0;
+void Require(bool condition,string reason)
+{
+    if(!condition) throw new Exception(reason);
+    checks++;
+}
+var s=new Settings();
+var saves=0;
+using var f=new Feature(s,()=>saves++);
+NativeAppearance Call(string command) => NativeAppearance.Decode(f.Exchange(command)) ?? throw new Exception("IPC reply "+command);
+Require(!s.Enabled && s.Groups.Count==8 && !s.Groups.Any(id=>NativeCatalog.Groups.Single(g=>g.Id==id).Hud),"Opt-in defaults");
+Require(HubDirectory.Find("SentinelPrism")?.Command=="/sprism","Hub directory");
+Require(!Call("on").Enabled && s.Page==0,"No unknown runtime");
+f.CheckBuild("game/a");
+Require(!Call("on").Enabled,"No silent consent");
+f.Enable(true);
+Require(Call("status").Enabled && saves>0,"Enable");
+Require(Call("off").Enabled==false && Call("on").Enabled,"Same build");
+Require(!Call("restore").Enabled && !Call("on").Enabled && s.ApprovedBuild.Length==0,"Restoration");
+f.Enable(true);
+f.CheckBuild("game/b");
+Require(!s.Enabled && !Call("on").Enabled,"Patch fail closed");
+Require(f.Exchange("theme:unknown")=="" && f.Exchange("quality:9")=="" && f.Exchange("opacity:-2")=="" && f.Exchange("on;other")=="","Strict requests");
+Require(Call("opacity:0").Opacity==40 && Call("opacity:77").Opacity==77,"Opacity guard");
+Require(Call("quality:3").Quality==3 && Call("sync:1").Sync,"Hub changes");
+Require(Call("theme:Sakura") is { Theme:"Sakura", Sync:false, Quality:3, Opacity:77, Enabled:false },"No activation on theme change");
+Require(f.SavePreset("Field 1",s.Base) && !f.SavePreset("Field 1",s.Base) && !f.SavePreset("##",s.Base),"Name protection");
+Require(Call("preset:Field 1").Theme=="Sakura","Hub presets");
+Require(Call("settings")!=null && s.Page==11 && Call("preview")!=null && s.Page==1 && Call("presets")!=null && s.Page==9,"Hub routing");
+f.Command("performance");
+Require(s.Page==7,"Command");
+var key=Settings.Character(1);
+Require(key!="" && key!=Settings.Character(2) && Settings.Character(0)=="","Character separation");
+s.Presets["Gold"]=Finish.Find("Imperial")!;
+s.Presets["Cold"]=Finish.Find("Arctic")!;
+s.Links[key]="Field 1";
+s.Links["activity/Crafting"]="Cold";
+var id=Guid.NewGuid();
+s.Links["profile/"+id]="Gold";
+s.Base=new();
+f.SelectCharacter(1);
+Require(Call("status").Theme=="Sakura","Character appearance");
+f.SelectCharacter(1,"Crafting");
+Require(Call("status").Theme=="Arctic","Activity priority");
+f.ReadProfile(JsonSerializer.Serialize(new{Schema=1,Applying=false,SelectedProfileId=Guid.NewGuid(),LastAppliedProfileId=id,Profiles=new[]{new{Id=id,Name="Profile"}}}));
+f.SelectCharacter(1,"Crafting");
+Require(Call("status").Theme=="Imperial","Applied over selected");
+f.ReadProfile("bad");
+f.SelectCharacter(2);
+Require(Call("status").Theme=="Liquid Crystal","Unavailable Profiles fallback");
+s.Groups.Add("casts");
+Require(!s.Style(s.Base,true,false).Groups.Contains("casts") && s.Style(s.Base,false,false).Groups.Contains("casts"),"HUD handoff");
+Require(s.Style(s.Base,false,true) is {Quality:0,ReducedMotion:true, IntervalMs:>=750},"Background budgets");
+s.Delete("Gold");
+var old=Newtonsoft.Json.JsonConvert.SerializeObject(s);
+var restored=Newtonsoft.Json.JsonConvert.DeserializeObject<Settings>(old)!;
+restored.Repair();
+Require(restored.Links.Count==2 && restored.Presets.Count==2 && restored.Groups.SetEquals(s.Groups) && restored.Base==s.Base,"Config roundtrip");
+restored.Groups.Add("unsafe");restored.Interval=-1;restored.Base=new(){Tint=0xffffffff};restored.Repair();
+Require(restored.Interval==100 && restored.Base==new Finish() && !restored.Groups.Contains("unsafe"),"Repair");
+foreach(var t in Finish.Themes)
+{
+    string json=t.Export();
+    Require(t.Valid && Finish.Import(json)==t && !json.Contains("Character") && !json.Contains("Groups") && !json.Contains("Enabled") && !json.Contains("Build"),"Cosmetic roundtrip");
+    Require(Finish.Import(json.Replace("{","{\"Enabled\":true,"))==null && Finish.Import(json.Replace("{","{\"Schema\":1,"))==null,"Reject foreign data");
+    foreach(var theme in ThemeSpec.BuiltIns) Require(t.WithPalette(theme).Valid,"Shell palette");
+}
+Require(Finish.Import("{}")==null && Finish.Import(new string('x',4096))==null && Finish.Import(null)==null,"Reject incomplete data");
+var groups=NativeCatalog.Groups;
+Require(groups.SelectMany(g=>g.Addons).Distinct().Count()==groups.Sum(g=>g.Addons.Length),"Unique registrations");
+Console.WriteLine($"PASS {checks} checks for registration, persistence, presets, IPC, safety and plugin handoff");
+foreach(int q in Enumerable.Range(0,4))
+{
+    int side=new[]{48,80,112,144}[q];
+    var style=new Finish{Quality=q}.Style();
+    var clock=Stopwatch.StartNew();
+    long bytes=0;
+    for (int trial=0;trial<25;trial++)
+        for(int i=0;i<(int)GlassAtlas.Surface.Count;i++)
+        {
+            var kind=(GlassAtlas.Surface)i;
+            bool button=kind is GlassAtlas.Surface.Selected or GlassAtlas.Surface.Button;
+            var data=GlassAtlas.Render(style,button?64:side,button?32:side,kind);
+            bytes+=data.Length;
+        }
+    Console.WriteLine($"Atlas {q} CPU-only {bytes/25} bytes, {clock.Elapsed.TotalMilliseconds/25:F3} ms/build (25 builds, no GPU)");
+}
+SurfaceTests.Run();

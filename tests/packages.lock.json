@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "DalamudPackager": {
+        "type": "Transitive",
+        "resolved": "15.0.0",
+        "contentHash": "411vwC8/X8Z/sQ2TI6v3SvOn66xFPeOjFn3Zn+h0d3Ox2t1kFm66AhDvmx/qcMwVrR+Hidxj0dadpQ2dgyXMBQ=="
+      },
+      "MarshalTitan.SentinelCore": {
+        "type": "Transitive",
+        "resolved": "0.9.1",
+        "contentHash": "vMIhITzXCKCUnNlWtw0MkNJJbeKI1wT/0ayNCLueBfTnqtsv33pZ4zc22CmQJlTGLXTiNSVeakeQ3HH+W5WXLw=="
+      },
+      "MarshalTitan.SentinelCore.UI": {
+        "type": "Transitive",
+        "resolved": "0.9.1",
+        "contentHash": "MqhIYNrU/S4UFyID8jWcpqHzWgFOu4SFzWS9vgJtnTJ39tSUuYF/NT6mTRWxK7BKMvdiKdsYRbEHg+Of7OKl0w==",
+        "dependencies": {
+          "MarshalTitan.SentinelCore": "0.9.1"
+        }
+      },
+      "sentinelprism": {
+        "type": "Project",
+        "dependencies": {
+          "DalamudPackager": "[15.0.0, )",
+          "MarshalTitan.SentinelCore": "[0.9.1, 0.9.1]",
+          "MarshalTitan.SentinelCore.UI": "[0.9.1, 0.9.1]"
+        }
+      }
+    }
+  }
+}
