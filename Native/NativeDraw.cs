@@ -151,12 +151,17 @@ internal sealed unsafe partial class NativeDraw
             if (n->Type == NodeType.Image && iconSheet != null)
                 Symbol(-1, i, null, n, style);
             if (Canvas || group.Hud && !broadHud) continue;
-            if (popup && style.Panels && n->Width >= 48 && n->Height >= 12 &&
-                (n->Type == NodeType.NineGrid || Sheet(n) == Asset.List))
+            if (popup)
             {
-                int before = Count;
-                PaintGrid(-1,i,Surface.Tooltip,style,plates,0);
-                if (Count > before) PopupFrames++;
+                if (style.Panels && n->Width >= 48 && n->Height >= 12 &&
+                    (Sheet(n) == Asset.List || n->Type == NodeType.NineGrid &&
+                        (n->Height >= 32 || name is "ContextMenuTitle" or "AddonContextMenuTitle" ||
+                         n->Height >= unit->RootNode->Height * .78f)))
+                {
+                    int before = Count;
+                    PaintGrid(-1,i,Surface.Tooltip,style,plates,0);
+                    if (Count > before) PopupFrames++;
+                }
                 continue;
             }
             if (rows && style.Panels && Strip(n) && n->Height < 40)
@@ -231,8 +236,17 @@ internal sealed unsafe partial class NativeDraw
             if (!group.Hud && style.Buttons) DropDown(parent, component, style, plates, ref budget);
             return;
         }
-        if (!group.Hud && (iconSheet != null || style.Tabs || style.Buttons || rows && style.Panels))
+        if (type is not (ComponentType.ScrollBar or ComponentType.Slider or ComponentType.GaugeBar or ComponentType.CheckBox) &&
+            !group.Hud && (iconSheet != null || style.Tabs || extended && (style.Buttons || style.Panels)))
             Inside(parent, component, style, plates, now, ref budget);
+        if (type == ComponentType.Base && style.Panels)
+        {
+            if (popup) Menu(parent,-1,component,style,plates,ref budget);
+            else if (LogSection)
+                for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+                    Row(parent, j, m->NodeList[j], style, plates);
+            return;
+        }
         if (type == ComponentType.Window)
         {
             if (!group.Hud && !Canvas) Frame(parent, component, style, plates, ref budget);

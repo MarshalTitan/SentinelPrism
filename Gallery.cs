@@ -84,7 +84,7 @@ internal sealed partial class Feature
         {
             float x=38+i*(slot+4);
             dl.AddRectFilled(tile.Point(x,116),tile.Point(x+slot,116+slot),PaintRaw(0x0a0c28,.48f),7*tile.Scale);
-            if (settings.CrystalIcons && previewIcons is {} sheet)
+            if (settings.CrystalIcons && (i > 0 || settings.CrystalJobIcons) && previewIcons is {} sheet)
             {
                 int id=i switch { 0=>19, 1=>8, 2=>18, 3=>51, _=>43 };
                 Vector2 uv=new((id%IconArt.Columns)/(float)IconArt.Columns,(id/IconArt.Columns)/(float)IconArt.Rows);

@@ -13,6 +13,7 @@ internal sealed unsafe partial class NativeDraw
     {
         Dictionary<uint, Surface> sheets = [];
         IconArt.RegisterSheet(sheets, "DropDownA", Surface.Button);
+        IconArt.RegisterSheet(sheets, "ListA", Surface.Tooltip);
         IconArt.RegisterSheet(sheets, "ListB", Surface.Tooltip);
         return sheets;
     }

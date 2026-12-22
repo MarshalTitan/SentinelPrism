@@ -15,16 +15,18 @@ Prism is an opt-in experimental native interface plugin. This page separates tes
 
 Synthetic tests exercise alternate visible tab faces, keyboard focus on an inactive tab, checked state reversal, simultaneous old frame layers, protected map roots, image-based pages, custom texture conflicts, list slots, stale renderer rejection and exact restoration. The symbol tests exercise all generated designs and the supported control identifiers. Full texture conversion, ULD timelines and display output still require FFXIV.
 
+The 0.1.2.0 tests simulate auto-fit job images with single-part native textures, deferred uploads and rollback. They compare each glyph against its precise source pixels. Dropdown tests cover the open list, closed button, arrows, foreign controls, opt-outs and selection. Additional synthetic cases cover a typed inset image, similar artwork outside the window, nested button backgrounds, popup lists and headings.
+
 ## Performance scope
 
-Each client shares up to eight native plates and one optional 256 × 256 symbol atlas across its eligible windows. The numbers below count RGBA bytes only. There is no full-scene texture.
+Each client shares up to eight native plates and up to 54 optional 32 × 32 symbol textures across its eligible windows. Only visible controls request symbols. Up to five missing glyphs upload on each framework update. The CPU source for copying symbols takes 256 KiB once requested. The gallery uses its own separate sheet. The numbers below count RGBA bytes only. There is no full-scene texture.
 
-| Setting | Four large surfaces | Four control surfaces | Maximum RGBA payload with icons |
+| Setting | Four large surfaces | Four control surfaces | Maximum native RGBA payload with icons |
 | --- | --- | --- | ---: |
-| Performance | 48 × 48 | 64 × 32 | 331,776 bytes |
-| Balanced | 80 × 80 | 64 × 32 | 397,312 bytes |
-| High | 112 × 112 | 64 × 32 | 495,616 bytes |
-| Ultra | 144 × 144 | 64 × 32 | 626,688 bytes |
+| Performance | 48 × 48 | 64 × 32 | 290,816 bytes |
+| Balanced | 80 × 80 | 64 × 32 | 356,352 bytes |
+| High | 112 × 112 | 64 × 32 | 454,656 bytes |
+| Ultra | 144 × 144 | 64 × 32 | 585,728 bytes |
 
 The gallery has its own temporary samples. Runtime GPU allocation, upload, driver overhead and client frame time are not represented by these figures. The default minimum regeneration interval is 200 ms. Unfocused clients reduce quality and motion, with optional reductions in combat and when the player count reaches the chosen threshold. The interval limits regeneration, not the per-draw restore operation. At most four draw transactions can be outstanding and each stores at most 192 reversible node changes. A detached background can force retention of a single atlas until client exit to avoid freeing a referenced texture.
 
@@ -40,6 +42,8 @@ Use one test character and no other UI mods for the baseline. Keep the game wind
 | Native coverage | Check Character, Inventory, Saddlebag, an innocuous confirmation you can cancel, an item tooltip, Retainer List, Market Board and Party Finder independently. Record a redacted screenshot with Prism off and on, plus the Diagnostics counts for each. Repeat for each remaining group before calling it supported. |
 | Selection | Switch Items and Key Items repeatedly. Hover and focus each inactive tab. Repeat with Character Configuration, Companion and Duty Menu. The selected face should be the only one with the light lower rule. |
 | Canvases | Compare the same zoom and flags on the world map and Fishing Log before and after. Check map detail, area rows, the fishing controls and the Challenge Log section headers. |
+| 0.1.2.0 | On Classes/Jobs and Character (PvP), switch jobs and toggle class artwork alone. Check that each slot shows one symbol at 80% and 100% scale. Open the main menu, hover and keyboard-select options, and check the title and body. Compare the bottom edge of overlapping windows on a bright and a dark background. |
+| Child controls | Switch Gold Saucer decks and Mahjong, test Sort and Alliance under Party Members and open Display All in Challenge Log. Check the [page-specific list](ADDONS.md), especially headers, popup options and untouched image previews. |
 | Frames and icons | Check the [paired pages](ADDONS.md) on both native light and dark layouts. Compare all four corners at rest and in focus. Check crafting class order, character jobs, menu glyphs and tooltips, then turn Crystal icons off. Verify icons revert, and confirm no changes to fish and item art. |
 | Layering | Overlap Character and Inventory, then move an item tooltip across both. Move and resize windows rapidly and switch between them. Confirm correct frontmost layer, clipping and no stale texture. |
 | Input | Exercise mouse drag, keyboard navigation and PlayStation controller focus, cancel, hold, tab switching, scrollbars, sliders and checkboxes. Disabled items must remain disabled. Cancel purchase and discard prompts without spending or discarding. |

@@ -6,11 +6,21 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. No game installation files or mod collections are written.
 
+## Changes in 0.1.2.0
+
+**After updating**, open `/sprism` → **Native Windows** and click **Add character, logs, menus and duties** once. This adds Social and Popups alongside the previous groups. Existing selections stay saved. Individual switches for native buttons and inner backgrounds must be on to style the corresponding controls.
+
+- Character and PvP job controls now receive separate single-symbol textures, including when the game fits an entire image into a small icon. Native art remains visible until the individual texture is ready. Turn off **Use Crystal class and job icons** to keep original class symbols while retaining custom menus, crafting tabs and fishing controls.
+- Menus can draw the title, command list and popup in separate windows. Dropdowns get a distinct open state and a darker backing. The original choices, arrows and navigation remain intact.
+- Added Gold Saucer child pages, Party Members, Mount Speed, Portraits, Housing, mute and term filters and V&C windows. Hunting Log headings and eligible list controls have separate selectors. Orchestrion and V&C panels with dark lettering use pale glass. Original player portraits, plate designs and dungeon pictures remain intact.
+- The square inset on stock windows is removed during the draw when its layout matches a successfully replaced window. The game keeps the original appearance if the replacement fails. The **Diagnostics** clipboard report includes counts for inset layers, buttons and popups.
+- See [window groups](docs/COVERAGE.md) and [specific client checks](docs/ADDONS.md). Actual client rendering, localization and interactions require testing in game.
+
 ## Changes in 0.1.1.0
 
 - **Selection** follows the native checked state, including alternate visible faces. A bright underline marks the active tab. Focus and hover leave the selection alone.
 - **Frame edges** are removed for the duration of a draw when a matching full window face was replaced. Canvas windows keep their native backing. The Fishing Log can still style its list rows independently. Short headings in the Challenge Log have their own treatment.
-- **Native Windows → Add character, logs, menus and duties** includes 12 groups in one click. It keeps existing choices and leaves HUD and master activation unchanged. New candidates include PvP Character, PvP Profile, Companion, Gold Saucer, Duty Menu, Duty Recorder settings, Collection and both sides of Master's Bestiary. Recognized book and PvP pages use pale glass to preserve dark type.
+- **Native Windows → Add character, logs, menus and duties** originally included 12 groups in one click. It keeps existing choices and leaves HUD and master activation unchanged. New candidates include PvP Character, PvP Profile, Companion, Gold Saucer, Duty Menu, Duty Recorder settings, Collection and both sides of Master's Bestiary. Recognized book and PvP pages use pale glass to preserve dark type.
 - **Crystal job, crafting, menu and fishing icons** can be switched off independently. Preview examples under **Theme Gallery**. The procedural designs use specific class/job identifiers, recipe controls and menu or fishing texture regions. Items, fish, actions, status effects and unknown images keep their original art.
 - **Diagnostics → Copy surface readings** includes counts per observed addon from the last two minutes. Look for swaps, hidden frame layers, active tabs, headings, icons and protected canvases. A window without a compatible replacement can still show native textures.
 

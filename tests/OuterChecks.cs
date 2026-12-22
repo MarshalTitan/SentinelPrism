@@ -23,7 +23,7 @@ internal static unsafe partial class SurfaceFixChecks
             plates[i] = new NativeAtlas.Plate { List = list, Slice = 10 };
         OuterFrame(&list, plates, false);
         OuterFrame(&list, plates, true);
-        foreach (string name in new[] { "PartyMemberList", "GSInfoEmj" })
+        foreach (string name in new[] { "PartyMemberList", "GSInfoEmj", "BannerList", "HousingMenu", "MuteList", "NgWordFilterList" })
         {
             OuterButton(&list, plates, name, false);
             OuterButton(&list, plates, name, true);
@@ -146,6 +146,13 @@ internal static unsafe partial class SurfaceFixChecks
             frame.Restore();
             Check(Same(&strip, &oldStrip), name + " header restored");
         }
+        rowType.ComponentType = ComponentType.Base;
+        frame.Begin(&unit, Group("MonsterNote"), Style, plates, 141, "MonsterNote");
+        Check(strip.PartsList == &plates[(int)Surface.Row].List, "Base component log header");
+        frame.Restore();
+        frame.Begin(&unit, Group("MonsterNote"), Style with { Panels=false }, plates, 142, "MonsterNote");
+        Check(Same(&strip, &oldStrip), "Log header respects inner background opt-out");
+        frame.Restore();
         AtkComponentList menu = default;
         AtkComponentNode menuOwner = default;
         AtkUldComponentInfo menuType = new() { ComponentType = ComponentType.List };
@@ -158,5 +165,24 @@ internal static unsafe partial class SurfaceFixChecks
         Check(panel.PartsList == &plates[(int)Surface.Tooltip].List, "Context popup list backplate");
         frame.Restore();
         Check(Same(&panel, &oldPanel) && !frame.Detached, "Context popup restoration");
+        frame.Begin(&unit, Group("ContextMenu"), Style with { Panels = false }, plates, 151, "ContextMenu");
+        Check(frame.Count == 0 && Same(&panel, &oldPanel), "Popup panel opt-out");
+        frame.Restore();
+
+        var title = Grid(list, 88, 190, 20);
+        nodes[0] = (AtkResNode*)&title;
+        frame.Begin(&unit, Group("AddonContextMenuTitle"), Style, plates, 160, "AddonContextMenuTitle");
+        Check(title.PartsList == &plates[(int)Surface.Tooltip].List, "Short separate popup title");
+        frame.Restore();
+        nodes[0] = (AtkResNode*)&panel;
+        foreach (var name in new[] { "MountSpeed", "BannerList", "HousingMenu", "MuteList", "NgWordFilterList",
+            "VVDFinder", "Orchestrion" })
+        {
+            frame.Begin(&unit, Group(name), Style, plates, 165, name);
+            var surface = name is "Orchestrion" or "VVDFinder" ? Surface.Paper : Surface.Window;
+            Check(panel.PartsList == &plates[(int)surface].List, name + " body");
+            frame.Restore();
+            Check(Same(&panel,&oldPanel), name + " exact rollback");
+        }
     }
 }

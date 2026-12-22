@@ -32,6 +32,8 @@ internal sealed unsafe partial class NativeDraw
 
     private string name = "";
     private bool rows, paper;
+    private bool LogSection => name is "MonsterNote" or "GSInfoCardDeck" or "GSInfoCardList" or
+        "GSInfoEditDeck" or "ContentsNote" or "GatheringNote";
     private NativeAtlas.Plate* iconSheet;
     internal bool Canvas { get; private set; }
     internal bool Framed { get; private set; }
@@ -196,9 +198,10 @@ internal sealed unsafe partial class NativeDraw
                 Button(parent, j, child, style, plates, now, ref budget);
             else if (extended && style.Buttons && childType == ComponentType.DropDownList)
                 NestedField(parent, j, child, style, plates, ref budget);
-            else if (popup && style.Panels && childType is ComponentType.List or ComponentType.TreeList)
+            else if (popup && style.Panels && childType is ComponentType.List or ComponentType.TreeList or ComponentType.Base)
                 Menu(parent, j, child, style, plates, ref budget);
-            else if (extended && !popup && style.Panels && childType == ComponentType.ListItemRenderer)
+            else if (extended && !popup && style.Panels &&
+                (childType == ComponentType.ListItemRenderer || childType == ComponentType.Base && LogSection))
             {
                 for (int k=0; k<sub->NodeListCount && budget-- > 0; k++)
                     Row(parent, k, sub->NodeList[k], style, plates, j);
@@ -292,6 +295,7 @@ internal sealed unsafe partial class NativeDraw
         var m = &cm->UldManager;
         var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
         if (type is not (ComponentType.ListItemRenderer or ComponentType.Button or ComponentType.RadioButton)) return;
+        if (type == ComponentType.Button && !style.Buttons || type == ComponentType.RadioButton && !style.Tabs) return;
         bool selected = type == ComponentType.ListItemRenderer && list->SelectedItemIndex >= 0 &&
             ((AtkComponentListItemRenderer*)cm)->ListItemIndex == list->SelectedItemIndex;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
