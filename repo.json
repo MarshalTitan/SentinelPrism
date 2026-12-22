@@ -1,0 +1,33 @@
+[
+  {
+    "AcceptsFeedback": true,
+    "ApplicableVersion": "any",
+    "AssemblyVersion": "0.1.0.0",
+    "Author": "MTitan",
+    "CanUnloadAsync": false,
+    "DalamudApiLevel": 15,
+    "Description": "Opt-in experimental native backgrounds, control textures and optional HUD styling. Open /sprism to preview and enable. Use /sprism off to revert. Generated textures without live blur. No external UI mod required.",
+    "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png",
+    "InternalName": "SentinelPrism",
+    "LoadPriority": 0,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "Name": "Sentinel Prism",
+    "Punchline": "Give native FFXIV windows a translucent Liquid Crystal finish.",
+    "RepoUrl": "https://github.com/MarshalTitan/SentinelPrism",
+    "SupportsProfiles": true,
+    "Tags": [
+      "sentinel",
+      "ui",
+      "appearance"
+    ],
+    "TestingAssemblyVersion": "0.1.0.0",
+    "TestingDalamudApiLevel": 15,
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.1.0.0/SentinelPrism.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.1.0.0/SentinelPrism.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.1.0.0/SentinelPrism.zip",
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "LastUpdate": 1797967898
+  }
+]
