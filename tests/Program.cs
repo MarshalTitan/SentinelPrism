@@ -70,6 +70,10 @@ var old=Newtonsoft.Json.JsonConvert.SerializeObject(s);
 var restored=Newtonsoft.Json.JsonConvert.DeserializeObject<Settings>(old)!;
 restored.Repair();
 Require(restored.Links.Count==2 && restored.Presets.Count==2 && restored.Groups.SetEquals(s.Groups) && restored.Base==s.Base,"Config roundtrip");
+restored.Groups.Clear();
+var withoutGroups=Newtonsoft.Json.JsonConvert.DeserializeObject<Settings>(Newtonsoft.Json.JsonConvert.SerializeObject(restored))!;
+withoutGroups.Repair();
+Require(withoutGroups.Groups.Count==0 && !withoutGroups.Checks && !withoutGroups.Rails,"Persist explicit component opt-outs");
 restored.Groups.Add("unsafe");restored.Interval=-1;restored.Base=new(){Tint=0xffffffff};restored.Repair();
 Require(restored.Interval==100 && restored.Base==new Finish() && !restored.Groups.Contains("unsafe"),"Repair");
 foreach(var t in Finish.Themes)
@@ -100,4 +104,22 @@ foreach(int q in Enumerable.Range(0,4))
     Console.WriteLine($"Atlas {q} CPU-only {bytes/25} bytes, {clock.Elapsed.TotalMilliseconds/25:F3} ms/build (25 builds, no GPU)");
 }
 NativeChecks.Run();
+Parallel.For(0,4,i =>
+{
+    var local = new Settings();
+    using var instance = new Feature(local,()=>{});
+    instance.SelectCharacter((ulong)i+1);
+    instance.CheckBuild("fixture/a");
+    instance.Enable(true);
+    instance.Exchange("quality:"+i);
+    for (int pass=0;pass<16;pass++)
+    {
+        var style = local.Style(local.Base, false, i!=0);
+        var plate=GlassAtlas.Render(style,80,80,false);
+        if(!style.Enabled || local.Base.Quality!=i || plate.Length!=80*80*4) throw new Exception("State crossed simulated instances");
+    }
+    instance.Command("off");
+    if (local.Enabled) throw new Exception("Shutdown failed");
+});
+Console.WriteLine("PASS Four parallel isolated setting + texture simulations, no clients or UI thread");
 SurfaceTests.Run();

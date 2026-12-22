@@ -4,7 +4,7 @@
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Opt-in experimental native backgrounds, control textures and optional HUD styling. Open /sprism to preview and enable. Use /sprism off to revert. No scene blur or external mods required.</Description>
+    <Description>Opt-in experimental native backgrounds, control textures and optional HUD styling. Open /sprism to preview and enable. Use /sprism off to revert. Generated textures without live blur. No external UI mod required.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>

@@ -21,7 +21,14 @@ public sealed class Settings : SentinelPreferences
     public bool Rails { get; set; } = true;
     public bool Checks { get; set; } = true;
     public bool Panels { get; set; } = true;
-    public HashSet<string> Groups { get; set; } = new(NativeCatalog.Groups.Take(8).Select(g => g.Id));
+    // A prepopulated mutable collection gets merged by some configuration readers.
+    // A replacement array preserves a deliberate empty set and every opt-out on reload.
+    internal HashSet<string> Groups { get; private set; } = new(NativeCatalog.Groups.Take(8).Select(g => g.Id));
+    public string[] EnabledGroups
+    {
+        get => Groups.ToArray();
+        set => Groups = new HashSet<string>(value ?? [], StringComparer.Ordinal);
+    }
     public Finish Base { get; set; } = new();
     public Dictionary<string, Finish> Presets { get; set; } = new();
     public Dictionary<string, string> Links { get; set; } = new();

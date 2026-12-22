@@ -100,7 +100,7 @@ internal sealed partial class Feature : IDisposable
             if (disposed) return;
             long now = Environment.TickCount64;
             if (saveAt != 0 && now >= saveAt) Flush();
-            if (sampled != null && recentlyOpen <= now) ReleasePreview();
+            if (sampled != null && (recentlyOpen <= now || settings.Page is not (0 or 1 or 4 or 5 or 6))) ReleasePreview();
             if (now < nextCheck && !dirty) return;
             nextCheck = now + 350;
             try
@@ -147,6 +147,7 @@ internal sealed partial class Feature : IDisposable
                 {
                     if (!paused) native!.Restore();
                     paused = true;
+                    dirty = false;
                     return;
                 }
                 if (dirty || paused)

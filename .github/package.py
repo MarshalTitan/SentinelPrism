@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+import shutil
 import sys
 import time
 from urllib.request import urlopen
@@ -104,6 +106,29 @@ def validate(libraries):
         return info
 
 
+def install_smoke():
+    # Simulated flat plugin extraction, update and removal, independent of Dalamud.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        config = root / "pluginConfigs" / (name + ".json")
+        config.parent.mkdir()
+        fixture = b'{"Enabled":false,"EnabledGroups":[]}'
+        config.write_bytes(fixture)
+        install = root / "installedPlugins" / name / version
+        for repeat in range(2):
+            with zipfile.ZipFile(installer) as z:
+                z.extractall(install)
+                for key in z.namelist():
+                    if (install / key).read_bytes() != z.read(key):
+                        raise ValueError("Install extraction mismatch")
+            if config.read_bytes() != fixture:
+                raise ValueError("Install changed configuration")
+        shutil.rmtree(install)
+        if not config.is_file() or config.read_bytes() != fixture or install.exists():
+            raise ValueError("Unexpected simulated removal")
+        print("PASS clean extraction, repeated extraction and removal fixture")
+
+
 def publish(info):
     if os.environ["GITHUB_REPOSITORY"] != repo or os.environ["GITHUB_REF"] != "refs/heads/main":
         raise ValueError("Distribution is restricted to the owning repository")
@@ -141,6 +166,7 @@ if __name__ == "__main__":
     if mode == "check":
         stamp()
         validate(libs)
+        install_smoke()
         if "GITHUB_OUTPUT" in os.environ:
             with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                 print("version=" + version, file=output)

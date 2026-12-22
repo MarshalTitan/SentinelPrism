@@ -86,6 +86,7 @@ internal sealed partial class Feature
     public void Draw(int page, ObsidianCanvas area)
     {
         recentlyOpen = Environment.TickCount64 + 1200;
+        if (galleryPage!=page && (page==2 || page==3)) search="";
         var c = area.At(12,8,Math.Max(120,area.Width-24),area.Height-12);
         c.Text(Pages[page].Label,4,22,29,c.Width*.63f,Ink,true);
         c.Text(Enabled ? "Prism on" : "Prism off",c.Width*.64f,22,17,c.Width*.36f-5,Enabled?Mint:Muted,true,1);
@@ -113,7 +114,7 @@ internal sealed partial class Feature
                 if (r.Button("gallery","Preview theme",0,3)) Go(1);
                 if (r.Button("apply","Apply theme",1,3,Mint)) { Edit(Effective); if (!Enabled) Enable(false); }
                 if (r.Button("save","Save preset",2,3)) Go(9);
-                r.Value("Rendering","Native textures · alpha blend");
+                r.Value("Rendering", Enabled ? Stats.Status : "Native textures · preview only");
                 r.Value("Interface groups",$"{settings.Groups.Count} selected / {NativeCatalog.Groups.Length} candidates");
                 r.Value("Observed surfaces",$"{Stats.Nodes} on {Stats.Windows} windows",Mint);
                 r.Value("Quality",economy==""?Finish.Qualities[Active.Quality]:"Performance · "+economy);
