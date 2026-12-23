@@ -55,6 +55,9 @@ Require(Call("preset:Field 1").Theme=="Sakura","Hub presets");
 Require(Call("settings")!=null && s.Page==11 && Call("preview")!=null && s.Page==1 && Call("presets")!=null && s.Page==9,"Hub routing");
 f.Command("performance");
 Require(s.Page==7,"Command");
+Require(f.Command("pack") && s.Page == 12 && f.Pages.Length > 12, "Pack command");
+var only = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(new Settings { PackOnly = true }))!;
+Require(only.Style(only.Base, false, false).PackOnly && !s.PackOnly, "Pack-only persists and defaults off");
 var key=Settings.Character(1);
 Require(key!="" && key!=Settings.Character(2) && Settings.Character(0)=="","Character separation");
 s.Presets["Gold"]=Finish.Find("Imperial")!;
@@ -119,6 +122,7 @@ foreach(int q in Enumerable.Range(0,4))
         }
     Console.WriteLine($"Atlas {q} CPU-only {bytes/25} bytes, {clock.Elapsed.TotalMilliseconds/25:F3} ms/build (25 builds, no GPU)");
 }
+PackChecks.Run();
 TexChecks.Run();
 WindowTileChecks.Run();
 ButtonTileChecks.Run();

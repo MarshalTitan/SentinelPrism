@@ -148,6 +148,9 @@ internal static unsafe class NativeChecks
 
         frame.Begin(&unit, group, style with { Enabled = false }, plates, 100);
         Assert(frame.Count == 0 && frame.Address == 0, "Off");
+        frame.Begin(&unit, group, style with { PackOnly = true }, plates, 100);
+        Assert(frame.Count == 0 && grid.PartsList == &list, "Pack only leaves live textures alone");
+        frame.Restore();
         unit.UldManager.NodeListSize = 1;
         frame.Begin(&unit, group, style, plates, 100);
         Assert(frame.Count == 0, "Reject inconsistent node list");

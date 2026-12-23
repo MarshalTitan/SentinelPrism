@@ -127,19 +127,20 @@ internal sealed class TexturePack
                     Name = "Sentinel Prism - " + theme, Author = "MTitan",
                     Version = typeof(TexturePack).Assembly.GetName().Version!.ToString(),
                     Description = "Original shared interface textures. Enable one Prism finish at a time in your interface collection.",
-                    Website = "https://github.com/MarshalTitan/SentinelPrism", ModTags = new[] { "UI" }
-                }));
-                WriteEntry("default_mod.json", JsonSerializer.SerializeToUtf8Bytes(new
-                {
-                    Name = "Default", Files = targets, FileSwaps = new Dictionary<string,string>(), Manipulations = Array.Empty<object>()
+                    Website = "https://github.com/MarshalTitan/SentinelPrism", ModTags = new[] { "UI" },
+                    DefaultData = new { Files = targets }
                 }));
                 foreach (var (key, data) in entries) WriteEntry(targets[key], data);
             }
             using (var archive = ZipFile.OpenRead(tmp))
             {
-                if (archive.Entries.Count != targets.Count + 2) throw new InvalidDataException("Wrong file count");
+                if (archive.Entries.Count != targets.Count + 1) throw new InvalidDataException("Wrong file count");
+                using var metadata = archive.GetEntry("meta.json")!.Open();
+                using var doc = JsonDocument.Parse(metadata);
+                var mappings = doc.RootElement.GetProperty("DefaultData").GetProperty("Files");
                 foreach (var (key, data) in entries)
-                    if (archive.GetEntry(targets[key])?.Length != data.Length) throw new InvalidDataException("Missing texture");
+                    if (mappings.GetProperty(key).GetString() != targets[key] || archive.GetEntry(targets[key])?.Length != data.Length)
+                        throw new InvalidDataException("Missing texture or mapping");
             }
             File.Move(tmp, path);
             return new(path, entries.Count, valid.Count, omitted);
