@@ -54,6 +54,12 @@ internal sealed unsafe partial class NativeDraw
             unit->Name[..15].SequenceEqual("CharacterClass\0"u8) && ((AddonCharacterClass*)unit)->TabsNode == (AtkComponentButton*)cm ||
             name == "ContentsFinder" && sizeof(AddonContentsFinder) == 0x1910 &&
             unit->Name[..15].SequenceEqual("ContentsFinder\0"u8) && ((AddonContentsFinder*)unit)->DutyTypeButton == (AtkComponentButton*)cm);
+        // Some discipline switches combine the legends and backing in a
+        // single texture. Without a visible, independent caption, keep
+        // the entire face and prevent the generic Button fallback.
+        if (typed && name == "CharacterClass" &&
+            (!style.Tabs || plates == null || !ContrastHeadings(parent, child, cm, ref budget, probe: true)))
+            return true;
         bool found = typed;
         int prior = Replaced;
         bool focus = unit->FocusNode == owner || unit->CursorTarget == owner || unit->ComponentFocusNode == owner;

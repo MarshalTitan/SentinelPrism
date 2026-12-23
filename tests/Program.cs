@@ -136,6 +136,7 @@ SurfaceFixChecks.TestSteppers();
 SurfaceFixChecks.MapsAndWindows();
 SurfaceFixChecks.ChatAndQueue();
 SurfaceFixChecks.CommandPaths();
+SurfaceFixChecks.Catalog();
 Parallel.For(0,4,i =>
 {
     var local = new Settings();

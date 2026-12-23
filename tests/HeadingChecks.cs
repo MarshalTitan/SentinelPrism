@@ -81,6 +81,22 @@ internal static unsafe partial class SurfaceFixChecks
         Check(Same(&baked, &oldBaked) && Same(&unrelated, &beforeRow), "Preserve combined images and class rows");
         draw.Restore();
         Check(Same(&text, &original) && Same(&other, &oldOther) && !draw.Detached, "Both label colours restored precisely");
+        caption->NodeFlags = 0;
+        second->Color.A = 0;
+        button.ButtonBGNode = nodes[3];
+        draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
+        Check(draw.Count == 0 && track.PartsList == &list && thumb.PartsList == &list &&
+            Same(&baked, &oldBaked) && Same(&unrelated, &beforeRow), "Keep a mixed switch native when neither caption is visible");
+        draw.Restore();
+        button.ButtonBGNode = null;
+        second->Color.A = 224;
+        other.TextColor.RGBA = 0xfffbf6ef;
+        draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
+        Check(draw.Headings == 1 && track.PartsList != &list && second->AddRed == 0 && second->AddGreen == 0 &&
+            second->AddBlue == 0, "A visible widget-owned caption qualifies without saturating light ink");
+        draw.Restore();
+        text = original;
+        other = oldOther;
         foreach (var style in new[] { Style with { Tabs = false }, Style with { PackOnly = true }, Style with { Enabled = false } })
         {
             draw.Begin(unit, group, style, plates, 11, "CharacterClass");

@@ -30,35 +30,46 @@ internal sealed unsafe partial class NativeDraw
     // A dark stock label can become nearly invisible when its original
     // background is exchanged for a dark plate. Only touch captions owned
     // by a matched switch. Retain selection, alpha, text, edges and events.
-    private void ContrastHeadings(int parent, int child, AtkComponentBase* cm, ref int budget)
+    private static bool Caption(AtkResNode* n, AtkResNode* owner) =>
+        sizeof(AtkTextNode) == 0x180 && Visible(n) && n->Type == NodeType.Text && n->Color.A != 0 &&
+        n->Width >= 20 && n->Width <= owner->Width + 8 && n->Height >= 8 && n->Height <= owner->Height + 6;
+
+    private bool ContrastHeadings(int parent, int child, AtkComponentBase* cm, ref int budget, bool probe = false)
     {
         var owner = (AtkResNode*)cm->OwnerNode;
-        if (owner->Width < 60 || owner->Height is < 12 or > 64 || (owner->NodeFlags & NodeFlags.Enabled) == 0) return;
+        if (owner->Width < 60 || owner->Height is < 12 or > 64 || (owner->NodeFlags & NodeFlags.Enabled) == 0) return false;
+        int before = Headings;
         var m = &cm->UldManager;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; ++j)
-            HeadingInk(parent, child, j, m->NodeList[j], owner);
+        {
+            var n = m->NodeList[j];
+            if (!Caption(n, owner)) continue;
+            if (probe) return true;
+            HeadingInk(parent, child, j, n);
+        }
 
         // The game may store the text alongside the button in the widget
         // list. Verify the direct parent or sibling alignment on the top
         // discipline strip. Never infer a heading from arbitrary list text.
-        if (name != "CharacterClass" || child != -1 || owner->Width < 180) return;
+        if (name != "CharacterClass" || child != -1 || owner->Width < 180) return Headings != before;
         var root = &unit->UldManager;
         for (int i = 0; i < root->NodeListCount && budget-- > 0; i++)
         {
             var n = root->NodeList[i];
-            if (!Visible(n) || n->Type != NodeType.Text) continue;
+            if (!Caption(n, owner)) continue;
             if (n->ParentNode != owner &&
                 (owner->ParentNode == null || n->ParentNode != owner->ParentNode ||
                  n->X < owner->X - 2 || n->X + n->Width > owner->X + owner->Width + 2 ||
                  Math.Abs(n->Y + n->Height / 2 - owner->Y - owner->Height / 2) > 4)) continue;
-            HeadingInk(-1, -1, i, n, owner);
+            if (probe) return true;
+            HeadingInk(-1, -1, i, n);
         }
+        return Headings != before;
     }
 
-    private void HeadingInk(int parent, int child, int index, AtkResNode* n, AtkResNode* owner)
+    private void HeadingInk(int parent, int child, int index, AtkResNode* n)
     {
-        if (Count >= undo.Length || !Visible(n) || n->Type != NodeType.Text || n->Color.A == 0 ||
-            n->Width < 20 || n->Width > owner->Width + 8 || n->Height < 8 || n->Height > owner->Height + 6) return;
+        if (Count >= undo.Length) return;
         for (int i = 0; i < Count; ++i) if (undo[i].Node == n) return;
 
         var container = parent < 0 ? null : (AtkComponentNode*)unit->UldManager.NodeList[parent];
@@ -72,7 +83,11 @@ internal sealed unsafe partial class NativeDraw
         };
         entry.Applied = entry.Original;
         entry.Applied.ClearNativeTint();
-        entry.Applied.Tint(new Vector3(212, 227, 246), 1f);
+        // Lift only the missing channels. A fixed addition clips existing
+        // pale labels to white and washes out the selected state.
+        var ink = ((AtkTextNode*)n)->TextColor;
+        var lift = new Vector3(212, 227, 246) - new Vector3(ink.R, ink.G, ink.B);
+        entry.Applied.Tint(Vector3.Max(Vector3.Zero, lift), 1f);
         Count++;
         entry.Applied.Replace(n, entry.Original);
         Headings++;
