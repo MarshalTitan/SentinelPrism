@@ -70,7 +70,7 @@ internal sealed class Recognition
     {
         if (matches.TryGetValue(key,out var result)) { if (Reused < int.MaxValue) Reused++; return result; }
         result = NativeDraw.Classify(key);
-        if (matches.Count < 1536 && result is Confidence.Verified or Confidence.Compatible)
+        if (Options.Discovery && !Paused && matches.Count < 1536 && result is Confidence.Verified or Confidence.Compatible)
         {
             matches.Add(key,result);
             dirty = true;
@@ -80,7 +80,7 @@ internal sealed class Recognition
 
     internal void Flush(long now, bool force = false)
     {
-        if (!dirty || !Options.Remember || path == "" || build == "" || !force && now < nextWrite) return;
+        if (!dirty || !Options.Discovery || Paused || !Options.Remember || path == "" || build == "" || !force && now < nextWrite) return;
         nextWrite = now + 120000;
         string file = path + "." + Environment.ProcessId + ".tmp";
         try

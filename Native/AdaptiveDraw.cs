@@ -48,6 +48,7 @@ internal sealed unsafe partial class NativeDraw
         var skin = Known.GetValueOrDefault(f.Sheet);
         string? sheet = SharedSheets.GetValueOrDefault(f.Sheet);
         bool image = f.Type == (int)NodeType.Image;
+        if (f.Width + f.U > 2048 || f.Height + f.V > 2048) return Confidence.Uncertain;
         if (f.Symbol >= 0)
         {
             if (!image || f.W is < 8 or > 64 || f.H is < 8 or > 64 || Math.Abs(f.W-f.H)>4) return Confidence.Uncertain;
@@ -70,7 +71,8 @@ internal sealed unsafe partial class NativeDraw
             return !image && skin == Asset.List && f.W >= 80 && f.H >= 32 ? Confidence.Compatible : Confidence.Unknown;
         if (f.W > f.ParentW+12 || f.H > f.ParentH+12 || f.ParentW == 0 || f.ParentH == 0) return Confidence.Uncertain;
         if (role == ComponentType.Button && skin == Asset.Button && f.W >= 28 && f.H is >= 10 and <= 64 &&
-            f.W >= 1.5*f.H && f.Width >= 8 && f.Height >= 8)
+            f.W >= 1.5*f.H && f.Width is >= 8 and <= 512 && f.Height is >= 8 and <= 128 &&
+            (!image || f.Width>=f.Height*1.5))
             return !image && f.H is >= 16 and <= 40 ? Confidence.Verified : Confidence.Compatible;
         if (role == ComponentType.DropDownList && !image && DropDownSkins.ContainsKey(f.Sheet)) return Confidence.Verified;
         if (role is ComponentType.Tab or ComponentType.RadioButton && !image && skin is Asset.Tab or Asset.Split)

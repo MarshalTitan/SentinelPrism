@@ -27,7 +27,7 @@ internal sealed unsafe class NativePrism : IDisposable
     internal readonly Coverage Capture = new();
     internal readonly DeepScan Deep;
     internal readonly Recognition Ledger;
-    private readonly HashSet<string> ignored = new(StringComparer.Ordinal);
+    private readonly HashSet<int> ignored = [];
     private readonly Probe adaptive = new(new("adaptive","New native windows",false));
     internal bool Suspended;
     internal int Builds { get; private set; }
@@ -289,11 +289,11 @@ internal sealed unsafe class NativePrism : IDisposable
         {
             if (!begin || Ledger.Login || !adaptive.Enabled && (!Ledger.Options.Discovery || Ledger.Paused) && !sample) return;
             if (sample) Capture.Unlisted(name);
-            if (ignored.Contains(name)) return;
+            if (ignored.Contains(StringComparer.Ordinal.GetHashCode(name))) return;
             if (!Recognition.Candidate(name) || byName.Count >= 2048 || !Deep.Known(name))
             {
                 if (Coverage.WatchOnly.Contains(name)) Ledger.Observe(name,"protected","Observation only");
-                if (ignored.Count < 4096 && Recognition.Safe(name)) ignored.Add(name);
+                if (ignored.Count < 4096 && Recognition.Safe(name)) ignored.Add(StringComparer.Ordinal.GetHashCode(name));
                 return;
             }
             byName[name] = probe = adaptive;

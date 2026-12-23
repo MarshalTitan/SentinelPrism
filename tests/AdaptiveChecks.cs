@@ -251,6 +251,7 @@ internal static unsafe class AdaptiveChecks
         var key = new Fit(Hash("ButtonA"),0,0,32,32,120,22,120,22,
             (int)ComponentType.Button,(int)NodeType.NineGrid,(int)Surface.Button,-1);
         Check(engine.Resolve(key)==Confidence.Verified &&
+            engine.Resolve(key with { Height=320 })==Confidence.Uncertain &&
             engine.Resolve(key with { Width=0 })==Confidence.Uncertain &&
             engine.Resolve(key with { U=8192 })==Confidence.Uncertain &&
             engine.Resolve(key with { ParentW=18 })==Confidence.Uncertain &&

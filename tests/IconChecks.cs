@@ -145,6 +145,12 @@ internal static unsafe class IconChecks
                     mark[y * IconArt.Size + x] = 1;
             }
             Require(mark.Count(x => x != 0) >= 30, $"Missing symbol {id}");
+            if (id is IconArt.Plus or IconArt.Minus)
+            {
+                int[] x=Enumerable.Range(0,mark.Length).Where(i=>mark[i]!=0).Select(i=>i%IconArt.Size).ToArray();
+                Require(x.Min()>=6 && x.Max()<26 && x.Max()-x.Min()>=13 && x.Min()+x.Max()==31,
+                    "Stepper glyph is centered and inset on the existing native node");
+            }
             Require(unique.Add(Convert.ToBase64String(mark)), $"Duplicate symbol {id}");
         }
     }
