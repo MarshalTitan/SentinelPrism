@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.4.0</Version>
+    <Version>0.1.5.0</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Experimental native FFXIV styling. Restores Crystal menu icons, brightens Classes/Jobs switch captions and handles nested Actions and Traits commands. Open /sprism and enable the build. Native Windows offers additional standard frames. Use /sprism audit for local diagnostics. Generate a fresh optional Penumbra pack with /sprism pack for shared menu artwork. Stop live styling with /sprism off and disable any imported pack separately. In-game checks pending.</Description>
+    <Description>Choose Prism / Liquid Crystal under Appearance for a matching Sentinel window. Native FFXIV styling remains experimental and opt-in. In Settings, match native colours to the window to keep the original Liquid Crystal tint and accent. Open /sprism to review and enable your build. Use /sprism audit for diagnostics or /sprism pack for an optional Penumbra pack. Stop live styling with /sprism off and disable imported packs separately. In-game checks pending.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>
@@ -20,7 +20,7 @@
     <Compile Remove="tests/**/*.cs" />
     <InternalsVisibleTo Include="Tests" />
     <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.9.1]" />
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.9.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.9.2]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.9.2]" />
   </ItemGroup>
 </Project>

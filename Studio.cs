@@ -230,7 +230,8 @@ internal sealed partial class Feature
     }
     private void Sync(ref Rows r)
     {
-        if (r.Toggle("sync","Synchronize Sentinel and native colours",settings.Sync))
+        if (r.Toggle("sync","Match native colours to this window",settings.Sync,
+            "Choose Prism / Liquid Crystal in Appearance to match the native finish. Your saved native colours return when you turn this off."))
         {
             settings.Sync = !settings.Sync;
             Changed();

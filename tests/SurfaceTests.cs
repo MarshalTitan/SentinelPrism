@@ -24,11 +24,10 @@ internal static class SurfaceTests
             feature.SelectCharacter(7);
             using var panel = new SentinelPanel(options, "Sentinel Prism", feature.Pages, () => { }, feature.Draw) { Open = true };
             foreach (var (width, height, scale) in new[] { (1920, 1080, 1f), (2560, 1440, 1.25f), (3840, 2160, 2f) })
-                foreach (var theme in new[] { 0, 1, 2, 3, 4, 5 })
+                foreach (var target in ThemeSpec.BuiltIns.Take(5).Append(ThemeSpec.LiquidCrystal)
+                    .Append(ThemeSpec.BuiltIns[3] with { Name="Local custom", Accent=0x8aeacc, Radius=13 }))
                     foreach (var size in new[] { .85f, 1f, 1.35f })
                     {
-                        var target = theme==5 ? ThemeSpec.BuiltIns[3] with { Name="Local custom", Accent=0x8aeacc, Radius=13 }
-                            : ThemeSpec.BuiltIns[theme];
                         using var scope=Appearance.Preview(target);
                         io.DisplaySize = new Vector2(width, height);
                         io.FontGlobalScale = scale;
@@ -36,7 +35,8 @@ internal static class SurfaceTests
                         options.Width = size == 1f ? 1506 : 720;
                         options.Height = size == 1f ? 974 : 520;
                         options.Design.TextScale = size;
-                        options.Theme = Math.Min(4,theme);
+                        options.Theme = Appearance.Resolve(Obsidian.Theme);
+                        options.Sync = target == ThemeSpec.LiquidCrystal;
                         panel.Open = true;
                         for (int page = 0; page <= feature.Pages.Length + 1; page++)
                         {

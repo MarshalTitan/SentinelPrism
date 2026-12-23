@@ -6,6 +6,12 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
+## Matching Sentinel windows in 0.1.5.0
+
+Choose **Prism / Liquid Crystal** under **Appearance → Window theme** to style this plugin. Use Sentinel Hub's Appearance page to apply it across updated Sentinel plugins. The window theme works with native styling off.
+
+To match FFXIV, choose **Liquid Crystal** in **Theme Gallery**. Alternatively, turn on **Match native colours to this window** in **Settings**. Sync pairs the brighter plugin text accents with the original native blue and violet colours. Your saved native finish, quality, opacity and custom presets stay intact. Turn sync off to return to the independent colours. Existing Penumbra packs stay fixed until you export and install a new pack.
+
 ## Changes in 0.1.4.0
 
 1. Use `/sprism` to enable the updated build. For live styling leave **Texture Pack → Pack only** off. Under **Native Windows**, choose **Enable Crystal menus and class tabs** to select Character and Main menus, turn on icon matching and enable tab backgrounds. Other window groups, HUD preferences and the separate class icon switch stay as configured.

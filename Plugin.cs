@@ -76,7 +76,8 @@ internal sealed partial class Feature : IDisposable
         if (!Approved && settings.Enabled) Disable(true);
     }
     private Finish Active => manual ?? settings.Presets.GetValueOrDefault(linked) ?? settings.Base;
-    private ThemeSpec Shell => Appearance.Managed ? Appearance.Current : ThemeSpec.BuiltIns[Math.Clamp(settings.Theme, 0, 4)];
+    private ThemeSpec Shell => Appearance.Managed ? Appearance.Current :
+        ThemeSpec.BuiltIns[(uint)settings.Theme < ThemeSpec.BuiltIns.Count ? settings.Theme : Obsidian.Theme];
     private Finish Effective => settings.Sync ? Active.WithPalette(Shell) : Active;
     private NativeStats Stats => native?.Stats ?? new(false, "No game client", 0,0,0,0,0,0);
     private string Warning =>

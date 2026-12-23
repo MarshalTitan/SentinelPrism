@@ -45,6 +45,18 @@ Require(!Call("on").Enabled,"No silent consent");
 f.Enable(true);
 Require(Call("status").Enabled && saves>0,"Enable");
 Require(f.Palette()=="5266CD|0898FF|1", "Linked HUD receives only the active colour pair and quality");
+var glass = ThemeSpec.LiquidCrystal;
+Require(ThemeSpec.TryImport(glass.Export(), out var paired) && paired == glass, "Hub Liquid Crystal round trip");
+using (Appearance.Preview(paired))
+{
+    var original = s.Base;
+    Require(Call("sync:1").Sync && f.Palette()=="5266CD|0898FF|1", "Sync retains the native Liquid Crystal palette");
+    var adjusted = paired with { Name = "Custom", Accent = 0x12c4dd };
+    using (Appearance.Preview(adjusted))
+        Require(f.Palette()=="5266CD|12C4DD|1", "Custom accent follows without changing the native tint");
+    Require(s.Base==original && f.Palette()=="5266CD|0898FF|1", "Restoring the shell leaves native preferences intact");
+    Require(!Call("sync:0").Sync, "Native and plugin appearance remain independent by default");
+}
 Require(Call("off").Enabled==false && Call("on").Enabled,"Same build");
 Require(!Call("restore").Enabled && !Call("on").Enabled && s.ApprovedBuild.Length==0,"Restoration");
 f.Enable(true);
@@ -101,6 +113,9 @@ restored.Groups.Add("unsafe");restored.Interval=-1;restored.Base=new(){Tint=0xff
 Require(restored.Interval==100 && restored.Base==new Finish() && !restored.Groups.Contains("unsafe"),"Repair");
 foreach(var t in Finish.Themes)
 {
+    var linked = t.WithPalette(glass with { ReducedMotion = true });
+    Require(linked == (t with { Theme = "Liquid Crystal", Tint = 0x5266cd, Accent = 0x0898ff, ReducedMotion = true }),
+        "Liquid Crystal sync preserves finish controls and respects reduced motion");
     string json=t.Export();
     Require(t.Valid && Finish.Import(json)==t && !json.Contains("Character") && !json.Contains("Groups") && !json.Contains("Enabled") && !json.Contains("Build"),"Cosmetic roundtrip");
     Require(Finish.Import(json.Replace("{","{\"Enabled\":true,"))==null && Finish.Import(json.Replace("{","{\"Schema\":1,"))==null,"Reject foreign data");

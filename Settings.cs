@@ -133,12 +133,23 @@ public sealed record Finish
         Hover = Hover / 100f, Saturation = Saturation / 100f, Speed = Speed / 100f, ReducedMotion = ReducedMotion
     };
 
-    internal Finish WithPalette(ThemeSpec t) => this with
+    private static readonly ThemeSpec LiquidShell = ThemeSpec.LiquidCrystal;
+    internal Finish WithPalette(ThemeSpec t)
     {
-        Theme = t.Id switch { "imperial" => "Imperial", "obsidian" => "Obsidian", _ => "Liquid Crystal" },
-        Tint = Pack(Vector3.Lerp(Rgb(t.Card), Rgb(t.Secondary), t.Id == "crystal" ? .53f : .15f)),
-        Accent = t.Accent, ReducedMotion = ReducedMotion || !t.Motion
-    };
+        // The shell uses lighter text accents than the native atlas. Match the
+        // stock colours by value so a renamed preset still pairs correctly.
+        bool originalTint = t.Kind == LiquidShell.Kind && t.Card == LiquidShell.Card &&
+            t.Secondary == LiquidShell.Secondary;
+        bool originalAccent = (originalTint || t.Name == LiquidShell.Name && t.Kind == LiquidShell.Kind)
+            && t.Accent == LiquidShell.Accent;
+        return this with
+        {
+            Theme = t.Id switch { "imperial" => "Imperial", "obsidian" => "Obsidian", _ => "Liquid Crystal" },
+            Tint = originalTint ? Themes[0].Tint : Pack(Vector3.Lerp(Rgb(t.Card), Rgb(t.Secondary), t.Id == "crystal" ? .53f : .15f)),
+            Accent = originalAccent ? Themes[0].Accent : t.Accent,
+            ReducedMotion = ReducedMotion || !t.Motion
+        };
+    }
     private static readonly JsonSerializerOptions Format = new()
     {
         MaxDepth = 3, AllowDuplicateProperties = false, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
