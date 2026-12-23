@@ -53,11 +53,13 @@ internal sealed unsafe partial class NativeDraw
                 if (!Present(m, hop.Key, (AtkResNode*)hop.Owner)) return false;
             }
             else if (cm == null || Linked(cm, type, hop.Via, hop.Key) != hop.Owner) return false;
+            // A recycled slot can still point to the same owner while the
+            // component is being unloaded or its ULD manager is rebuilt.
             if (!IsComponent((AtkResNode*)hop.Owner) || hop.Owner->Component != hop.Component ||
-                hop.Component->OwnerNode != hop.Owner) return false;
+                !Ready(hop.Component, hop.Owner)) return false;
             cm = hop.Component;
             m = &cm->UldManager;
-            if (m->Objects == null || ((AtkUldComponentInfo*)m->Objects)->ComponentType != hop.Type) return false;
+            if (((AtkUldComponentInfo*)m->Objects)->ComponentType != hop.Type) return false;
             type = hop.Type;
         }
         bool owned = change.Menu.IconImage

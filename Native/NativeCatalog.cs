@@ -24,7 +24,7 @@ internal static class NativeCatalog
         new("equipment", "Gearsets, armoury and currency", false, "GearSetList", "GearSetPreview", "GearSetView", "RegistGearSetList", "ArmouryBoard", "Currency", "CurrencySetting", "CharacterCurrency"),
         new("repairs", "Materia, repairs and desynthesis", false, "Repair", "MateriaAttach", "MateriaAttachDialog", "MateriaRetrieveDialog", "MaterializeDialog", "SalvageDialog", "SalvageAutoDialog", "SalvageItemSelector", "SalvageResult"),
         new("glamour", "Glamour, armoire and dyes", false, "Cabinet", "CabinetWithdraw", "MiragePrismPrismBox", "MiragePrismPrismBoxCrystallize", "MiragePrismExecute", "MiragePrismRemove", "MiragePrismMiragePlate", "ColorantColoring"),
-        new("menus", "Main, system and housing menus", false, "_MainCommand", "_MainCross", "SystemMenu", "ActionMenu", "ActionMenuActionSetting", "ActionMenuReplaceList", "Macro", "Emote", "HousingMenu", "HousingSubmenu"),
+        new("menus", "Main menus, Actions & Traits and housing", false, "_MainCommand", "_MainCross", "SystemMenu", "ActionMenu", "ActionMenuActionSetting", "ActionMenuReplaceList", "Macro", "Emote", "HousingMenu", "HousingSubmenu"),
         new("configuration", "Configuration and layout", false, "ConfigCharacter", "ConfigSystem", "ConfigKeybind", "_HudLayoutWindow", "ConfigPartyListRoleSort", "ConfigLog", "ConfigLogFilter", "ConfigLogColor", "ConfigChatLogNameSetting", "ConfigCharacterChatLogMiniTalk", "ChatConfig", "HudLayoutSetCopy", "HudLayoutSnapSetting"),
         new("collection", "Collection, Mount Speed and Orchestrion", false, "MountNoteBook", "MinionNoteBook", "OrnamentNoteBook", "Orchestrion", "GlassSelect", "McGuffin", "MountSpeed", "OrchestrionPlayList", "OrchestrionPlayListEdit", "OrchestrionPlayListSelect", "OrchestrionINN", "OrchestrionFurniture"),
         new("activity", "Timers, Gold Saucer and Strategy Board", false, "ContentsInfo", "ContentsInfoDetail", "RecommendList", "WeeklyBingo", "WeeklyPuzzle", "GoldSaucerInfo", "GSInfoCardDeck", "GSInfoCardList", "GSInfoEmj", "GsInfoEmj", "GSInfoChocoboParam", "GSInfoGeneral", "GSInfoMinionBattle", "LovmPaletteEdit", "LovmTypeInfo", "LovmHelp", "LovmConfirm", "LovmReady", "GSInfoEditDeck", "GSInfoCardFilter", "EmjSetting", "EmjVoiceCharacter",
@@ -53,6 +53,8 @@ internal static class NativeCatalog
         new("blu", "Blue Mage and Masked Carnivale", false, "AOZNotebook", "AOZNotebookPresetList", "AOZNotebookFilterSettings", "AOZActiveSetInputString", "AOZContentScoreBonus", "AOZContentBriefing", "AOZContentResult"),
         new("context", "Popups and right-click menus", false, "ContextMenu", "ContextIconMenu", "ContextMenuTitle", "ContextSubMenu", "AddonContextMenuTitle", "AddonContextSub", "SelectList", "ToggleContextMenu"),
         new("dialogue", "NPC dialogue and help", false, "Talk", "Dialogue", "HowTo", "HowToNotice", "OperationGuide"),
+
+        new("frames", "Additional standard window frames", false, FrameNames.Names),
 
         // HUD is opt-in. The renderer accepts only existing non-interactive backing
         // plates and explicit gauge borders. It never replaces combat indicators.

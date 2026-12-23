@@ -18,7 +18,7 @@ internal static unsafe partial class SurfaceFixChecks
         AtkUldPartsList list = new() { Parts = parts, PartCount = 2 };
         NativeAtlas.Plate* plates = stackalloc NativeAtlas.Plate[(int)Surface.Count];
         for (int i = 0; i < (int)Surface.Count; i++)
-            plates[i] = new NativeAtlas.Plate { List = list, Slice = 10 };
+            plates[i] = new NativeAtlas.Plate { List = new AtkUldPartsList { Parts=parts, PartCount=1 }, Slice = 10 };
 
         AddonCharacterClass character = default;
         var unit = (AtkUnitBase*)&character;

@@ -93,6 +93,23 @@ internal static unsafe partial class SurfaceFixChecks
         }
         nodes[1]=nodes[2]=nodes[3]=&unused;
         draw.Begin(&unit,menu,minimal,null,6,"ActionMenu",icons);
+        var replacement = before;
+        var borrowed = symbol;
+        icon.IconImage=&replacement;
+        draw.Restore();
+        Check(draw.Detached && draw.Conflicts==1 && Same(&replacement,&before) && Same(&symbol,&borrowed),
+            "A recycled icon with the same node ID leaves both foregrounds untouched");
+        icon.IconImage=&symbol;
+        symbol=before;
+        draw.Begin(&unit,menu,minimal,null,7,"ActionMenu",icons);
+        var dragManager=&((AtkComponentBase*)&drag)->UldManager;
+        dragManager->BaseType=AtkUldManagerBaseType.Widget;
+        draw.Restore();
+        Check(draw.Detached && draw.Conflicts==1 && Same(&symbol,&borrowed),
+            "Do not follow typed icon links through a rebuilt component manager");
+        dragManager->BaseType=AtkUldManagerBaseType.Component;
+        symbol=before;
+        draw.Begin(&unit,menu,minimal,null,8,"ActionMenu",icons);
         slot.AtkComponentListItemRenderer=null;
         draw.Restore();
         Check(draw.Detached && draw.Conflicts==1, "Missing list slot never followed");

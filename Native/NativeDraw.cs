@@ -140,6 +140,11 @@ internal sealed unsafe partial class NativeDraw
             !Valid(manager) || manager->BaseType != AtkUldManagerBaseType.Widget)
             return;
 
+        if (group.Id == "frames")
+        {
+            StandardFrames(style, plates);
+            return;
+        }
         if (group.Id == "chat")
         {
             Chat(style, plates, now);
