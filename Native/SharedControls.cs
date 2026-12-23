@@ -105,7 +105,7 @@ internal sealed unsafe partial class NativeDraw
             if (!grid && iconSheet!=null && role is ComponentType.Button or ComponentType.CheckBox or ComponentType.Window)
             {
                 int symbol = CommonGlyph(n);
-                if (sign>=0 && style.Buttons && (((AtkResNode*)owner)->NodeFlags & NodeFlags.Enabled)!=0 && source=="stepper" && button->ButtonTextNode==null &&
+                if (sign>=0 && style.Buttons && (field==null || (((AtkResNode*)parent.Owner)->NodeFlags & NodeFlags.Enabled)!=0) && (((AtkResNode*)owner)->NodeFlags & NodeFlags.Enabled)!=0 && source=="stepper" && button->ButtonTextNode==null &&
                     n->Width is >= 8 and <= 36 && Math.Abs(n->Width-n->Height)<=3) symbol=sign;
                 if (symbol>=0 && symbol<IconArt.Drawn)
                 {

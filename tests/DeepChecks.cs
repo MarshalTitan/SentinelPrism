@@ -44,6 +44,7 @@ internal static class DeepChecks
     private sealed class Source : IDeepSource
     {
         public byte[] Data = Fixture();
+        public byte[]? First;
         public int Calls, Copies = 1;
         public ulong Hash = 1;
         public bool Exists(string path) { Calls++; return path == "ui/uld/Shop.uld"; }
@@ -51,7 +52,7 @@ internal static class DeepChecks
         public IReadOnlyDictionary<uint,uint> Colours() => new Dictionary<uint,uint>();
         public IEnumerable<DeepTarget> Targets(CancellationToken token)
         {
-            yield return new(1, "Shop", "ui/uld/Shop.uld", ()=>Data,true);
+            yield return new(1, "Shop", "ui/uld/Shop.uld", ()=>First ?? Data,true);
             for (uint i=1; i<=Copies; i++) yield return new(i,$"ULD_{i:X8}", $"ui/uld/#{i:X8}", ()=>Data,false);
         }
     }
@@ -99,7 +100,22 @@ internal static class DeepChecks
                 input.Data = Fixture();
                 input.Data[60]=255; input.Data[61]=255;
                 scan.Start("d"); Complete(scan);
-                Check(scan.Layouts.Single().Incomplete && scan.Writes==2,"malformed ULD cannot overwrite baseline");
+                Check(scan.Layouts.Single().Incomplete && scan.Writes==2 && scan.NeedsUpdate("d"),
+                    "malformed ULD cannot overwrite baseline");
+                input.First = input.Data; input.Data=Fixture(); input.Copies=2;
+                scan.Start("d"); Complete(scan);
+                Check(scan.Writes==3 && scan.Layouts.Count(x=>x.Incomplete)==1,
+                    "a valid addition is remembered even alongside malformed resources");
+                scan.Start("d"); Complete(scan);
+                Check(scan.Writes==3,"do not rewrite unchanged partial results");
+                using (var restored = new DeepScan(input,root))
+                {
+                    input.First = Fixture(19);
+                    restored.Start("d"); Complete(restored);
+                    Check(restored.Layouts.Count==2 && restored.Changes.Count==0 && restored.Writes==0,
+                        "first resource retains its last known signature across a malformed update");
+                }
+                input.First=null;
                 scan.Clear();
                 Check(scan.Layouts.Count == 0 && scan.Bytes==0,"clear results and cache");
             }

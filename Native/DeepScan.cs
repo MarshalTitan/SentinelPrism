@@ -12,13 +12,15 @@ internal sealed partial class DeepScan : IDisposable
     private readonly IDeepSource source;
     private readonly string file;
     private readonly Dictionary<string,bool> known = new(StringComparer.Ordinal);
-    private sealed record Result(DeepLayout[] Rows, string[] Difference, int Limited, int Failures, int Textures, long Elapsed);
+    private sealed record Result(DeepLayout[] Rows, string[] Difference, int Limited, int Failures,
+        int Textures, long Elapsed, bool Complete);
     private Task<Result>? task;
     private CancellationTokenSource? cancel;
     private volatile bool suspended, slow;
     private volatile int done, total;
     private long ticks;
-    private bool disposed, remember;
+    private bool disposed, remember, pendingSave;
+    private IReadOnlyList<DeepLayout> baseline = [];
     private ulong target, saved;
     private FileStream? lease;
     private int limited, failures, textures;
@@ -80,8 +82,8 @@ internal sealed partial class DeepScan : IDisposable
         Interlocked.Exchange(ref ticks,0);
         cancel = new();
         Status = "Reading stock UI definitions";
-        var snapshot = Layouts;
-        bool compare = LastScan.HasValue;
+        var snapshot = baseline;
+        bool compare = snapshot.Count != 0;
         var token = cancel.Token;
         task = Task.Run(() => Run(snapshot,compare,token),token);
     }
@@ -116,8 +118,6 @@ internal sealed partial class DeepScan : IDisposable
                 Status = "No readable stock ULDs · previous results retained";
                 return;
             }
-            var changed = saved != target || LastScan == null || result.Difference.Length != 0;
-            saved = target;
             Layouts = result.Rows;
             Changes = result.Difference;
             limited = result.Limited;
@@ -126,13 +126,33 @@ internal sealed partial class DeepScan : IDisposable
             Duration = TimeSpan.FromMilliseconds(result.Elapsed);
             LastScan = DateTime.UtcNow;
             Status = failures + limited > 0 ? $"Done · {failures} unreadable, {limited} resource limits" : "Complete · visual review pending";
-            if (remember && changed && saved != 0 && failures == 0)
-                Save();
+            UpdateBaseline(result);
         }
         finally
         {
             Release();
         }
+    }
+
+    private void UpdateBaseline(Result result)
+    {
+        // One unsupported layout should neither erase its previous signature
+        // nor prevent unrelated, valid additions from being saved. Only a
+        // complete pass can establish that a previously known layout vanished.
+        IReadOnlyList<DeepLayout> next = result.Rows;
+        if (!result.Complete)
+        {
+            var valid = result.Rows.Where(x => !x.Incomplete).ToList();
+            if (valid.Count == 0) return;
+            var seen = valid.Select(x => x.Identity).ToHashSet();
+            valid.AddRange(baseline.Where(x => !seen.Contains(x.Identity)).Take(MaxLayouts-valid.Count));
+            next = valid;
+        }
+        pendingSave |= saved != target || next.Count != baseline.Count ||
+            result.Rows.Any(x => !x.Incomplete && (x.Added || x.Changed));
+        baseline = next;
+        saved = target;
+        if (remember && pendingSave && saved != 0) Save();
     }
 
     private void Release()
@@ -214,11 +234,13 @@ internal sealed partial class DeepScan : IDisposable
         }
         if (source is DeepSource stock) skipped += stock.Limited;
         // An incomplete traversal cannot establish that a previous ULD vanished.
-        if (errors == 0 && items.Length <= MaxTargets && output.Count < MaxLayouts)
+        bool complete = errors == 0 && items.Length <= MaxTargets && output.Count < MaxLayouts;
+        if (complete)
             foreach (var missing in byKey.Values)
                 changes.Add($"{missing.Name} · previously indexed layout now unavailable");
         Interlocked.Add(ref ticks,cost.ElapsedTicks);
-        return new(output.OrderBy(x=>x.Name,StringComparer.Ordinal).ToArray(),changes.ToArray(),skipped,errors,cache.Count,elapsed.ElapsedMilliseconds);
+        return new(output.OrderBy(x=>x.Name,StringComparer.Ordinal).ToArray(),changes.ToArray(),
+            skipped,errors,cache.Count,elapsed.ElapsedMilliseconds,complete);
     }
 
     private static string Difference(DeepLayout old, DeepLayout current)
@@ -238,11 +260,12 @@ internal sealed partial class DeepScan : IDisposable
     internal void Clear()
     {
         Stop();
-        Layouts = [];
+        Layouts = baseline = [];
         Changes = [];
         LastScan = null;
         Duration = TimeSpan.Zero;
         saved = 0;
+        pendingSave = false;
         known.Clear();
         failures = limited = textures = 0;
         Status = "Cleared";
@@ -263,7 +286,7 @@ internal sealed partial class DeepScan : IDisposable
             Release();
         }
         known.Clear();
-        Layouts = [];
+        Layouts = baseline = [];
         Changes = [];
     }
 }

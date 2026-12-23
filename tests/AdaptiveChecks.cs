@@ -142,7 +142,7 @@ internal static unsafe class AdaptiveChecks
 
         controlRes.TexPathHash=Hash("UnrecognizedButton");
         frame.Begin(&unit,Group,style,plates,220,Name,null,engine);
-        engine.Record(frame,Name,220);
+        engine.Record(frame,Name,320);
         Check(frame.Count==1 && Same(&face,&originalFace) && row.Unsupported>0 && engine.Cached==2,
             "shape alone cannot authorize a texture after resource changes");
         frame.Restore();
@@ -154,7 +154,7 @@ internal static unsafe class AdaptiveChecks
         cm->OwnerNode=&owner;
         controlRes.IconId=1;
         frame.Begin(&unit,Group,style,plates,240,Name,null,engine);
-        engine.Record(frame,Name,240);
+        engine.Record(frame,Name,440);
         Check(frame.Count==1 && Same(&face,&originalFace) && row.Preserved>0, "gameplay icon stays stock");
         frame.Restore();
         controlRes.IconId=0;

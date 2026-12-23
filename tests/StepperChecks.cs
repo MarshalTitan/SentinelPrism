@@ -69,6 +69,22 @@ internal static unsafe partial class SurfaceFixChecks
             frame.Restore();
             Check(Same(&plus,&oldPlus) && Same(&minus,&oldMinus) && !frame.Detached, "Exact numeric rollback on " + name);
         }
+        // A list-row quantity may be nested two owners below the addon.
+        AtkComponentNode container = default;
+        AtkComponentBase box = default;
+        AtkUldComponentInfo nestedType = new() {ComponentType=ComponentType.Base};
+        Component(&container,&box,&nestedType,nodes,1,100);
+        var wrapper=(AtkResNode*)&container;
+        Manager(&unit.UldManager,&wrapper,1);
+        foreach (string name in new[]{"RetainerSell","Bank","ShopExchangeCurrency","ItemSearchResult"})
+        {
+            frame.Begin(&unit,Group(name),Style,plates,19,name,icons);
+            Check(frame.SymbolsDrawn==2 && plus.PartsList==&icons[IconArt.Plus].List &&
+                minus.PartsList==&icons[IconArt.Minus].List && Same(&input,&original),"Nested amount signs "+name);
+            frame.Restore();
+            Check(Same(&plus,&oldPlus) && Same(&minus,&oldMinus) && !frame.Detached,"Nested amount rollback");
+        }
+        Manager(&unit.UldManager,nodes,1);
         foreach (var off in new[] { Style with { Icons = false }, Style with { Buttons = false } })
         {
             frame.Begin(&unit, group, off, plates, 20, "RetainerSell", icons);

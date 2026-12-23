@@ -45,7 +45,7 @@ internal sealed partial class DeepScan
                     ControlHash = controls, MissingTextures = ReadCount()
                 });
             }
-            Layouts = rows;
+            Layouts = baseline = rows;
             saved = version;
             LastScan = date;
             Duration = length;
@@ -66,8 +66,8 @@ internal sealed partial class DeepScan
                 output.Write(saved);
                 output.Write(LastScan!.Value.Ticks);
                 output.Write(Duration.Ticks);
-                output.Write(Layouts.Count);
-                foreach (var row in Layouts)
+                output.Write(baseline.Count);
+                foreach (var row in baseline)
                 {
                     output.Write(row.Identity);
                     output.Write(row.LayoutHash);
@@ -84,7 +84,8 @@ internal sealed partial class DeepScan
                 }
             }
             File.Move(temp,file,true);
-            Bytes = HeaderBytes + RecordBytes * Layouts.Count;
+            Bytes = HeaderBytes + RecordBytes * baseline.Count;
+            pendingSave = false;
             Writes++;
         }
         catch { Status = "Completed · cache could not be saved"; }

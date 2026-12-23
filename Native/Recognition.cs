@@ -24,7 +24,7 @@ internal sealed class Recognition
     {
         internal readonly string Group = group;
         internal string State = "Observed";
-        internal long Next;
+        internal long Next, ChangedAfter;
         internal bool Dynamic, Pending;
         internal int Applied, Auto, Unsupported, Conflicts, Preserved, Potential, Exact, Variants, Changes;
         internal readonly Coverage.Sample History = new();
@@ -132,10 +132,11 @@ internal sealed class Recognition
         row.Auto = frame.AutomaticCount;
         row.Applied = frame.Count;
         row.Conflicts = Math.Max(row.Conflicts,frame.Conflicts);
-        if (now >= row.Next || row.LastHash != frame.ShapeHash)
+        if (now >= row.Next || row.LastHash != frame.ShapeHash && now >= row.ChangedAfter)
         {
             if (row.LastHash != 0 && row.LastHash != frame.ShapeHash) row.Changes++;
             row.LastHash = frame.ShapeHash;
+            row.ChangedAfter = now + 100;
             row.Next = now + Math.Max(1500,Options.Interval*4);
             frame.Inventory(row,Options.ReportUnsupported);
         }

@@ -32,10 +32,17 @@ internal sealed unsafe class NativePrism : IDisposable
     internal bool Suspended;
     internal int Builds { get; private set; }
     private int glyphWarm;
+    private bool purge;
     internal void ResetCache(bool all)
     {
         Ledger.Clear(all);
         if (all) { Capture.Clear(); Deep.Clear(); recent.Clear(); }
+        if (transactions>0) { purge=true; return; }
+        ForgetDynamic();
+    }
+    private void ForgetDynamic()
+    {
+        purge=false;
         ignored.Clear();
         foreach (string key in byName.Where(p => p.Value == adaptive).Select(p=>p.Key).ToArray()) byName.Remove(key);
     }
@@ -280,7 +287,7 @@ internal sealed unsafe class NativePrism : IDisposable
         var name = args.AddonName;
         if (!byName.TryGetValue(name, out var probe))
         {
-            if (!begin || Ledger.Login) return;
+            if (!begin || Ledger.Login || !adaptive.Enabled && (!Ledger.Options.Discovery || Ledger.Paused) && !sample) return;
             if (sample) Capture.Unlisted(name);
             if (ignored.Contains(name)) return;
             if (!Recognition.Candidate(name) || byName.Count >= 2048 || !Deep.Known(name))
@@ -322,6 +329,12 @@ internal sealed unsafe class NativePrism : IDisposable
 
         var unit = (AtkUnitBase*)addr;
         if (!unit->IsReady || !unit->IsVisible) return;
+        if (probe == adaptive)
+        {
+            var identity=unit->Name;
+            if (name.Length>=identity.Length || identity[name.Length]!=0) return;
+            for(int i=0; i<name.Length; i++) if(identity[i]!=name[i])return;
+        }
         transactions++;
         try
         {
@@ -373,6 +386,7 @@ internal sealed unsafe class NativePrism : IDisposable
             quarantine = true;
             Fail("Background changed during draw. Styling stopped. Restart the client.");
         }
+        if (purge && transactions == 0) ForgetDynamic();
         if (disposed && transactions == 0) Stop();
     }
 
