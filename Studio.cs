@@ -107,7 +107,7 @@ internal sealed partial class Feature
                 GalleryCard(c,ref r,Effective);
                 if (!Enabled)
                 {
-                    r.Paragraph("Experimental native textures. Enable only after reviewing your UI mods. Use /sprism off at any time to remove Prism.");
+                    r.Paragraph("Experimental native textures. Enable only after reviewing your UI mods. Use /sprism off to stop live styling. Disable packs separately in Penumbra.");
                     if (r.Button("on",Approved ? "Enable Prism" : "Enable Prism for this build",0,2,Mint)) Enable(true);
                 }
                 else if (r.Button("off","Disable Prism",0,2,Gold)) Disable(false);

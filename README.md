@@ -4,17 +4,28 @@
 
 Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and violet finish. It leaves the original game controls in place. The plugin is designed to run on its own. It includes both SentinelCore libraries. Sentinel Hub, Sentinel HUD and Sentinel Profiles are optional. Penumbra, Aetherment and Glasswork are not required.
 
-**Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. No game installation files or mod collections are written.
+**Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
+
+## Use Penumbra for shared textures
+
+1. Choose a finish under `/sprism themes`, then open `/sprism pack`. For the first check use the native Dark UI. The optional extra schemes check Classic FF, Clear Blue and Clear Green. Light and Clear White have dark lettering and need a different contrast treatment.
+2. Choose whether to include the common ButtonA face. Command and job icons are off by default because the same files can also appear on hotbars. Select **Export local .pmp**. Prism checks installed dimensions and skips missing or incompatible sets. The output goes in the Prism configuration directory under `Exports`. Each export creates a separate file containing only generated artwork and metadata.
+3. Select **Queue import in Penumbra** or **Copy file path** and use Penumbra's manual import. Review conflicts and enable **one** Prism finish in the collection assigned to the interface. A queued request still needs your review. Reopen the window or restart the client for cached textures.
+4. Turn on **Pack only · stop live styling** to see Penumbra's changes by themselves. Shared window frames, focus edges, context backgrounds and common buttons can change across windows even when Prism is closed. Turn pack-only mode off and enable Prism for live hover feedback and specific controls such as chat and queue panels. The pack stays fixed when you change a slider or profile. Export again to update it.
+5. **To revert**, disable the pack in Penumbra, use `/sprism off` for live styling, then reload cached textures. Disabling Prism, removing a window from its selection or revoking Prism's build approval cannot unload a separate mod. Recheck the pack after a game update.
+
+Prism generates standard and high-resolution resources. A partial match cannot replace a complete window family. Shared textures reach every use of the corresponding game resource. Unique panels, mixed sheets, portraits, maps and combat indicators require individual handling. No game files, collection assignments, priorities or other mods are edited by the exporter.
 
 ## Changes in 0.1.3.0
 
-After updating, open **/sprism → Native Windows → Add all supported windows** for the broadest coverage. This is optional. It enables all window groups including ones you may have turned off. **Add windows and tooltips** limits the addition to 21 groups. Neither action enables Prism itself or changes HUD switches. Enable **HUD Elements → Minimap trim and controls** separately.
+After updating, open **/sprism → Native Windows → Add all supported windows** for the broadest coverage. This is optional. It enables all window groups including ones you may have turned off. **Add windows and tooltips** limits the addition to 21 groups. Neither action enables Prism itself or changes HUD switches. Under **HUD Elements** enable **Minimap trim and controls** and **Chat backgrounds, input and tabs** separately.
 
+- The Duty Finder group includes the queue status, the initial duty prompt and the member check after accepting. Chat covers the main panel, input background and matching tabs on the four log panels. Message contents, chat links, role indicators and duty actions stay native.
 - Crystal has distinct Beastmaster and Bestiary symbols. Main Commands, Titles sorting, Character controls, fishing and crafting navigation use original symbols where the game exposes a recognized image. Ability, item, mount, minion and portrait artwork remains native.
 - Buttons have a stronger curved edge with a highlight on focus or hover. Adjust **Glass Effects → Reflection**, **Hover brightness** and **Corner radius**. Use **Transparency** at zero for solid window and panel centres. Fades and disabled states still belong to the game.
 - The renderer replaces the texture on recognized controls during the native draw and restores it afterward. Matched redundant inset layers borrow a fully transparent texture to prevent a second square background. No screen-sized painted layer or replacement input handling is involved. Individually drawn controls, unique backgrounds, custom skins and unsupported panels can still look native.
 - The action tooltip group targets hover cards in the collection guides, Facewear, Fashion Accessories, Blue Magic, Bestiary, PvP and Verminion. Additional groups cover the hotbar editor, Company Profile, Search Info, Custom Location, Blacklist, Strategy Board, Signs, Countdown, retainer sorting and Markets. Numbers, signs, disabled states and editing remain under the original controls.
-- NPC shops and exchange dialogs, Teleport Settings, Timers details, Duty Recorder, Trust and Duty Support have separate checks. Duty Finder details can receive pale glass under dark text. Aethernet, world maps and Strategy Board drawings are excluded from broad panels. Preserve map tiles, labels, markers, weather and party portraits.
+- NPC shops and exchange dialogs, Teleport Settings, Timers details, Duty Recorder, Trust and Duty Support have separate checks. Duty Finder details can receive pale glass under dark text. Aethernet, world maps and Strategy Board drawings are excluded from broad panels. Map tiles, labels, markers, weather and party portraits stay native.
 - For optional linked bars install **Sentinel HUD 0.8.12.0** or later. In **/shud → Appearance → Sentinel Prism** select HP, MP or XP individually. For the extra XP strip, turn on **HUD Elements → Player → Show XP bar**. HUD keeps the original manual colours and can use them again if Prism disconnects. The game's own XP bar remains in place.
 
 ### Collect missed windows during normal play
@@ -47,15 +58,16 @@ The previous window selection added Social and Popups. Existing selections stay 
 2. Open `/sprism themes`. Preview **Liquid Crystal** on bright and dark backgrounds. This sample is separate from native game rendering. Apply the finish. The other choices are palette and material variations on the same renderer.
 3. Under **Native Windows**, select the groups to try. The initial eight are Character, Inventory, Chocobo Saddlebag, confirmation dialogs, item tooltips, retainers, Market Board and Party Finder. All HUD changes start off.
 4. Return to Overview and enable for the current game build. Open a real game window. Check **Diagnostics** while it is visible. A matched surface means Prism found a compatible node. Check its appearance and interaction in game.
-5. Use `/sprism off` for an immediate stop. Use `/sprism restore` to stop and clear approval while retaining presets. Disable or uninstall from the normal Dalamud installer. If another plugin retains a changed resource or the conflict warning requests a restart, close the game and relaunch with Prism disabled.
+5. Use `/sprism off` to stop live styling. Disable any installed pack separately in Penumbra. Use `/sprism restore` to stop and clear approval while retaining presets. Disable or uninstall from the normal Dalamud installer. If another plugin retains a changed resource or the conflict warning requests a restart, close the game and relaunch with Prism disabled.
 
 | Command | Result |
 | --- | --- |
 | `/sprism` | Open or close settings |
 | `/sprism on` | Resume on the approved build, otherwise open the local approval page |
-| `/sprism off` or `/sprism emergency` | Stop styling |
-| `/sprism restore` | Stop and clear approval |
+| `/sprism off` or `/sprism emergency` | Stop live styling |
+| `/sprism restore` | Stop live styling and clear approval |
 | `/sprism themes` | Gallery and material preview |
+| `/sprism pack` | Export a Penumbra mod or switch pack-only mode |
 | `/sprism performance` | Quality and automatic reductions |
 | `/sprism presets` | Saved finishes and automatic links |
 | `/sprism diagnostics` | Readings from the loaded client |
