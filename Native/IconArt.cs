@@ -7,7 +7,7 @@ internal static unsafe partial class IconArt
     internal const int Size = 32, Columns = 8, Rows = 21, Count = Columns * Rows;
     internal const int Width = Columns * Size, Height = Rows * Size;
 
-    internal const int Beastmaster = 54, TitleSort = 55;
+    internal const int Beastmaster = 54, TitleSort = 55, Plus = 67, Minus = 85;
 
     private static readonly (uint Icon, sbyte[] Art)[] Commands = CommandArt();
 
@@ -66,7 +66,7 @@ internal static unsafe partial class IconArt
         [9,5,12,7,12,10,9,12,6,10,6,7,9,5, -1,-1, 3,19,4,16,9,14,14,16,15,19, -1,-1, 16,6,18,9,16,12, -1,-1, 18,14,21,18], // party
         [4,5,20,5,20,16,13,16,7,20,7,16,4,16,4,5, -1,-1, 8,10,8,10, -1,-1, 12,10,12,10, -1,-1, 16,10,16,10], // social
         [4,7,8,7, -1,-1, 9,5,12,5,12,9,9,9,9,5, -1,-1, 12,7,20,7, -1,-1, 4,16,13,16, -1,-1, 13,14,16,14,16,18,13,18,13,14, -1,-1, 16,16,20,16], // system
-        [4,20,19,5, -1,-1, 10,7,6,11,13,18,17,14], // trident
+        [4,20,19,5, -1,-1, 13,4,9,8,9,15,16,15,20,11], // spearfishing
         [4,9,10,6,15,8,20,5,20,17,15,20,10,17,4,19,4,9, -1,-1, 10,6,10,17, -1,-1, 15,8,15,20], // fishing guide
         [7,4,17,4,17,11,15,14,12,15,9,14,7,11,7,4, -1,-1, 7,6,3,6,4,10,7,11, -1,-1, 17,6,21,6,20,10,17,11, -1,-1, 12,15,12,20, -1,-1, 8,20,16,20], // records
         [4,5,20,5,14,12,14,17,10,20,10,12,4,5], // filter
@@ -102,6 +102,7 @@ internal static unsafe partial class IconArt
         [12,4,12,14, -1,-1, 12,19,12,20], // alert
         [4,5,20,5,20,19,4,19,4,5, -1,-1, 9,5,9,19, -1,-1, 12,9,17,9, -1,-1, 12,13,16,13], // document
         [4,6,7,6,10,16,19,16,21,9,8,9, -1,-1, 10,20,10,20, -1,-1, 18,20,18,20, -1,-1, 13,5,16,5], // cart
+        [4,12,20,12], // minus
         .. Commands.Select(c => c.Art)
     ];
 

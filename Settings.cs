@@ -70,7 +70,7 @@ public sealed class Settings : SentinelPreferences
     internal void AddWindowSet()
     {
         Groups.UnionWith(["character", "inventory", "equipment", "menus", "configuration", "collection",
-            "activity", "duties", "craft", "gather", "travel", "progress", "social", "context", "item", "blu", "confirm"]);
+            "activity", "duties", "craft", "gather", "travel", "progress", "social", "context", "item", "blu", "confirm", "retainer", "market"]);
     }
 
     internal static bool Reserved(string id) =>

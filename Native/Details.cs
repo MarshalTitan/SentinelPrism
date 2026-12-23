@@ -20,7 +20,7 @@ internal sealed unsafe partial class NativeDraw
         extended = !Canvas;
         paper |= name is "Orchestrion" or "OrchestrionINN" or "OrchestrionFurniture" or "VVDFinder" or "VVDNotebook";
         rows |= popup || paper || GroupId is "social" or "configuration" or "activity" or "menus" or
-            "duties" or "blu" or "collection" or "character" or "equipment" or "progress" or "gather";
+            "duties" or "blu" or "collection" or "character" or "equipment" or "progress" or "gather" or "market" or "retainer" || name == "TelepotTown";
     }
 
     // Only inspect an actual image/grid part, never a portrait, crest or

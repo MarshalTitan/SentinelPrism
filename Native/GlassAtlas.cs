@@ -6,7 +6,7 @@ namespace SentinelPrism;
 // reads the back buffer. The live scene is visible through native alpha blending.
 internal static class GlassAtlas
 {
-    internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Clear, ButtonShine, SelectedShine, InactiveShine, Count }
+    internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Clear, ButtonShine, SelectedShine, InactiveShine, MapEdge, Count }
 
     public static byte[] Render(NativeStyle style, int width, int height, bool button) =>
         Render(style, width, height, button ? Surface.Button : Surface.Window);
@@ -88,7 +88,7 @@ internal static class GlassAtlas
             {
                 var d = Vector2.Abs(new Vector2(x + .5f, y + .5f) - half) - (half - new Vector2(radius));
                 float inside = radius - Vector2.Max(d, Vector2.Zero).Length() - Math.Min(Math.Max(d.X, d.Y), 0);
-                if (inside < -.5f) continue;
+                if (inside < -.5f || surface == Surface.MapEdge && inside > 3.5f) continue;
                 float u = x / (width - 1f);
                 float edge = MathF.Exp(-Math.Abs(inside - .72f) * 1.8f);
                 float bevel = MathF.Exp(-Math.Max(0, inside) * .29f);

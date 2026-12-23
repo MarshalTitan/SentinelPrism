@@ -41,6 +41,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
             {
                 var kind = (GlassAtlas.Surface)i;
                 bool button = GlassAtlas.IsControl(kind);
+                if (kind == GlassAtlas.Surface.MapEdge && !style.Panels) continue;
                 if (button && !style.Tabs && !style.Buttons && !style.Rails && !style.Panels) continue;
                 if (kind == GlassAtlas.Surface.Panel && !style.Panels && !style.Rails) continue;
                 int width = button ? 64 : side, height = button ? 32 : side;

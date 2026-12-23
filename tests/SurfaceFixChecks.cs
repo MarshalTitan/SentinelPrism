@@ -193,7 +193,7 @@ internal static unsafe partial class SurfaceFixChecks
                 unit->WindowNode = null;
                 Manager(&unit->UldManager, parts, 1);
             }
-            foreach (string name in new[] { "AreaMap", "FishingNote", "_NaviMap" })
+            foreach (string name in new[] { "AreaMap", "FishingNote", "_NaviMap", "TelepotTown", "TofuEdit", "TofuPreview" })
             {
                 frame.Begin(unit, Group(name), Style, plates, 300, name);
                 Check(frame.Count == 0 && Same(&front, &beforeFront) && Same(&rear, &beforeRear),

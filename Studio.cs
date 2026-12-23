@@ -240,7 +240,12 @@ internal sealed partial class Feature
             if (r.Button("windowSet","Add windows and tooltips",colour:Mint))
             {
                 settings.AddWindowSet();
-                Changed("Selected 17 groups including action tooltips, Blue Mage and dialogs.");
+                Changed("Selected 19 groups including tooltips, travel and retainers.");
+            }
+            if (r.Button("allWindows","Add all supported windows"))
+            {
+                settings.Groups.UnionWith(NativeCatalog.Groups.Where(g => !g.Hud).Select(g => g.Id));
+                Changed("Added every window group. HUD settings are unchanged.");
             }
             if (r.Toggle("icons","Crystal job, crafting, menu and fishing icons",settings.CrystalIcons))
             {
@@ -252,7 +257,7 @@ internal sealed partial class Feature
                 settings.CrystalJobIcons=!settings.CrystalJobIcons;
                 Changed();
             }
-            r.Paragraph("Map artwork stays clear. Tabs use a bright underline for the active page. See Diagnostics for the most recent matches.");
+            r.Paragraph("Map art and markers stay native. Select Minimap trim and controls under HUD Elements separately. See Diagnostics for the latest matches.");
         }
         if (r.Button("starter",isHud?"Disable all HUD":"First eight only",0,2))
         {

@@ -8,7 +8,7 @@ namespace SentinelPrism;
 // selection, event handlers, text, visibility flags or the game's resource objects.
 internal sealed unsafe partial class NativeDraw
 {
-    private enum TintOnly { No, CheckOn, CheckOff, Gauge, HideChrome }
+    private enum TintOnly { No, CheckOn, CheckOff, Gauge, HideChrome, MapTrim }
 
     private struct Undo
     {
@@ -152,9 +152,14 @@ internal sealed unsafe partial class NativeDraw
                 continue;
             }
 
-            if (n->Type == NodeType.Image && iconSheet != null)
+            if (n->Type == NodeType.Image && hasSymbols)
                 Symbol(-1, i, null, n, style);
-            if (Canvas || group.Hud && !broadHud) continue;
+            if (Canvas)
+            {
+                if (style.Panels) MapTrim(-1, i, n, style, plates);
+                continue;
+            }
+            if (group.Hud && !broadHud) continue;
             if (SpecialPanel(-1, i, n, style, plates)) continue;
             if (popup)
             {
@@ -237,13 +242,38 @@ internal sealed unsafe partial class NativeDraw
         if (!Ready(component, owner)) return;
         var m = &component->UldManager;
         var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
+        if (name == "_NaviMap")
+        {
+            // Only inspect the map control icons, never the map component's
+            // render texture, mask, player cone, markers or weather display.
+            if (type == ComponentType.Button && iconSheet != null)
+                for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+                {
+                    var icon = m->NodeList[j];
+                    if (Visible(icon) && icon->Type == NodeType.Image) Symbol(parent, j, component, icon, style);
+                }
+            return;
+        }
+        if (Canvas && type == ComponentType.Window)
+        {
+            if (name == "AreaMap" && style.Panels)
+                for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+                    MapTrim(parent, j, m->NodeList[j], style, plates);
+            return;
+        }
+        if (Canvas && type is not (ComponentType.Tab or ComponentType.RadioButton or ComponentType.List or
+            ComponentType.TreeList or ComponentType.ListItemRenderer or ComponentType.Button or
+            ComponentType.CheckBox or ComponentType.DropDownList or ComponentType.ScrollBar or ComponentType.Slider))
+            return;
+        if (type == ComponentType.NumericInput && !group.Hud && style.Buttons)
+            Steppers(parent, component, style, plates, now, ref budget);
         if (type == ComponentType.DropDownList)
         {
             if (!group.Hud && style.Buttons) DropDown(parent, component, style, plates, ref budget);
             return;
         }
-        if (type is not (ComponentType.ScrollBar or ComponentType.Slider or ComponentType.GaugeBar or ComponentType.CheckBox) &&
-            !group.Hud && (iconSheet != null || style.Tabs || extended && (style.Buttons || style.Panels)))
+        if (type is not (ComponentType.ScrollBar or ComponentType.Slider or ComponentType.GaugeBar or ComponentType.CheckBox or ComponentType.NumericInput) &&
+            !group.Hud && (hasSymbols || style.Tabs || extended && (style.Buttons || style.Panels)))
             Inside(parent, component, style, plates, now, ref budget);
         if (type == ComponentType.Base && style.Panels)
         {
@@ -453,6 +483,7 @@ internal sealed unsafe partial class NativeDraw
         {
             addition = tint switch
             {
+                TintOnly.MapTrim => GlassAtlas.Color(style.Accent) * 133f - new Vector3(74,59,22),
                 TintOnly.CheckOn => new Vector3(5, 56, 24),
                 TintOnly.CheckOff => new Vector3(11),
                 _ => color * 32f,

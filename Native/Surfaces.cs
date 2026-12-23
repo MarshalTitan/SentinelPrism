@@ -5,7 +5,7 @@ namespace SentinelPrism;
 
 internal sealed unsafe partial class NativeDraw
 {
-    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab, List, Button, Split, Tip, Spellbook, Duty }
+    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab, List, Button, Split, Tip, Spellbook, Duty, Compass, Map }
     private static readonly Dictionary<uint, Asset> Known = Index();
     private static Dictionary<uint, Asset> Index()
     {
@@ -35,6 +35,8 @@ internal sealed unsafe partial class NativeDraw
             IconArt.RegisterSheet(result, "AOZNotebookBg" + suffix, Asset.Spellbook);
         IconArt.RegisterSheet(result, "AOZNotebookIndexBg", Asset.Spellbook);
         IconArt.RegisterSheet(result, "ContentsFinderDisplay", Asset.Duty);
+        IconArt.RegisterSheet(result, "NaviMap", Asset.Compass);
+        IconArt.RegisterSheet(result, "AreaMap", Asset.Map);
         return result;
     }
 
@@ -42,8 +44,11 @@ internal sealed unsafe partial class NativeDraw
     private bool rows, paper;
     private bool LogSection => name is "MonsterNote" or "GSInfoCardDeck" or "GSInfoCardList" or
         "GSInfoEditDeck" or "ContentsNote" or "GatheringNote" or "ActionMenu" or "LovmPaletteEdit"
-        or "ContentsFinder" or "ContentsFinderSetting" or "RaidFinder" or "AOZNotebook" or "CharacterTitle";
+        or "ContentsFinder" or "ContentsFinderSetting" or "RaidFinder" or "AOZNotebook" or "CharacterTitle"
+        or "RetainerSellList" or "RetainerListSort" or "PcSearchSelectLocation" or "FreeCompanyActivity"
+        or "FreeCompanyProfile" or "FreeCompanyRank" or "TofuList";
     private NativeAtlas.Plate* iconSheet;
+    private bool hasSymbols;
     internal bool Canvas { get; private set; }
     internal bool Framed { get; private set; }
     internal int Replaced { get; private set; }
@@ -61,14 +66,16 @@ internal sealed unsafe partial class NativeDraw
         Replaced = Hidden = SymbolsDrawn = TabsDrawn = ActiveTabs = Headings = 0;
         requestedIcons = default;
         Framed = false;
-        Canvas = name is "AreaMap" or "FishingNote" or "_NaviMap";
+        Canvas = name is "AreaMap" or "FishingNote" or "_NaviMap" or "TelepotTown" or "TofuEdit" or "TofuPreview";
         paper = name is "PvPCharacter" or "Achievement" or "AchievementInfo"
             || name.StartsWith("PvpProfile", StringComparison.Ordinal)
-            || name.StartsWith("XBMMonster", StringComparison.Ordinal);
+            || name.StartsWith("XBMMonster", StringComparison.Ordinal)
+            || name.StartsWith("Tofu", StringComparison.Ordinal);
         rows = paper || name is "FishingNote" or "ContentsNote" or "FishGuide2" or "GoldSaucerInfo" or
             "ConfigCharacter" or "ConfigSystem" or "ConfigLog" or "RecipeNote" or "ContentsFinderMenu";
         ConfigureControls();
-        iconSheet = style.Icons && IconArt.Supports(name) ? icons : null;
+        iconSheet = style.Icons ? icons : null;
+        hasSymbols = iconSheet != null && IconArt.Supports(name);
     }
 
     // Only the selected part's path hash is inspected. No path strings or
@@ -195,7 +202,7 @@ internal sealed unsafe partial class NativeDraw
         {
             var n = m->NodeList[j];
             if (!Visible(n)) continue;
-            if (iconSheet != null && n->Type == NodeType.Image) Symbol(parent, j, cm, n, style);
+            if (hasSymbols && n->Type == NodeType.Image) Symbol(parent, j, cm, n, style);
             if (!IsComponent(n)) continue;
             var child = ((AtkComponentNode*)n)->Component;
             if (!Ready(child, (AtkComponentNode*)n)) continue;
@@ -215,7 +222,7 @@ internal sealed unsafe partial class NativeDraw
                 for (int k=0; k<sub->NodeListCount && budget-- > 0; k++)
                     Row(parent, k, sub->NodeList[k], style, plates, j);
             }
-            if (iconSheet == null) continue;
+            if (!hasSymbols) continue;
             for (int k = 0; k < sub->NodeListCount && budget-- > 0; k++)
             {
                 var icon = sub->NodeList[k];
@@ -311,7 +318,7 @@ internal sealed unsafe partial class NativeDraw
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
         {
             var part = m->NodeList[j];
-            if (iconSheet != null && Visible(part) && part->Type == NodeType.Image)
+            if (hasSymbols && Visible(part) && part->Type == NodeType.Image)
                 Symbol(parent, j, cm, part, style, child);
             Row(parent, j, part, style, plates, child, selected);
         }

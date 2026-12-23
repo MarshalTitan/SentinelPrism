@@ -83,7 +83,7 @@ internal sealed unsafe class NativePrism : IDisposable
         sizeof(AtkComponentNode) == 0xD0 && sizeof(AtkComponentBase) == 0xC0 &&
         sizeof(AtkComponentButton) == 0xF0 && sizeof(AtkComponentGaugeBar) == 0x1A8 &&
         sizeof(AtkComponentDropDownList) == 0xE0 && sizeof(AtkComponentList) == 0x1B0 && sizeof(AtkComponentListItemRenderer) == 0x1A8 &&
-        sizeof(AtkTextureResource) == 0x20 &&
+        sizeof(AtkTextureResource) == 0x20 && sizeof(AtkComponentNumericInput) == 0x338 &&
         sizeof(AtkComponentSlider) == 0x100 && sizeof(AtkComponentScrollBar) == 0x140 &&
         sizeof(AtkUldComponentDataSlider) == 0x34 && sizeof(AtkUldComponentDataCheckBox) == 0x1C &&
         sizeof(AtkImageNode) == 0xD0 && sizeof(AtkComponentCheckBox) == 0x110 &&
@@ -179,7 +179,7 @@ internal sealed unsafe class NativePrism : IDisposable
             installed = next;
             bool wantsTextures = false;
             foreach (var p in byGroup.Values)
-                if (p.Enabled && !p.Group.Hud) { wantsTextures = true; break; }
+                if (p.Enabled && (!p.Group.Hud || p.Group.Id == "map" && next.Icons)) { wantsTextures = true; break; }
             if (old == null || hadWindows != wantsTextures || (old with { Groups = next.Groups, IntervalMs = next.IntervalMs,
                     ReducedMotion = next.ReducedMotion, Speed = next.Speed }) != next)
             {
@@ -263,7 +263,7 @@ internal sealed unsafe class NativePrism : IDisposable
             free.Begin(unit, probe.Group, active, atlas == null ? null : atlas.Plates, now, args.AddonName,
                 atlas == null ? null : atlas.Icons);
             atlas?.Request(free.RequestedIcons);
-            if (sample && !probe.Group.Hud)
+            if (sample && (!probe.Group.Hud || probe.Group.Id == "map"))
             {
                 try { Capture.Inspect(free, args.AddonName, now); }
                 catch { Capture.Stop(); log.Warning("Prism paused local coverage sampling."); }

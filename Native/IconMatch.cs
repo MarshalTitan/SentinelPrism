@@ -5,13 +5,19 @@ namespace SentinelPrism;
 
 internal static unsafe partial class IconArt
 {
-    private enum Sheet { Main, Category, Fishing, Circle }
+    private enum Sheet { Main, Category, Fishing, Circle, Toggle, Area, Mini, Stepper }
 
     internal static bool IsJob(int cell) => cell is >= 1 and <= 42 or Beastmaster;
 
     private static bool JobWindow(string name) => name is "Character" or "CharacterClass" or "CharacterInspect" or
         "GearSetList" or "GearSetPreview" or "GearSetView" or "RegistGearSetList" or
         "PvPCharacter" or "PvPProfile" or "PvpProfile" or "PvpProfileAction" or
+        "Social" or "SocialList" or "SocialDetailA" or "SocialDetailB" or "FriendList" or "ContactList" or
+        "PartyMemberList" or "AllianceMemberList" or "PlayerSearch" or "PcSearchDetail" or "InputSearchComment" or
+        "PcSearchSelectClass" or "PcSearchSelectLocation" or "LinkShell" or "CrossWorldLinkshell" or "CWLSMember" or
+        "CWLSOrganize" or "FreeCompany" or "FreeCompanyMember" or "FreeCompanyProfile" or "FreeCompanyProfileEdit" or
+        "FreeCompanyActivity" or "FreeCompanyStatus" or "FreeCompanyTopics" or "FreeCompanyMemberRankAssign" or
+        "RetainerList" or "RetainerCharacter" or "RetainerListSort" or "LookingForGroup" or "LookingForGroupDetail" or
         "ConfigPartyListRoleSort" or "RecipeNote" or "ActionMenu" or "ContentsFinder" or "RaidFinder" or "VVDFinder";
 
     private static bool CommandWindow(string name) => name is "_MainCommand" or "_MainCross" or "SystemMenu" or "ActionMenu";
@@ -23,8 +29,14 @@ internal static unsafe partial class IconArt
         "AOZNotebook" or "AOZNotebookPresetList" or "AOZNotebookFilterSettings" or "XBMMonsterNotebook" or
         "XBMMonsterBookDetail" or "XBMMonsterNotebookDetail" or "XBMMonsterNotebookFilterSetting" or
         "GoldSaucerInfo" or "GSInfoMinionBattle" or "LovmPaletteEdit" or "LovmTypeInfo" or
-        "BannerList" or "Social" or "FriendList" or "PlayerSearch" or "MonsterNote" or
-        "ContentsNote" or "GatheringNote" or "Orchestrion" or "AreaMap" or "PartyMemberList";
+        "BlackList" or "BlackListInputMemo" or "MuteList" or "NgWordFilterList" or "NgWordFilterSetting" or
+        "RetainerSell" or "RetainerSellList" or "RetainerHistory" or "RetainerInputString" or
+        "InputNumeric" or "CountDownSettingDialog" or "FreeCompanyAction" or "FreeCompanyChest" or
+        "FreeCompanyChestLog" or "FreeCompanyCreditShop" or "FreeCompanyCrestColor" or "FreeCompanyCrestDecal" or
+        "FreeCompanyCrestEditor" or "FreeCompanyCrestSymbolColor" or "FreeCompanyExchange" or "FreeCompanyInputMessage" or
+        "FreeCompanyInputString" or "FreeCompanyMemberRankEdit" or "FreeCompanyMemberRankOrderEdit" or
+        "FreeCompanyOrganizeSheet" or "FreeCompanyRank" or "FreeCompanyRights" or "FishGuideFilterSetting" or "FishRecord" or
+        "BannerList" or "MonsterNote" or "ContentsNote" or "GatheringNote" or "Orchestrion" or "AreaMap" or "_NaviMap";
 
     // Only identify controls whose original meaning is established by a named
     // field, a ClassJob icon resource or an exact sprite sheet and cell. Never
@@ -74,9 +86,83 @@ internal static unsafe partial class IconArt
             if (job >= 0 && (!fishing || job == 18)) return job;
         }
         if (resource->IconId != 0 || !Sheets.TryGetValue(resource->TexPathHash, out var sheet)) return -1;
+        if (addonName is "AreaMap" or "_NaviMap")
+            return MapControl(addonName, unit, parent, node, sheet, part);
+        if (sheet is Sheet.Mini or Sheet.Area or Sheet.Stepper) return -1;
+        if (sheet == Sheet.Toggle) return ToggleIcon(addonName, part);
         if (sheet == Sheet.Circle) return Circle(part->U, part->V, part->Width, part->Height);
         if (sheet == Sheet.Fishing ? !fishing : !menu) return -1;
-        return Cell(sheet, part->U, part->V, part->Width, part->Height);
+        int symbol = Cell(sheet, part->U, part->V, part->Width, part->Height);
+        if (sheet == Sheet.Fishing && addonName == "FishGuide2")
+            return symbol switch { 51 => Command(50), 18 => Command(24), _ => symbol };
+        return symbol;
+    }
+
+    // Logical and high-resolution ULD coordinates share a centre measured
+    // in high-resolution pixels. Ignore the wider switch chrome and all
+    // alternate art outside the named fishing and class icon cells.
+    private static int ToggleIcon(string name, AtkUldPart* part)
+    {
+        int w = part->Width;
+        if (w != part->Height || w is not (16 or 18 or 20 or 32 or 36 or 40)) return -1;
+        int scale = w > 20 ? 2 : 1;
+        int x = (2 * part->U + w) / scale, y = (2 * part->V + w) / scale;
+        if (name is "FishGuide2" or "FishingNote")
+        {
+            if (Math.Abs(x - 280) > 2 && Math.Abs(x - 320) > 2) return -1;
+            if (Math.Abs(y - 20) <= 2) return Command(24);
+            if (Math.Abs(y - 60) <= 2) return 50;
+        }
+        if (name == "CharacterClass" && Math.Abs(y - 98) <= 2)
+        {
+            if (Math.Abs(x - 110) <= 2 || Math.Abs(x - 146) <= 2) return 65;
+            if (Math.Abs(x - 182) <= 2 || Math.Abs(x - 218) <= 2) return Command(22);
+        }
+        return -1;
+    }
+
+    // Map markers, player direction, weather and lock state are not controls
+    // we can safely infer from a texture. Require the actual named button,
+    // its verified owner, and a stock button face in its own component.
+    private static int MapControl(string name, AtkUnitBase* unit, AtkComponentBase* parent,
+        AtkResNode* node, Sheet sheet, AtkUldPart* part)
+    {
+        if (unit == null || !unit->IsReady || parent == null || parent->UldManager.Objects == null ||
+            ((AtkUldComponentInfo*)parent->UldManager.Objects)->ComponentType != ComponentType.Button ||
+            parent->OwnerNode == null || parent->OwnerNode->Component != parent ||
+            part->Width != part->Height || part->Width is < 12 or > 80) return -1;
+        var button = (AtkComponentButton*)parent;
+        bool face = button->ButtonBGNode == node;
+        if (name == "_NaviMap" && sizeof(AddonNaviMap) == 0x3A90 && unit->Name[..9].SequenceEqual("_NaviMap\0"u8))
+        {
+            var map = (AddonNaviMap*)unit;
+            if (button != map->ZoomInButton && button != map->ZoomOutButton) return -1;
+            bool plus = button == map->ZoomInButton;
+            if (sheet != Sheet.Mini) return -1;
+            int w = part->Width, scale = w > 28 ? 2 : 1;
+            int x = (2 * part->U + w) / scale, y = (2 * part->V + w) / scale;
+            if (!face && (Math.Abs(x - (plus ? 780 : 724)) > 2 || Math.Abs(y - 374) > 2)) return -1;
+            return plus ? Plus : Minus;
+        }
+        if (name == "AreaMap" && sizeof(AddonAreaMap) == 0x7E0 && unit->Name[..8].SequenceEqual("AreaMap\0"u8))
+        {
+            var map = (AddonAreaMap*)unit;
+            if (sheet == Sheet.Stepper)
+            {
+                int size = part->Width;
+                if (size is not (28 or 56) || part->V != 0) return -1;
+                if (button == map->ZoomInButton && part->U == size) return Plus;
+                if (button == map->ZoomOutButton && part->U == 0) return Minus;
+                return -1;
+            }
+            if (sheet != Sheet.Area || !face) return -1;
+            if (button == map->ZoomInButton) return Plus;
+            if (button == map->ZoomOutButton) return Minus;
+            if (button == map->WorldMapButton) return Command(87);
+            if (button == map->MapUpButton) return 60;
+            if (button == map->CloseButton) return Command(26);
+        }
+        return -1;
     }
 
     // Exact stock CircleButtons cell origins, allowing ULD logical or doubled
@@ -102,7 +188,7 @@ internal static unsafe partial class IconArt
         {
             (0,0) => 49, (28,0) => 53, (56,0) => TitleSort, (84,0) => 68,
             (112,0) => 56, (140,0) => 48, (168,0) => 59, (196,0) => 60, (224,0) => Command(32),
-            (0,28) => 83, (28,28) => 66, (56,28) => 67, (84,28) => 58,
+            (0,28) => 83, (28,28) => 66, (56,28) => Plus, (84,28) => 58,
             (112,28) => Command(67), (140,28) => 79, (168,28) => 80, (196,28) => 61,
             (0,56) => 62, (28,56) => 74, (56,56) => Command(36), (84,56) => 81,
             (112,56) => 75, (140,56) => 76, (168,56) => Command(26), (196,56) => Command(87),
@@ -186,6 +272,10 @@ internal static unsafe partial class IconArt
         RegisterSheet(result, "MainCommandCategory_Icon", Sheet.Category);
         RegisterSheet(result, "FishingNoteBook", Sheet.Fishing);
         RegisterSheet(result, "CircleButtons", Sheet.Circle);
+        RegisterSheet(result, "ToggleButton", Sheet.Toggle);
+        RegisterSheet(result, "AreaMap", Sheet.Area);
+        RegisterSheet(result, "NaviMap", Sheet.Mini);
+        RegisterSheet(result, "NumericStepperB", Sheet.Stepper);
         return result;
     }
 
