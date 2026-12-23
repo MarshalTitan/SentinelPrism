@@ -4,7 +4,7 @@
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Experimental native styling for windows, tooltips, controls, queue panels and chat. Includes Crystal icons, optional Sentinel HUD colours and local diagnostics. Open /sprism to enable live styling. Select chat and minimap separately in HUD Elements. Use /sprism pack for optional Penumbra texture replacement. Use /sprism off to stop live styling and disable imported packs separately in Penumbra. In-game validation pending.</Description>
+    <Description>Experimental native FFXIV styling. Restores Crystal menu icons, brightens Classes/Jobs switch captions and handles nested Actions and Traits commands. Open /sprism and enable the build. Native Windows offers additional standard frames. Use /sprism audit for local diagnostics. Generate a fresh optional Penumbra pack with /sprism pack for shared menu artwork. Stop live styling with /sprism off and disable any imported pack separately. In-game checks pending.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>

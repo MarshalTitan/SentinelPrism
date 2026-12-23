@@ -23,6 +23,17 @@ Use the exact addon name from the Dalamud draw event. The English window title a
 | World map | `travel` | `AreaMap` |
 | Fishing Log and Fish Guide | `gather` | `FishingNote` contains a map. `FishGuide2` is a separate window. |
 
+## Checks for 0.1.4.0
+
+| Area | Check in the client |
+| --- | --- |
+| Classes/Jobs | Switch both directions. Read DoW/DoM and DoH/DoL at several scales while idle and hovered. Confirm job names, XP and disabled states are intact. Compare with native tab backgrounds off. |
+| Main Command | Inspect all seven bottom buttons, both input modes and the new-content indicator. Check all Main Commands and Orders pages, then scroll and switch tabs. Check that icons keep their identities on recycled rows and that dragging still works. Leave combat actions and traits unchanged. |
+| Shared frames | Compare Item Finder, the mailbox and one housing or workshop window on Dark and Light. Confirm the content and controls are identical before and after disabling the extra frames switch. |
+| Session audit | Run `/sprism audit` and visit multiple pages. Stop and copy the report. Verify that no chat text, player names or screenshots are present and that Clear scan removes previous observations. |
+
+See the pinned [Actions & Traits layout](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonActionMenu.cs), [list renderer](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Component/GUI/AtkComponentListItemRenderer.cs), [drag target](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Component/GUI/AtkComponentDragDrop.cs), [icon fields](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Component/GUI/AtkComponentIcon.cs) and [localized texture paths](https://github.com/goatcorp/Dalamud/blob/a2f11dda0c143158db3f5a55fc5091ac2182e676/Dalamud/Interface/Textures/Internal/TextureManager.GamePath.cs). Menu sheet names and cell positions were cross-checked against [the ULD resource inventory](https://github.com/Sevii77/frost_ui/tree/234736159d70aa33d5755e0fa6575b0a927e61d3/vectors/uld). All exported pixels come from Prism.
+
 ## Secondary controls in 0.1.3.0
 
 | Surface | What to check |
@@ -47,6 +58,6 @@ The [Gold Saucer parent](https://github.com/aers/FFXIVClientStructs/blob/8de5337
 
 [AreaMap](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonAreaMap.cs) and [FishingNote](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonFishingNote.cs) both own an `Atk2DAreaMap`. Test them separately with the theme on and off. Check landmarks, icons, labels, zoom, region changes, and the strip of fish below the map. Changes to the Fishing Log list must leave map pixels untouched.
 
-Names were cross-checked against the [pinned client definitions](https://github.com/aers/FFXIVClientStructs/tree/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI), [AddonParam](https://github.com/xivapi/ffxiv-datamining/blob/709431b3b550cb83e425fa40e6b8614f2401c36d/csv/en/AddonParam.csv), an [addon name index](https://github.com/Sparrow-prime/FFXIV-AutoBuyer/blob/752c167566ab33ee63098d6461886f43ed2256ac/lib/OmenTools/Info/Game/Data/Addons.cs) and a [Bestiary definition](https://github.com/aers/FFXIVClientStructs/blob/ec6c3ab2a4686066e0ce1780003cec1a60cb07a3/FFXIVClientStructs/FFXIV/Client/UI/AddonXBMMonsterNotebook.cs). Only names were taken from the additional references. Layouts still use the plugin's pinned client dependency.
+Names were cross-checked against the [pinned client definitions](https://github.com/aers/FFXIVClientStructs/tree/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI), [AddonParam](https://github.com/xivapi/ffxiv-datamining/blob/5d45773d35a859bf2ea25c20616554cb508bc5ae/csv/en/AddonParam.csv), an [addon name index](https://github.com/Sparrow-prime/FFXIV-AutoBuyer/blob/752c167566ab33ee63098d6461886f43ed2256ac/lib/OmenTools/Info/Game/Data/Addons.cs) and a [Bestiary definition](https://github.com/aers/FFXIVClientStructs/blob/ec6c3ab2a4686066e0ce1780003cec1a60cb07a3/FFXIVClientStructs/FFXIV/Client/UI/AddonXBMMonsterNotebook.cs). Only names were taken from the additional references. Layouts still use the plugin's pinned client dependency.
 
 These entries identify candidates for inspection. Some builds draw child pages as part of a parent. A matching name cannot establish that any particular background will pass the renderer's checks. Actual draw coverage, visibility and input behaviour require verification in FFXIV.

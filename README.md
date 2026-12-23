@@ -6,6 +6,18 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
+## Changes in 0.1.4.0
+
+1. Use `/sprism` to enable the updated build. For live styling leave **Texture Pack → Pack only** off. Under **Native Windows**, choose **Enable Crystal menus and class tabs** to select Character and Main menus, turn on icon matching and enable tab backgrounds. Other window groups, HUD preferences and the separate class icon switch stay as configured.
+2. Inspect **Character → Classes/Jobs** and switch between combat and crafting/gathering. Prism brightens dark lettering on the discipline switch. If the lettering cannot be separated from the button art, Prism keeps the original control. It also checks segmented captions in Duty Finder and Duty Recorder.
+3. Check the seven main menu buttons, **Actions & Traits → Main Commands** and the three Orders categories. Prism handles layered buttons, drag targets and recycled list rows. It retains game artwork for combat actions, traits, cooldowns and items.
+4. For broader coverage choose **Additional standard window frames** or **Add all supported windows**. The latter reselects every non-HUD group. The new switch checks 396 additional window names including mail, housing, item search, squadron management, Island Sanctuary and Cosmic Exploration. It requires a recognized full-size native frame and leaves the contents alone.
+5. If using Penumbra, older packs are static. Export a new pack with **Include main menu, command and settings icons** checked, import it and use only one Prism pack at a time. The optional export includes both the menu strip and category sheet in both resolutions. Live heading adjustments require live styling.
+
+### Check several windows in one session
+
+Run `/sprism audit` with live styling enabled. Close the settings window and use the game as usual. The session audit runs until you stop it, disable Prism or unload it. `/sprism stopscan` ends collection. `/sprism report` copies a technical summary for review, including peak icon and heading counts. Starting a new audit or scan clears the prior sample. No window is opened automatically. The scanner keeps sampled data in memory, never reads message text and never submits a report. A count only reflects observed controls. It cannot establish visual quality or cover a page that was never opened.
+
 ## Use Penumbra for shared textures
 
 1. Choose a finish under `/sprism themes`, then open `/sprism pack`. For the first check use the native Dark UI. The optional extra schemes check Classic FF, Clear Blue and Clear Green. Light and Clear White have dark lettering and need a different contrast treatment.
@@ -72,6 +84,7 @@ The previous window selection added Social and Popups. Existing selections stay 
 | `/sprism presets` | Saved finishes and automatic links |
 | `/sprism diagnostics` | Readings from the loaded client |
 | `/sprism scan` | Start a local 15-minute sample while enabled |
+| `/sprism audit` | Start a local session audit while enabled |
 | `/sprism stopscan` | Stop early and keep this sample |
 | `/sprism report` | Open Diagnostics and copy current readings |
 

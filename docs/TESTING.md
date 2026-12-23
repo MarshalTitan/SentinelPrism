@@ -19,16 +19,22 @@ The 0.1.2.0 tests simulate auto-fit job images with single-part native textures,
 
 The 0.1.3.0 suite decodes generated TEX samples with Lumina, reopens version 4 packages, checks every default file mapping and verifies sizes, independent scheme families, failed exports and opt-outs. The 580 base paths in the full synthetic fixture include optional icons. The live count depends on installed resources. Queue and chat cases check exact restoration of input controls, status art and tab flags. The tests do not start Penumbra or FFXIV.
 
+### Catalog and menu regression coverage in 0.1.4.0
+
+The Windows tests exercise all 772 registered addon names with a shared synthetic frame and validate isolation of the 291 observation-only names. Each route checks selection, pack-only bypass, artwork preservation and restoration. The 396 frame-only candidates also reject unknown shapes. These tests check rules against controlled layouts. They cannot establish the actual contents of a client window.
+
+Additional fixtures cover the discipline and duty labels, a resource identifier regression, the two menu sheets, recycled command lists, the native drag and icon fields, all 92 command identifiers, client locale paths and menu export opt-outs. The scanner limits stored shapes to 720 in total and 18 per sampled window. Peak counts continue after the shape budget is reached.
+
 ## Performance scope
 
-Each client shares up to 13 native plates and 171 optional 32 × 32 icon textures. The map rim is included. Only visible controls request symbols. Up to five missing glyphs upload on each framework update. The CPU colour sheet for icon copying occupies 704 KiB once requested. The gallery uses a separate sheet. These figures count RGBA bytes and exclude the driver and other runtime overhead.
+Each client shares up to 13 native plates and 174 optional 32 × 32 icon textures. The map rim is included. Only visible controls request symbols. Up to five missing glyphs upload on each framework update. The CPU colour sheet for icon copying occupies 704 KiB once requested. The gallery uses a separate sheet. These figures count RGBA bytes and exclude the driver and other runtime overhead.
 
 | Setting | Five large surfaces | Seven controls and one 8 × 8 clear plate | Maximum native RGBA with icons |
 | --- | --- | --- | ---: |
-| Performance | 48 × 48 | 64 × 32 controls | 804,096 bytes |
-| Balanced | 80 × 80 | 64 × 32 controls | 886,016 bytes |
-| High | 112 × 112 | 64 × 32 controls | 1,008,896 bytes |
-| Ultra | 144 × 144 | 64 × 32 controls | 1,172,736 bytes |
+| Performance | 48 × 48 | 64 × 32 controls | 816,384 bytes |
+| Balanced | 80 × 80 | 64 × 32 controls | 898,304 bytes |
+| High | 112 × 112 | 64 × 32 controls | 1,021,184 bytes |
+| Ultra | 144 × 144 | 64 × 32 controls | 1,185,024 bytes |
 
 The gallery has its own temporary samples. Runtime GPU allocation, upload, driver overhead and client frame time are not represented by these figures. The default minimum regeneration interval is 200 ms. Unfocused clients reduce quality and motion, with optional reductions in combat and when the player count reaches the chosen threshold. The interval limits regeneration, not the per-draw restore operation. At most four draw transactions can be outstanding and each stores at most 192 reversible node changes. A detached background can force retention of a single atlas until client exit to avoid freeing a referenced texture.
 
