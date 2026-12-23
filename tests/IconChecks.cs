@@ -14,7 +14,108 @@ internal static unsafe class IconChecks
         Artwork();
         ClassJobs();
         NativeSources();
+        MenuResources();
         Console.WriteLine($"Prism icon checks passed for {IconArt.Drawn} original glyphs and synthetic ULD resources");
+    }
+
+    private static void MenuResources()
+    {
+        AtkTextureResource resource = default;
+        AtkUldAsset asset = default;
+        asset.AtkTexture.TextureType = TextureType.Resource;
+        asset.AtkTexture.Resource = &resource;
+        AtkUldPart part = new() { UldAsset = &asset, Width = 32, Height = 32 };
+        AtkUldPartsList list = new() { Parts = &part, PartCount = 1 };
+        AtkImageNode face = new() { PartsList = &list };
+        var n = (AtkResNode*)&face;
+        n->Type = NodeType.Image;
+        n->NodeFlags = NodeFlags.Visible;
+        n->Width = n->Height = 24;
+        foreach (var id in new uint[] { 0, uint.MaxValue, 16, 0xFEFE })
+        foreach (var folder in new[] { "", "img01/", "img02/", "img03/", "img04/", "img05/" })
+        foreach (int scale in new[] { 1, 2 })
+        {
+            resource.IconId = id;
+            string suffix = scale == 2 ? "_hr1.tex" : ".tex";
+            uint strip = IconArt.PathHash("ui/uld/" + folder + "MainCommand_Icon" + suffix);
+            uint palette = ~IconArt.PathHash("ui/uld/" + folder + "maincommandcategory_icon" + suffix);
+            // Include the 32px cropped high-resolution face.
+            foreach (int size in new[] { 16, 28, 32 })
+            {
+                part.Width = part.Height = (ushort)(size * scale);
+                int inset = (32 - size) / 2;
+                for (int category = 0; category < 7; ++category)
+                {
+                    resource.TexPathHash = strip;
+                    part.U = (ushort)((32 * (category + 1) + inset) * scale);
+                    part.V = (ushort)(inset * scale);
+                    Require(IconArt.Match("_MainCommand", &face) == 43 + category, "Red menu bar category");
+                    resource.TexPathHash = palette;
+                    part.U = (ushort)((32 * (category % 3) + inset) * scale);
+                    part.V = (ushort)((32 * (category / 3) + inset) * scale);
+                    Require(IconArt.Match("ActionMenu", &face) == 43 + category, "Main Commands category");
+                }
+            }
+            resource.TexPathHash = strip;
+            part.U = part.V = 0;
+            Require(IconArt.Match("_MainCommand", &face) < 0, "Leading slot stays native even with incidental ID");
+            part.U = (ushort)(256 * scale);
+            Require(IconArt.Match("_MainCommand", &face) < 0, "Badge excluded before numeric matching");
+        }
+
+        AtkComponentIcon icon = default;
+        var parent = (AtkComponentBase*)&icon;
+        AtkComponentNode owner = default;
+        owner.Component = parent;
+        parent->OwnerNode = &owner;
+        AtkUldComponentInfo type = new() { ComponentType = ComponentType.Icon };
+        parent->UldManager.BaseType = AtkUldManagerBaseType.Component;
+        parent->UldManager.Objects = (AtkUldObjectInfo*)&type;
+        icon.IconImage = &face;
+        part.Width = part.Height = 40;
+        part.U = part.V = 0;
+        resource.TexPathHash = 0;
+        foreach (uint id in new uint[] { 0, uint.MaxValue })
+        {
+            resource.IconId = id;
+            for (uint command = 1; command <= 97; ++command)
+            {
+                icon.IconId = command;
+                Require(IconArt.Match("ActionMenu", &face, parent) == IconArt.Command(command), "Typed action command");
+            }
+            icon.IconId = 4;
+            var border = face;
+            icon.FrameIcon = &border;
+            Require(IconArt.Match("ActionMenu", &border, parent) < 0, "Skip frame art");
+            owner.Component = null;
+            Require(IconArt.Match("ActionMenu", &face, parent) < 0, "Stale typed owner");
+            owner.Component = parent;
+            Require(IconArt.Match("Character", &face, parent) < 0, "No cross-window command");
+            icon.IconId = 2301;
+            Require(IconArt.Match("ActionMenu", &face, parent) < 0, "Keep combat art");
+            icon.IconId = 62143;
+            Require(IconArt.Match("CharacterClass", &face, parent) == IconArt.Beastmaster, "Typed class icon");
+        }
+        resource.IconId = 2301;
+        icon.IconId = 4;
+        Require(IconArt.Match("ActionMenu", &face, parent) < 0, "Active combat resource outranks stale component");
+        resource.IconId = uint.MaxValue;
+        icon.IconId = 0;
+        foreach (string language in new[] { "", "de/", "fr/", "ja/", "en/" })
+        foreach (string suffix in new[] { ".tex", "_hr1.tex" })
+        {
+            resource.TexPathHash = IconArt.PathHash("ui/icon/000000/" + language + "000004" + suffix);
+            Require(IconArt.Match("ActionMenu", &face, parent) == IconArt.Command(4), "Command path with sentinel ID");
+            resource.TexPathHash = ~IconArt.PathHash("ui/icon/062000/" + language + "062043" + suffix);
+            Require(IconArt.Match("CharacterClass", &face) == IconArt.Beastmaster, "Job path with sentinel ID");
+        }
+        resource.TexPathHash = IconArt.PathHash("ui/icon/000000/hq/000004.tex");
+        Require(IconArt.Match("ActionMenu", &face, parent) < 0, "HQ items excluded");
+        resource.TexPathHash = IconArt.PathHash("ui/uld/img03/CircleButtons_hr1.tex");
+        part.Width = part.Height = 56;
+        part.U = 112;
+        Require(IconArt.Match("CharacterTitle", &face) == IconArt.TitleSort, "Sentinel shared control path");
+        Console.WriteLine("PASS seven menu categories, both resolutions, six schemes, typed commands and localized paths");
     }
 
     private static void Artwork()

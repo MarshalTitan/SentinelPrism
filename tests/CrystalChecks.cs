@@ -130,5 +130,6 @@ internal static unsafe partial class SurfaceFixChecks
         frame.Restore();
         Check(Same(&cmd,&originalCmd), "Command exact rollback");
         Console.WriteLine($"Prism Crystal controls and coverage: {checks-start} passed");
+        SwitchHeadings();
     }
 }
