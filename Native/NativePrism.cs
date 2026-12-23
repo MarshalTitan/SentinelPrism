@@ -216,7 +216,7 @@ internal sealed unsafe class NativePrism : IDisposable
             bool wantsTextures = false;
             foreach (var p in byGroup.Values)
                 if (!next.PackOnly && p.Enabled && (!p.Group.Hud || p.Group.Id == "chat" || p.Group.Id == "map" && next.Icons)) { wantsTextures = true; break; }
-            if (old == null || hadWindows != wantsTextures || (old with { Groups = next.Groups, IntervalMs = next.IntervalMs,
+            if (old == null || hadWindows != wantsTextures || wantsTextures && atlas == null || (old with { Groups = next.Groups, IntervalMs = next.IntervalMs,
                     ReducedMotion = next.ReducedMotion, Speed = next.Speed }) != next)
             {
                 hadWindows = wantsTextures;

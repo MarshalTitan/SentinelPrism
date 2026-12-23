@@ -25,7 +25,9 @@ internal sealed class Recognition
         internal readonly string Group = group;
         internal string State = "Observed";
         internal long Next, ChangedAfter;
-        internal bool Dynamic, Pending;
+        internal bool Dynamic, Pending, New, Lost;
+        internal int Signature;
+        internal readonly HashSet<Coverage.Shape> Unresolved=[];
         internal int Applied, Auto, Unsupported, Conflicts, Preserved, Potential, Exact, Variants, Changes;
         internal readonly Coverage.Sample History = new();
         internal int LastHash;
@@ -39,7 +41,8 @@ internal sealed class Recognition
     internal int Writes, Bytes, Reused;
     private bool dirty;
     private long nextWrite;
-    private sealed record Archive(int Version, string Build, Fit[] Matches);
+    private readonly HashSet<uint> layouts=[];
+    private sealed record Archive(int Version, string Build, Fit[] Matches, uint[] Layouts);
     internal int Cached => matches.Count;
 
     internal Recognition(Settings settings, string build, string directory = "")
@@ -53,7 +56,8 @@ internal sealed class Recognition
         {
             if (new FileInfo(path) is not { Exists:true, Length: > 0 and < 524288 }) return;
             var doc = JsonSerializer.Deserialize<Archive>(File.ReadAllBytes(path));
-            if (doc is not {Version:2,Matches.Length:<=1536} || doc.Build != build) return;
+            if (doc is not {Version:2,Matches.Length:<=1536,Layouts.Length:<=1536} || doc.Build != build) return;
+            layouts.UnionWith(doc.Layouts);
             // Disk data is untrusted. Recompute every decision using current
             // rules, and still require exact live identity and ownership.
             foreach (var key in doc.Matches)
@@ -85,7 +89,7 @@ internal sealed class Recognition
         string file = path + "." + Environment.ProcessId + ".tmp";
         try
         {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(new Archive(2,build,matches.Keys.ToArray()));
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(new Archive(2,build,matches.Keys.ToArray(),layouts.ToArray()));
             if (bytes.Length >= 524288) return;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllBytes(file, bytes);
@@ -100,6 +104,7 @@ internal sealed class Recognition
     internal void Clear(bool all)
     {
         matches.Clear();
+        layouts.Clear();
         if (all) Windows.Clear();
         else foreach (var row in Windows.Values) row.Next = 0;
         dirty = false;
@@ -114,7 +119,8 @@ internal sealed class Recognition
         {
             if (!Safe(name) || Windows.Count >= 1536) return null;
             Windows.Add(name,row = new(group));
-            if (Options.Notify && group == "adaptive") Notice = "New native layout · " + name;
+            row.New = group == "adaptive" && !layouts.Contains(IconArt.PathHash(name));
+            if (Options.Notify && row.New) Notice = "New native layout · " + name;
         }
         if (state != null) { row.State = state; row.Auto = row.Applied = 0; row.Pending = false; }
         return row;
@@ -125,11 +131,13 @@ internal sealed class Recognition
         var row = Observe(name,frame.GroupId);
         if (row == null) return;
         row.Dynamic = frame.GroupId == "adaptive";
+        if (row.Dynamic && frame.Potential>0 && layouts.Count<1536 && layouts.Add(IconArt.PathHash(name))) dirty=true;
         row.Pending = frame.Review && frame.Potential > 0;
         row.Potential = frame.Potential;
         row.Exact = frame.Verified;
         row.Variants = frame.Compatible;
         row.Auto = frame.AutomaticCount;
+        int previous = row.Applied;
         row.Applied = frame.Count;
         row.Conflicts = Math.Max(row.Conflicts,frame.Conflicts);
         if (now >= row.Next || row.LastHash != frame.ShapeHash && now >= row.ChangedAfter)
@@ -139,6 +147,19 @@ internal sealed class Recognition
             row.ChangedAfter = now + 100;
             row.Next = now + Math.Max(1500,Options.Interval*4);
             frame.Inventory(row,Options.ReportUnsupported);
+            // Retain a small distinct issue sample across dynamic pages. Ignore
+            // positions and timing and never collect labels or field contents.
+            int signature=0;
+            foreach (var part in row.History.Parts)
+            {
+                signature=HashCode.Combine(signature,part.Node,part.Sheet,part.W,part.H,part.Kind);
+                if(part.Result=="stock" && row.Unresolved.Count<24)
+                    row.Unresolved.Add(part with { X=0, Y=0 });
+            }
+            if (!Options.ReportUnsupported) row.Unresolved.Clear();
+            if (!row.Dynamic && row.Signature!=0 && signature!=row.Signature) row.Changes++;
+            if (previous>0 && row.Applied==0 && row.Unsupported>0 && !frame.Review && !frame.Withheld) row.Lost=true;
+            row.Signature=signature;
         }
         row.State = row.Pending ? "Awaiting approval" : frame.Withheld ? "Partial disabled" :
             row.Conflicts > 0 ? "Conflict" : row.Applied == 0 ? (row.Unsupported > 0 ? "Unsupported" : "Observed only") :

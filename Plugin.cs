@@ -324,12 +324,13 @@ internal sealed partial class Feature : IDisposable
             case "presets": Go(9); break;
             case "diagnostics": Go(10); break;
             case "pack": Go(12); break;
-            case "scan": BeginScan(); Go(10); break;
-            case "audit": BeginScan(session:true); Go(10); break;
+            case "scan": ResumeCoverage(); BeginScan(); Go(10); break;
+            case "audit": ResumeCoverage(); BeginScan(session:true); Go(10); break;
             case "stopscan": case "clearscan": case "pause": case "resume": case "deepscan":
                 Control(args.ToLowerInvariant()); Go(13); break;
             case "coverage": case "changes": case "missing": Control(args.ToLowerInvariant()); break;
             case "auto": Go(14); break;
+            case "emergencyauto": Control("emergencyauto"); break;
             case "export": Control("export:"+reportKind); Go(13); break;
             case "review": SelectReport("review"); Go(13); break;
             case "report": copyPending = true; Go(13); break;

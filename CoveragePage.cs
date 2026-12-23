@@ -69,9 +69,11 @@ internal sealed partial class Feature
     };
     private sealed record Entry(string Name,string Category,Recognition.Window? Live,DeepLayout? Stock,string State)
     {
-        internal int Gaps => (Live?.Unsupported??0)+(Live?.Conflicts??0)+(Stock?.Missing??0)+(Stock?.Issues??0);
+        internal int Gaps => Math.Max(Live?.Unsupported??0,Live?.Unresolved.Count??0)+(Live?.Conflicts??0)+(Stock?.Missing??0)+(Stock?.Issues??0);
     }
-    private long listAt;
+    private long listAt, detailAt;
+    private string detailName="";
+    private string[] detailLines=[];
     private Entry[] entries=[];
     private void LoadEntries()
     {
@@ -82,7 +84,7 @@ internal sealed partial class Feature
         var states=NativeCatalog.Groups.SelectMany(g=>g.Addons.Select(n=>(n,s:!settings.Groups.Contains(g.Id)?"Disabled":
             hud && Settings.Reserved(g.Id)?"Reserved by HUD":"Structural only"))).ToDictionary(x=>x.n,x=>x.s);
         entries=states.Keys.Concat(Watch).Concat(source.Keys).Concat(Data?.Windows.Keys.AsEnumerable()??[])
-            .Distinct(StringComparer.OrdinalIgnoreCase).Select(n=>
+            .Distinct(StringComparer.Ordinal).Select(n=>
             {
                 var live=Data?.Windows.GetValueOrDefault(n);
                 string status=settings.Excluded.Contains(n)?"Excluded":live?.State??states.GetValueOrDefault(n,
@@ -99,7 +101,7 @@ internal sealed partial class Feature
             "conflicts"=>row.Live?.Conflicts>0,
             "review" or "missing"=>row.Gaps>0 && row.State is not ("Excluded" or "Disabled or reserved" or "Awaiting approval"),
             "changes"=>row.Stock?.Changed==true || row.Stock?.Added==true || row.Live?.Changes>0,
-            "new"=>row.Stock?.Added==true || row.Live?.Dynamic==true,
+            "new"=>row.Stock?.Added==true || row.Live?.New==true,
             _=>true
         });
     private bool confirmClear;
@@ -113,7 +115,7 @@ internal sealed partial class Feature
         r.Value("Automatic windows / parts",$"{runtime.Count(x=>x.Auto>0)} / {runtime.Sum(x=>x.Auto)}");
         r.Value("Partial / unsupported",$"{runtime.Count(x=>x.State=="Partial")} / {runtime.Count(x=>x.State=="Unsupported")}");
         r.Value("Protected / conflicts",$"{runtime.Sum(x=>x.Preserved)} / {runtime.Count(x=>x.Conflicts>0)}");
-        r.Value("New automatic / outstanding",$"{runtime.Count(x=>x.Dynamic && x.Auto>0)} / {runtime.Sum(x=>x.Unsupported)}");
+        r.Value("New automatic / outstanding",$"{runtime.Count(x=>x.New && x.Auto>0)} / {runtime.Sum(x=>x.Unsupported)}");
         r.Value("Missing textures / visual risks",$"{stock.Sum(x=>x.MissingTextures)} / {stock.Sum(x=>x.Issues)}");
         r.Paragraph(ScanStatus());
         if(Deep?.LastScan is {} date) r.Paragraph($"Last resource scan {date:u} · {Deep.Duration.TotalSeconds:F1}s · {Deep.Changes.Count} changes.");
@@ -180,7 +182,13 @@ internal sealed partial class Feature
             if(row.Live is {} info)
                 r.Paragraph($"{info.Applied} applied · {info.Exact} verified · {info.Variants} compatible · {info.Preserved} protected · {info.Conflicts} conflicts");
             if(row.Live?.Pending==true && r.Button("approveRow."+n,"Approve this window"))Control("approve:"+n);
-            foreach(var piece in BuildReport(reportKind,n).Split('\n').Skip(3).Take(36)) r.Paragraph(piece);
+            if(detailName!=n || detailAt<Environment.TickCount64)
+            {
+                detailName=n;
+                detailAt=Environment.TickCount64+1500;
+                detailLines=BuildReport(reportKind,n).Split('\n').Skip(3).Take(36).ToArray();
+            }
+            foreach(var piece in detailLines) r.Paragraph(piece);
         }
     }
 }

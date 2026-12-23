@@ -205,7 +205,7 @@ internal sealed partial class Feature
             Options=Snapshot(),Groups=NativeCatalog.Groups.Select(g=>new {g.Id,g.Name,g.Hud,Reserved=hud && Settings.Reserved(g.Id)}),
             Known=KnownCount(),Observed=records.Length,AutoWindows=records.Count(r=>r.Auto>0),
             AutoParts=records.Sum(r=>r.Auto),Partial=records.Count(r=>r.State=="Partial"),
-            Outstanding=records.Count(r=>r.Unsupported>0)+resources.Count(x=>x.Missing>0 || x.Issues>0),
+            Outstanding=records.Count(r=>r.Unsupported>0 || r.Unresolved.Count>0)+resources.Count(x=>x.Missing>0 || x.Issues>0),
             Conflicts=records.Count(r=>r.Conflicts>0),Cached=Data?.Cached??0,Changes=Deep?.Changes.Count??0,
             Deep=Deep?.Running==true,Session=native?.Capture.Running==true,
             Paused=Data?.Paused==true || Deep?.Paused==true,Done=Deep?.Done??0,Total=Deep?.Total??0,

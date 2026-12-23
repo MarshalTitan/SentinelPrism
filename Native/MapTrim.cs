@@ -9,9 +9,10 @@ internal sealed unsafe partial class NativeDraw
     private void MapTrim(int parent, int index, AtkResNode* n, NativeStyle style, NativeAtlas.Plate* plates)
     {
         if (!Visible(n) || n->Color.A == 0) return;
+        float offset = parent >= 0 ? unit->UldManager.NodeList[parent]->X : 0;
         if (name == "TelepotTown" && n->Type == NodeType.NineGrid && plates != null &&
-            unit->RootNode->Width >= 480 && n->Width >= 160 && n->Height >= 120 && n->X >= -4 &&
-            n->X + n->Width <= unit->RootNode->Width * .53f && Sheet(n) is Asset.Shell or Asset.List)
+            unit->RootNode->Width >= 480 && n->Width >= 160 && n->Height >= 120 && n->X + offset >= -4 &&
+            n->X + offset + n->Width <= unit->RootNode->Width * .53f && Sheet(n) is Asset.Shell or Asset.List)
         {
             PaintGrid(parent,index,Surface.Window,style,plates,0);
             return;

@@ -4,7 +4,7 @@
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Choose Prism / Liquid Crystal under Appearance for a matching Sentinel window. Native FFXIV styling remains experimental and opt-in. In Settings, match native colours to the window to keep the original Liquid Crystal tint and accent. Open /sprism to review and enable your build. Use /sprism audit for diagnostics or /sprism pack for an optional Penumbra pack. Stop live styling with /sprism off and disable imported packs separately. In-game checks pending.</Description>
+    <Description>Liquid Crystal adds adaptive controls, UI Coverage, a local Deep UI Scan, optional pre-login styling and Hub controls. Focus changes keep native textures warm. Use /sprism auto, /sprism coverage and /sprism review. Native styling is opt-in and requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. Visual checks in FFXIV remain pending.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>

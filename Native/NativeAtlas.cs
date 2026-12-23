@@ -92,11 +92,13 @@ internal sealed unsafe class NativeAtlas : IDisposable
             if (id >= IconArt.Drawn) continue;
             IconArt.CopyCell(cpuSymbols, id, tile);
             var plate = Icons + id;
+            // A failed upload can own a partial AtkTexture. Leave the cell
+            // unbound and retire it with this atlas, never initialize it twice.
+            completed.Add(id);
             Upload(textures, plate, tile, IconArt.Size, IconArt.Size, "Glyph " + id);
             plate->Part = new AtkUldPart { UldAsset = &plate->Asset, Width = IconArt.Size, Height = IconArt.Size };
             plate->List.Parts = &plate->Part;
             plate->List.PartCount = 1;
-            completed.Add(id);
             Glyphs++;
         }
     }

@@ -45,7 +45,7 @@ internal sealed class DeepSource(IDataManager data) : IDeepSource
             foreach (var row in data.GetExcelSheet<RawRow>(name: "AddonParam").Take(4096))
             {
                 token.ThrowIfCancellationRequested();
-                Add(row.ReadStringColumn(0).ExtractText());
+                if (row.ReadColumn(0) is Lumina.Text.ReadOnly.ReadOnlySeString label) Add(label.ExtractText());
             }
         }
         catch (OperationCanceledException) { throw; }
