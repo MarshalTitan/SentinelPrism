@@ -13,6 +13,11 @@ internal sealed class TexturePack
     private readonly Dictionary<string, (int Expected, List<Content> Files)> groups = new(StringComparer.Ordinal);
     private int skipped;
     private readonly string theme;
+    // Native schemes with light text. Light (01) and Clear White (04)
+    // need a different foreground/background pairing.
+    private const string BaseFolder = "ui/uld/";
+    private static readonly string[] Folders =
+        [BaseFolder, "ui/uld/img02/", "ui/uld/img03/", "ui/uld/img05/"];
 
     internal TexturePack(Finish finish)
     {
@@ -20,17 +25,25 @@ internal sealed class TexturePack
         theme = finish.Theme;
     }
 
-    internal static IEnumerable<Tile> Art(NativeStyle style, bool includeCommands, bool includeJobs)
+    internal static IEnumerable<Tile> Art(NativeStyle style, bool includeCommands, bool includeJobs,
+        bool includeVariants = false)
     {
         foreach (var item in WindowTiles.Render(style).Concat(ButtonTiles.Render(style)))
         {
-            string key = item.Path;
+            if (!item.Path.StartsWith(BaseFolder, StringComparison.Ordinal))
+                throw new InvalidDataException("Unexpected ULD path");
+            string key = item.Path[BaseFolder.Length..];
             bool high = key.EndsWith("_hr1.tex", StringComparison.Ordinal);
             string stem = key[..^(high ? 8 : 4)];
             bool single = stem.EndsWith("buttona", StringComparison.Ordinal) ||
                 stem.EndsWith("_gradation", StringComparison.Ordinal);
             string family = (single ? stem : stem[..stem.LastIndexOf('_')]) + (high ? "_hr1" : "");
-            yield return new(key, item.Width, item.Height, item.Pixels, family, single ? 1 : 4);
+            // Render once, then check each installed destination independently.
+            // The game can fall back to the base folder for individual assets.
+            int count = includeVariants ? Folders.Length : 1;
+            for (int i = 0; i < count; ++i)
+                yield return new(Folders[i] + key, item.Width, item.Height, item.Pixels,
+                    Folders[i] + family, single ? 1 : 4);
         }
         if (!includeCommands && !includeJobs) yield break;
         var sheet = IconArt.Render(style);
@@ -95,12 +108,13 @@ internal sealed class TexturePack
     {
         var valid = groups.Where(p => p.Value.Files.Count == p.Value.Expected)
             .ToDictionary(p => p.Key, p => p.Value.Files, StringComparer.Ordinal);
+        foreach (string prefix in Folders)
         foreach (string suffix in new[] { "", "_hr1" })
         foreach (string skin in new[] { "windowa", "windowpvp" })
         {
-            if (valid.ContainsKey("ui/uld/" + skin + "_bgnormal" + suffix)) continue;
-            valid.Remove("ui/uld/" + skin + "_bgselected" + suffix);
-            if (skin == "windowa") valid.Remove("ui/uld/windowa_gradation" + suffix);
+            if (valid.ContainsKey(prefix + skin + "_bgnormal" + suffix)) continue;
+            valid.Remove(prefix + skin + "_bgselected" + suffix);
+            if (skin == "windowa") valid.Remove(prefix + "windowa_gradation" + suffix);
         }
         if (!valid.Keys.Any(k => k is "ui/uld/windowa_bgnormal" or "ui/uld/windowa_bgnormal_hr1"))
             throw new InvalidDataException("No complete WindowA texture set matched this client.");

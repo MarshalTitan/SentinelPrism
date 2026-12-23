@@ -139,7 +139,12 @@ internal sealed unsafe partial class NativeDraw
             !Valid(manager) || manager->BaseType != AtkUldManagerBaseType.Widget)
             return;
 
-        bool broadHud = group.Id is "party" or "alliance" or "hotbars" or "cross" or "tracker" or "chat" or "notify" or "map";
+        if (group.Id == "chat")
+        {
+            Chat(style, plates, now);
+            return;
+        }
+        bool broadHud = group.Id is "party" or "alliance" or "hotbars" or "cross" or "tracker" or "notify" or "map";
         int largest = -1;
         long best = 0;
         int budget = 6144;
@@ -161,6 +166,7 @@ internal sealed unsafe partial class NativeDraw
                 continue;
             }
             if (group.Hud && !broadHud) continue;
+            if (style.Panels && QueueFace(-1, i, n, style, plates)) continue;
             if (SpecialPanel(-1, i, n, style, plates)) continue;
             if (popup)
             {
@@ -278,7 +284,12 @@ internal sealed unsafe partial class NativeDraw
             Inside(parent, component, style, plates, now, ref budget);
         if (type == ComponentType.Base && style.Panels)
         {
-            if (popup) Menu(parent,-1,component,style,plates,ref budget);
+            if (QueuePanel)
+            {
+                for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+                    QueueFace(parent, j, m->NodeList[j], style, plates);
+            }
+            else if (popup) Menu(parent,-1,component,style,plates,ref budget);
             else if (LogSection)
                 for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
                 {
@@ -295,8 +306,8 @@ internal sealed unsafe partial class NativeDraw
         }
         if (type is ComponentType.Tab or ComponentType.RadioButton)
         {
-            if (style.Tabs && (!group.Hud || group.Id == "chat"))
-                Tab(parent, component, style, group.Hud ? null : plates, now, ref budget);
+            if (style.Tabs && !group.Hud)
+                Tab(parent, component, style, plates, now, ref budget);
             return;
         }
         if (rows && style.Panels && type is ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer)

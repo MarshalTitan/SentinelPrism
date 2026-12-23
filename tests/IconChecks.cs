@@ -280,7 +280,31 @@ internal static unsafe class IconChecks
         recipe.PreviousPageButton = null;
         recipe.NextPageButton = &button;
         Require(IconArt.Match("RecipeNote", &image, cm, unit) == 58, "Next crafting page");
+        resource.TexPathHash = IconArt.PathHash("ui/uld/img01/RecipeNoteBook.tex");
+        part.U = 0; part.V = 36; part.Width = 36; part.Height = 26;
+        image.Flags = ImageNodeFlags.FlipH;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 59, "Client mirrors next-page artwork");
         recipe.NextPageButton = null;
+        recipe.PreviousPageButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 58, "Client mirrors previous-page artwork");
+        recipe.PreviousPageButton = null;
+        recipe.NextCategoryButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 59, "Client mirrors next-category artwork");
+        recipe.NextCategoryButton = null;
+        recipe.PreviousCategoryButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 58, "Client mirrors previous-category artwork");
+        recipe.PreviousCategoryButton = null;
+        Require(image.Flags == ImageNodeFlags.FlipH && IconArt.Match("RecipeNote", &image) == 59,
+            "Untyped shared recipe cell keeps its original direction and flag");
+        image.Flags = ImageNodeFlags.FlipV;
+        recipe.NextPageButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 58, "Vertical flip keeps horizontal direction");
+        recipe.NextPageButton = null;
+        image.Flags = default;
+        part.V = 72; part.Width = 72; part.Height = 52;
+        Require(IconArt.Match("RecipeNote", &image) == 59, "Doubled shared recipe arrow cell");
+        part.V++;
+        Require(IconArt.Match("RecipeNote", &image) < 0, "Adjacent recipe art excluded");
         resource.TexPathHash = IconArt.PathHash("ui/uld/RecipeNoteBook_hr1.tex");
         part.U = 36; part.V = 87; part.Width = part.Height = 20;
         Require(IconArt.Match("RecipeNote", &image, cm, unit) == 0, "Recipe search");
@@ -305,6 +329,18 @@ internal static unsafe class IconChecks
         part.U = 160;
         Require(IconArt.Match("RecipeNote", &image) == IconArt.Command(65), "Special recipe tab");
         part.U = part.V = 0; part.Width = part.Height = 28;
+        foreach (string theme in new[] { "img01", "img02", "img03", "img04", "img05" })
+        {
+            resource.TexPathHash = IconArt.PathHash($"ui/uld/{theme}/CircleButtons.tex");
+            Require(IconArt.Match("Character", &image) == IconArt.Cog, "Standard theme folder " + theme);
+            resource.TexPathHash = ~IconArt.PathHash($"ui/uld/{theme}/circlebuttons_hr1.tex");
+            Require(IconArt.Match("Character", &image) == IconArt.Cog, "HR theme folder " + theme);
+        }
+        foreach (string wrong in new[] { "ui/img01/uld/", "ui/uld/img06/", "ui/uld/img1/", "ui/uld/img03/other/" })
+        {
+            resource.TexPathHash = IconArt.PathHash(wrong + "CircleButtons.tex");
+            Require(IconArt.Match("Character", &image) < 0, "Skip unsupported theme folder " + wrong);
+        }
         resource.TexPathHash = IconArt.PathHash("ui/uld/CircleButtons.tex");
         foreach (string panel in new[] { "Dawn", "DawnStory", "DawnStoryMemberSelect", "ShopExchangeCurrency", "MerchantShop" })
         {

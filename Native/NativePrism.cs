@@ -122,7 +122,7 @@ internal sealed unsafe class NativePrism : IDisposable
     public void Apply(NativeStyle style)
     {
         if (disposed || BuildKey.Length == 0) return;
-        requested = style.Enabled && style.Groups.Length != 0 ? style : null;
+        requested = style.Enabled && (style.PackOnly || style.Groups.Length != 0) ? style : null;
     }
 
     public void Restore()
@@ -179,7 +179,7 @@ internal sealed unsafe class NativePrism : IDisposable
             installed = next;
             bool wantsTextures = false;
             foreach (var p in byGroup.Values)
-                if (!next.PackOnly && p.Enabled && (!p.Group.Hud || p.Group.Id == "map" && next.Icons)) { wantsTextures = true; break; }
+                if (!next.PackOnly && p.Enabled && (!p.Group.Hud || p.Group.Id == "chat" || p.Group.Id == "map" && next.Icons)) { wantsTextures = true; break; }
             if (old == null || hadWindows != wantsTextures || (old with { Groups = next.Groups, IntervalMs = next.IntervalMs,
                     ReducedMotion = next.ReducedMotion, Speed = next.Speed }) != next)
             {
@@ -202,7 +202,7 @@ internal sealed unsafe class NativePrism : IDisposable
                 else status = next.PackOnly ? "Pack only · live changes off" : "Native HUD tint";
             }
         }
-        if (next.Icons && atlas != null)
+        if (!next.PackOnly && next.Icons && atlas != null)
         {
             try { atlas.Prepare(textures); }
             catch { status = "Some icons unavailable. Using original artwork for missing textures."; }
@@ -229,6 +229,7 @@ internal sealed unsafe class NativePrism : IDisposable
     {
         bool sample = type == AddonEvent.PreDraw && !disposed && !faulted && requested != null &&
             Capture.Running && framework.IsInFrameworkUpdateThread;
+        if (!sample && (type == AddonEvent.PreDraw ? active?.PackOnly == true : transactions == 0)) return;
         if (!byName.TryGetValue(args.AddonName, out var probe))
         {
             if (sample) Capture.Unlisted(args.AddonName);
@@ -263,7 +264,7 @@ internal sealed unsafe class NativePrism : IDisposable
             free.Begin(unit, probe.Group, active, atlas == null ? null : atlas.Plates, now, args.AddonName,
                 atlas == null ? null : atlas.Icons);
             atlas?.Request(free.RequestedIcons);
-            if (sample && (!probe.Group.Hud || probe.Group.Id == "map"))
+            if (sample && (!probe.Group.Hud || probe.Group.Id is "map" or "chat"))
             {
                 try { Capture.Inspect(free, args.AddonName, now); }
                 catch { Capture.Stop(); log.Warning("Prism paused local coverage sampling."); }

@@ -5,7 +5,7 @@ namespace SentinelPrism;
 
 internal sealed unsafe partial class NativeDraw
 {
-    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab, List, Button, Split, Tip, Spellbook, Duty, Compass, Map }
+    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab, List, Button, Split, Tip, Spellbook, Duty, Compass, Map, Queue, Chat }
     private static readonly Dictionary<uint, Asset> Known = Index();
     private static Dictionary<uint, Asset> Index()
     {
@@ -35,6 +35,9 @@ internal sealed unsafe partial class NativeDraw
             IconArt.RegisterSheet(result, "AOZNotebookBg" + suffix, Asset.Spellbook);
         IconArt.RegisterSheet(result, "AOZNotebookIndexBg", Asset.Spellbook);
         IconArt.RegisterSheet(result, "ContentsFinderDisplay", Asset.Duty);
+        foreach (string sheet in new[] { "ContentsFinder", "ContentsFinderConfirm", "ContentsFinderReady", "ContentsFinderStatus" })
+            IconArt.RegisterSheet(result, sheet, Asset.Queue);
+        IconArt.RegisterSheet(result, "ChatLog", Asset.Chat);
         IconArt.RegisterSheet(result, "NaviMap", Asset.Compass);
         IconArt.RegisterSheet(result, "AreaMap", Asset.Map);
         return result;
@@ -164,7 +167,7 @@ internal sealed unsafe partial class NativeDraw
         {
             var n = m->NodeList[j];
             if (!Visible(n) || n->Color.A == 0 || n->Type is not (NodeType.Image or NodeType.NineGrid)) continue;
-            bool named = Sheet(n) is Asset.Tab or Asset.Split;
+            bool named = Sheet(n) is Asset.Tab or Asset.Split || GroupId == "chat" && Sheet(n) == Asset.Chat;
             bool wide = n->Width >= 32 && n->Height is >= 12 and <= 64 && n->Width > n->Height &&
                 (owner->Width == 0 || n->Width >= owner->Width * .62f);
             if (Canvas && n->Height > 48 || !named && !(n->Type == NodeType.NineGrid &&

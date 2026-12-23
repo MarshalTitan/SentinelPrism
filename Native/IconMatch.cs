@@ -82,8 +82,11 @@ internal static unsafe partial class IconArt
                 node->Width <= 48 && node->Height <= 48 && node->Width * 2 >= node->Height && node->Height * 2 >= node->Width)
             {
                 var button = (AtkComponentButton*)parent;
-                if (button == recipe->PreviousCategoryButton || button == recipe->PreviousPageButton) return 59;
-                if (button == recipe->NextCategoryButton || button == recipe->NextPageButton) return 58;
+                // The role describes the final on-screen direction. The client
+                // still applies FlipH after borrowing the replacement texture.
+                bool mirrored = (image->Flags & ImageNodeFlags.FlipH) != 0;
+                if (button == recipe->PreviousCategoryButton || button == recipe->PreviousPageButton) return mirrored ? 58 : 59;
+                if (button == recipe->NextCategoryButton || button == recipe->NextPageButton) return mirrored ? 59 : 58;
                 if (button == recipe->RecipeFilterButton) return Cog;
                 // Only a compact foreground symbol, never a button's caption or plate.
                 if (node != button->ButtonBGNode && node->Width <= 32 && node->Height <= 32 &&
@@ -120,7 +123,12 @@ internal static unsafe partial class IconArt
         if (sheet is Sheet.Mini or Sheet.Area or Sheet.Stepper) return -1;
         if (sheet == Sheet.Recipe)
         {
-            if (addonName != "RecipeNote" || part->Width != part->Height || part->Width is < 16 or > 48) return -1;
+            if (addonName != "RecipeNote") return -1;
+            // Without a typed role the sheet defines the *source* direction.
+            // The same left-facing cell is mirrored for next-page controls.
+            if (part->U == 0 && (part->V, part->Width, part->Height) is (36, 36, 26) or (72, 72, 52))
+                return 59;
+            if (part->Width != part->Height || part->Width is < 16 or > 48) return -1;
             // Search artwork is on its own cell. Trial and quality emblems
             // elsewhere on this sheet must keep their original state.
             int x = 2 * part->U + part->Width, y = 2 * part->V + part->Height;
@@ -310,6 +318,13 @@ internal static unsafe partial class IconArt
         return column < 3 && category < 7 ? 43 + category : -1;
     }
 
+    // The client may load an individual sheet from a numbered theme folder
+    // or fall back to the base ULD path. Keep legacy paths explicit as well.
+    private static readonly string[] SheetFolders =
+    [
+        "ui/uld/", "ui/uld/img01/", "ui/uld/img02/", "ui/uld/img03/", "ui/uld/img04/", "ui/uld/img05/",
+        "ui/uld/light/", "ui/uld/third/", "ui/uld/fourth/", "ui/light/uld/", "ui/third/uld/", "ui/fourth/uld/"
+    ];
     private static readonly Dictionary<uint, Sheet> Sheets = TextureNames();
     private static readonly Dictionary<uint, int> JobPaths = JobTextureNames();
 
@@ -357,10 +372,9 @@ internal static unsafe partial class IconArt
 
     internal static void RegisterSheet<T>(Dictionary<uint, T> result, string name, T value)
     {
-        foreach (var theme in new[] { "", "light/", "third/", "fourth/" })
-        foreach (var folder in new[] { "ui/uld/" + theme, "ui/" + theme + "uld/" })
-        foreach (var suffix in new[] { ".tex", "_hr1.tex" })
         foreach (var stem in new[] { name, name.ToLowerInvariant() })
+        foreach (var suffix in new[] { ".tex", "_hr1.tex" })
+        foreach (var folder in SheetFolders)
         {
             // Include raw and finalized forms, never a partial path match.
             uint crc = PathHash(folder + stem + suffix);

@@ -28,6 +28,8 @@ internal static class PackChecks
             }
             var saved = pack.Write(directory.FullName);
             Check(saved.Textures == sizes.Count && saved.Skipped == 0, "All compatible paths");
+            Check(!sizes.Keys.Any(k => k.StartsWith("ui/uld/img", StringComparison.Ordinal)),
+                "Numbered schemes remain opt-in");
             using (var zip = ZipFile.OpenRead(saved.File))
             {
                 Check(zip.Entries.Count == saved.Textures + 1, "File count");
@@ -74,8 +76,69 @@ internal static class PackChecks
             }
             catch (InvalidDataException) { }
             Check(directory.GetFiles().Length == 2, "No partial files");
-            Console.WriteLine($"PASS Penumbra v4 package, {sizes.Count} synthetic TEX paths, exclusions, independent resolutions and failed export");
+            Variants(directory.FullName, finish, sizes.Keys.Count(k => k.StartsWith("ui/icon/", StringComparison.Ordinal)));
+            Check(directory.GetFiles().Length == 3, "One additional archive for alternate schemes");
+            Console.WriteLine($"PASS Penumbra v4 package, {sizes.Count} base TEX paths, opt-in native schemes, exclusions, independent resolutions and failed export");
         }
         finally { directory.Delete(true); }
+    }
+
+    private static void Variants(string directory, Finish finish, int expectedIcons)
+    {
+        var all = TexturePack.Art(finish.Style(), true, true, includeVariants: true).ToDictionary(t => t.Key);
+        var uld = all.Values.Where(t => t.Key.StartsWith("ui/uld/", StringComparison.Ordinal)).ToArray();
+        int perScheme = WindowTiles.FileCount + 2;
+        Check(all.Count - uld.Length == expectedIcons && uld.Length == 4 * perScheme,
+            "Variants only extend ULD targets");
+        Check(!uld.Any(t => t.Key.Contains("/img01/") || t.Key.Contains("/img04/")),
+            "Light and Clear White excluded");
+        foreach (string folder in new[] { "img02", "img03", "img05" })
+        {
+            string prefix = $"ui/uld/{folder}/";
+            var parts = uld.Where(t => t.Key.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+            Check(parts.Length == perScheme, "Complete variant candidates " + folder);
+            foreach (var part in parts)
+            {
+                var original = all["ui/uld/" + part.Key[prefix.Length..]];
+                Check(part.W == original.W && part.H == original.H && ReferenceEquals(part.Rgba, original.Rgba),
+                    "Shared pixel generation " + part.Key);
+                Check(part.Family == prefix + original.Family["ui/uld/".Length..] && part.Expected == original.Expected,
+                    "Independent family " + part.Key);
+            }
+        }
+
+        var pack = new TexturePack(finish);
+        foreach (var part in uld)
+        {
+            int w = part.W, h = part.H;
+            switch (part.Key)
+            {
+                case "ui/uld/img02/windowa_bgnormal_hv.tex": ++w; break;
+                case "ui/uld/img03/windowpvp_bgnormal_corner_hr1.tex": w = h = 0; break;
+                case "ui/uld/img05/windowa_bgnormal_v_hr1.tex": ++h; break;
+                case "ui/uld/img03/buttona.tex": w *= 2; h *= 2; break;
+            }
+            pack.Add(part, w, h);
+        }
+        var saved = pack.Write(directory);
+        // Two nine-file WindowA sets, one eight-file PvP set and one button.
+        Check(saved.Skipped == 27 && saved.Textures == uld.Length - 27, "Variant dependency counts");
+        using var archive = ZipFile.OpenRead(saved.File);
+        using var meta = archive.GetEntry("meta.json")!.Open();
+        using var doc = JsonDocument.Parse(meta);
+        var files = doc.RootElement.GetProperty("DefaultData").GetProperty("Files");
+        foreach (var part in uld)
+        {
+            string key = part.Key;
+            bool high = key.EndsWith("_hr1.tex", StringComparison.Ordinal);
+            bool omit = key.StartsWith("ui/uld/img02/windowa_", StringComparison.Ordinal) && !high ||
+                        key.StartsWith("ui/uld/img03/windowpvp_", StringComparison.Ordinal) && high ||
+                        key.StartsWith("ui/uld/img05/windowa_", StringComparison.Ordinal) && high ||
+                        key == "ui/uld/img03/buttona.tex";
+            Check(files.TryGetProperty(key, out var target) == !omit &&
+                (omit ? archive.GetEntry("files/" + key) == null : target.GetString() == "files/" + key &&
+                    archive.GetEntry("files/" + key)?.Length == 80 + part.W * part.H * 4),
+                "Variant scope and resolution " + key);
+        }
     }
 }

@@ -86,7 +86,7 @@ internal sealed partial class Feature : IDisposable
         Stats.Conflicts > 0 ? "Some surfaces were skipped. See Diagnostics." :
         mods ? "UI mod manager loaded. Check for texture conflicts." :
         hud ? "Overlapping Sentinel HUD groups reserved." : "";
-    public string Summary() => !Enabled ? "Native styling off" :
+    public string Summary() => !Enabled ? "Native styling off" : settings.PackOnly ? "Pack only · live styling off" :
         $"{Effective.Theme} · {Stats.Nodes} surfaces" + (economy.Length > 0 ? " · Performance" : "");
     internal void Connect(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework,
         IClientState client, IPlayerState player, ICondition condition, IObjectTable objects,
@@ -315,6 +315,11 @@ internal sealed partial class Feature : IDisposable
     {
         if (!Enabled || native == null) { note = "Enable Prism before starting a scan."; return; }
         if (native.Capture.Running) { note = "Scan already running."; return; }
+        if (!settings.PackOnly && !NativeCatalog.Groups.Any(g => settings.Groups.Contains(g.Id) && !(hud && Settings.Reserved(g.Id))))
+        {
+            note = "Select a window or HUD group before scanning.";
+            return;
+        }
         native.Capture.Start(Environment.TickCount64);
         note = "Scanning for 15 minutes. Close Prism and play normally.";
     }

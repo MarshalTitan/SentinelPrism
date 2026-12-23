@@ -10,7 +10,11 @@ internal sealed partial class Feature
 {
     private IDalamudPluginInterface? packHost;
     private IDataManager? packSource;
-    private bool includeCommands, includeJobs, includeButtons = true;
+    private bool includeCommands, includeJobs, includeButtons = true, includeVariants;
+    private Finish? exportedFinish;
+    private (bool Buttons, bool Commands, bool Jobs, bool Variants) ExportOptions =>
+        (includeButtons, includeCommands, includeJobs, includeVariants);
+    private (bool Buttons, bool Commands, bool Jobs, bool Variants) exportedOptions;
     private string packStatus = "", packName = "";
     private TexturePack? collecting;
     private IEnumerator<TexturePack.Tile>? candidates;
@@ -28,11 +32,13 @@ internal sealed partial class Feature
     {
         if (candidates != null || saving != null || packHost == null || packSource == null) return;
         var finish = Effective;
+        exportedFinish = finish;
+        exportedOptions = ExportOptions;
         collecting = new TexturePack(finish);
         packName = finish.Theme;
         checkedFiles = 0;
         lastPack = null;
-        candidates = TexturePack.Art(finish.Style() with { Buttons = includeButtons }, includeCommands, includeJobs).GetEnumerator();
+        candidates = TexturePack.Art(finish.Style() with { Buttons = includeButtons }, includeCommands, includeJobs, includeVariants).GetEnumerator();
         packStatus = "Checking installed texture sizes.";
     }
 
@@ -98,6 +104,8 @@ internal sealed partial class Feature
         r.Line("Native texture pack", Mint, true);
         r.Paragraph("Export your current finish as a Penumbra mod. Shared window frames, focus borders and popup textures can change even on pages Prism has never seen. This affects all windows sharing those files.");
         r.Value("Selected finish", Effective.Theme);
+        if (r.Toggle("packVariants","Also check Classic FF, Clear Blue and Clear Green",includeVariants)) includeVariants = !includeVariants;
+        r.Paragraph("The base pack targets the Dark interface. Extra schemes use only compatible files. Light and Clear White have dark lettering and are excluded from the extra schemes.");
         if (r.Toggle("packButtons","Include shared ButtonA textures",includeButtons)) includeButtons = !includeButtons;
         if (r.Toggle("packMenu","Include command and settings icons",includeCommands)) includeCommands = !includeCommands;
         if (r.Toggle("packJob","Include class and job icons",includeJobs)) includeJobs = !includeJobs;
@@ -113,7 +121,9 @@ internal sealed partial class Feature
                 try { ImGui.SetClipboardText(pack.File); note = "Copied the local pack path."; }
                 catch { note = "Clipboard unavailable."; }
             }
-            if (r.Button("packImport","Queue import in Penumbra",colour:Gold))
+            if (exportedFinish != Effective || exportedOptions != ExportOptions)
+                r.Paragraph("The finish or options changed. Export again to queue an import with the current settings.");
+            else if (r.Button("packImport","Queue import in Penumbra",colour:Gold))
             {
                 try
                 {

@@ -260,7 +260,7 @@ internal sealed partial class Feature
                 settings.CrystalJobIcons=!settings.CrystalJobIcons;
                 Changed();
             }
-            r.Paragraph("Map art and markers stay native. Select Minimap trim and controls under HUD Elements separately. See Diagnostics for the latest matches.");
+            r.Paragraph("The Duty Finder group includes the queue prompt and member checks. Choose chat and minimap controls separately in HUD Elements. Map art and markers stay native.");
         }
         if (r.Button("starter",isHud?"Disable all HUD":"First eight only",0,2))
         {

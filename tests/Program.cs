@@ -134,6 +134,7 @@ IconChecks.Run();
 SurfaceFixChecks.CrystalControls();
 SurfaceFixChecks.TestSteppers();
 SurfaceFixChecks.MapsAndWindows();
+SurfaceFixChecks.ChatAndQueue();
 Parallel.For(0,4,i =>
 {
     var local = new Settings();
