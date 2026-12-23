@@ -20,7 +20,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         var settings = pi.GetPluginConfig() as Settings ?? new();
         settings.Repair();
-        var native = new NativePrism(pi, addons, gui, framework, log, textures);
+        var native = new NativePrism(pi, addons, gui, framework, log, textures, data, settings);
         feature = new(settings, () => pi.SavePluginConfig(settings), native);
         feature.PackServices(pi, data);
         try
@@ -75,7 +75,7 @@ internal sealed partial class Feature : IDisposable
         build = value ?? "";
         if (!Approved && settings.Enabled) Disable(true);
     }
-    private Finish Active => manual ?? settings.Presets.GetValueOrDefault(linked) ?? settings.Base;
+    private Finish Active => manual ?? settings.Presets.GetValueOrDefault(linked) ?? (current == 0 && settings.PreLogin && !settings.GlobalBeforeLogin && settings.RememberLast ? settings.LastFinish : null) ?? settings.Base;
     private ThemeSpec Shell => Appearance.Managed ? Appearance.Current :
         ThemeSpec.BuiltIns[(uint)settings.Theme < ThemeSpec.BuiltIns.Count ? settings.Theme : Obsidian.Theme];
     private Finish Effective => settings.Sync ? Active.WithPalette(Shell) : Active;
@@ -95,6 +95,7 @@ internal sealed partial class Feature : IDisposable
     {
         this.textures = textures;
         show = reveal;
+        RegisterControl(pi,framework);
         openHub = () => { if (!hub || !commands.ProcessCommand("/shub prism")) note = "Open Sentinel Hub 0.19.1 or later to use this shortcut."; };
         try
         {
@@ -115,11 +116,14 @@ internal sealed partial class Feature : IDisposable
         {
             if (disposed) return;
             PackTick();
+            MonitorCoverage();
             long now = Environment.TickCount64;
             if (saveAt != 0 && now >= saveAt) Flush();
             if (sampled != null && (recentlyOpen <= now || settings.Page is not (0 or 1 or 4 or 5 or 6))) ReleasePreview();
-            if (now < nextCheck && !dirty) return;
-            nextCheck = now + 350;
+            bool changingAreas = condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51];
+            bool changedLogin = client.IsLoggedIn && player.IsLoaded ? current != player.ContentId : current != 0;
+            if (now < nextCheck && !dirty && !changedLogin && native!.Suspended == (changingAreas || current == 0 && !settings.PreLogin)) return;
+            nextCheck = now + 200;
             try
             {
                 if (now >= nextBackground && (Enabled || recentlyOpen > now || dirty))
@@ -155,14 +159,14 @@ internal sealed partial class Feature : IDisposable
                         if (obj is IPlayerCharacter && ++count >= settings.CrowdLimit) break;
                     crowded = count >= settings.CrowdLimit;
                 }
-                var reason = !Foreground() ? "Unfocused client" :
+                var reason = settings.BackgroundEconomy && !Foreground() ? "Unfocused client" :
                     settings.Combat && condition[ConditionFlag.InCombat] ? "Combat" :
                     settings.Crowded && crowded ? "Busy area" : "";
                 dirty |= reason != economy || settings.Sync && palette != Shell;
                 economy = reason;
-                if (id == 0 || condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51])
+                native!.Suspended = changingAreas || id == 0 && !settings.PreLogin;
+                if (native.Suspended)
                 {
-                    if (!paused) native!.Restore();
                     paused = true;
                     dirty = false;
                     return;
@@ -170,7 +174,16 @@ internal sealed partial class Feature : IDisposable
                 if (dirty || paused)
                 {
                     palette = Shell;
-                    native!.Apply(settings.Style(Effective, hud, economy.Length > 0));
+                    native.Ledger.Login = id == 0;
+                    var style = settings.Style(Effective, hud, economy.Length > 0);
+                    if (id == 0)
+                        style = style with { Groups = style.Groups.Where(g=>g is "confirm" or "auxiliary").Append("lobby").Distinct().ToArray() };
+                    native.Apply(style);
+                    if (id != 0 && settings.RememberLast && settings.LastFinish != Active)
+                    {
+                        settings.LastFinish = Active;
+                        SaveSoon();
+                    }
                     paused = dirty = false;
                 }
             }
@@ -198,19 +211,22 @@ internal sealed partial class Feature : IDisposable
     {
         if (id != current)
         {
+            var previous = Active;
+            bool leaving = current != 0 && id == 0;
             current = id;
             character = Settings.Character(id);
             manual = null;
             dirty = true;
-            if (native != null) { native.Restore(); paused = true; }
+            if (native != null) paused = true;
+            if (leaving && !settings.RestoreGlobal) manual = previous;
             if (id == 0) ReadProfile(null);
             nextBackground = nextCrowd = 0;
         }
         activity = area;
-        string key = settings.Resolve(character, activity, profileKey);
+        string key = settings.CharacterAppearance ? settings.Resolve(character, activity, profileKey) : "";
         if (linked == key) return;
         linked = key;
-        manual = null;
+        if (id != 0) manual = null;
         dirty = true;
     }
     internal void ReadProfile(string? value)
@@ -281,7 +297,9 @@ internal sealed partial class Feature : IDisposable
         if (!f.Valid) return;
         if (independent) settings.Sync = false;
         if (linked.Length != 0) manual = f;
-        else settings.Base = f;
+        else if (current == 0 && settings.PreLogin && !settings.GlobalBeforeLogin && settings.RememberLast)
+            settings.LastFinish = f;
+        else { manual = null; settings.Base = f; }
         Changed(linked.Length != 0 ? "Temporary change over a linked preset. Save a copy to keep it." : "");
     }
     private void Go(int page)
@@ -307,8 +325,13 @@ internal sealed partial class Feature : IDisposable
             case "pack": Go(12); break;
             case "scan": BeginScan(); Go(10); break;
             case "audit": BeginScan(session:true); Go(10); break;
-            case "stopscan": native?.Capture.Stop(); note = "Coverage sampling stopped."; Go(10); break;
-            case "report": copyPending = true; Go(10); break;
+            case "stopscan": case "clearscan": case "pause": case "resume": case "deepscan":
+                Control(args.ToLowerInvariant()); Go(13); break;
+            case "coverage": case "changes": case "missing": Control(args.ToLowerInvariant()); break;
+            case "auto": Go(14); break;
+            case "export": Control("export:"+reportKind); Go(13); break;
+            case "review": SelectReport("review"); Go(13); break;
+            case "report": copyPending = true; Go(13); break;
             default: Go(0); break;
         }
         return true;
@@ -347,6 +370,7 @@ internal sealed partial class Feature : IDisposable
         disposed = true;
         candidates?.Dispose();
         candidates = null;
+        try { unregisterControl?.Invoke(); } catch {}
         try { unregister?.Invoke(); } catch {}
         try { unregisterPalette?.Invoke(); } catch {}
         try { detach?.Invoke(); } finally

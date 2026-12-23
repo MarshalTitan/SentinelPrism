@@ -72,14 +72,22 @@ internal sealed unsafe class NativeAtlas : IDisposable
         if (Icons != null) pending.Queue(mask, completed);
     }
 
-    internal void Prepare(ITextureProvider textures)
+    internal void Preload()
+    {
+        if (Icons == null) return;
+        GlyphSet warm = default;
+        foreach (int id in new[] { 0,48,53,55,56,58,59,60,61,62,63,64,65,66,67,68,71,77,85,86,87,90 })
+            warm.Add(id);
+        Request(warm);
+    }
+
+    internal void Prepare(ITextureProvider textures, int limit = 5)
     {
         if (pending.Empty || Icons == null) return;
         cpuSymbols ??= IconArt.Render(appearance);
-        for (int i = 0; i < 5 && !pending.Empty; i++)
+        for (int i = 0; i < limit && !pending.Empty; i++)
         {
             int id = pending.Take();
-            completed.Add(id);
             if (id >= IconArt.Drawn) continue;
             IconArt.CopyCell(cpuSymbols, id, tile);
             var plate = Icons + id;
@@ -87,6 +95,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
             plate->Part = new AtkUldPart { UldAsset = &plate->Asset, Width = IconArt.Size, Height = IconArt.Size };
             plate->List.Parts = &plate->Part;
             plate->List.PartCount = 1;
+            completed.Add(id);
         }
     }
 

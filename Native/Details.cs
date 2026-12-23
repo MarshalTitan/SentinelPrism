@@ -19,7 +19,7 @@ internal sealed unsafe partial class NativeDraw
         // Keep protected canvases out of this path.
         extended = !Canvas;
         paper |= name is "Orchestrion" or "OrchestrionINN" or "OrchestrionFurniture" or "VVDFinder" or "VVDNotebook";
-        rows |= popup || paper || GroupId is "social" or "configuration" or "activity" or "menus" or
+        rows |= popup || paper || GroupId is "social" or "workshop" or "letters" or "layout" or "configuration" or "activity" or "menus" or
             "duties" or "blu" or "collection" or "character" or "equipment" or "progress" or "gather" or "market" or "retainer" or "shop" or "supply" || name is "TelepotTown" or "TeleportSetting";
     }
 

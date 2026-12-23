@@ -12,7 +12,8 @@ internal sealed unsafe partial class NativeDraw
     private static Dictionary<uint, Surface> DropDownSheets()
     {
         Dictionary<uint, Surface> sheets = [];
-        IconArt.RegisterSheet(sheets, "DropDownA", Surface.Button);
+        foreach (string sheet in new[] { "DropDownA", "DropDownB", "DropDownList", "DropDownListA" })
+            IconArt.RegisterSheet(sheets, sheet, Surface.Button);
         IconArt.RegisterSheet(sheets, "ListA", Surface.Tooltip);
         IconArt.RegisterSheet(sheets, "ListB", Surface.Tooltip);
         return sheets;
@@ -28,7 +29,7 @@ internal sealed unsafe partial class NativeDraw
         var asset = list->Parts[grid->PartId].UldAsset;
         if (asset == null || asset->AtkTexture.TextureType != TextureType.Resource) return false;
         var texture = asset->AtkTexture.Resource;
-        return texture != null && texture->IconId == 0 &&
+        return texture != null && texture->IconId is 0 or uint.MaxValue &&
             DropDownSkins.TryGetValue(texture->TexPathHash, out var skin) && skin == expected;
     }
 

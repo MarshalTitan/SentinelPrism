@@ -9,12 +9,12 @@ internal static unsafe partial class SurfaceFixChecks
         int first = checks;
         var groups = NativeCatalog.Groups;
         var styled = groups.SelectMany(g => g.Addons).ToHashSet(StringComparer.Ordinal);
-        Check(styled.Count == groups.Sum(g => g.Addons.Length) && styled.Count == 772, "All catalog routes distinct");
-        Check(!styled.Overlaps(Coverage.WatchOnly) && Coverage.WatchOnlyCount == 291, "Watch-only names never activate drawing");
-        foreach (string name in new[]{"Title","NowLoading","MovieSubtitleOpening","JobHudMCH","_TargetInfoBuffDebuff","PvPMap","CharaMake"})
+        Check(styled.Count == groups.Sum(g => g.Addons.Length) && styled.Count == 799, "All catalog routes distinct");
+        Check(!styled.Overlaps(Coverage.WatchOnly) && Coverage.WatchOnlyCount == 264, "Watch-only names never activate drawing");
+        foreach (string name in new[]{"Logo","NowLoading","MovieSubtitleOpening","JobHudMCH","_TargetInfoBuffDebuff","PvPMap","CharaMakeDataImport"})
             Check(Coverage.WatchOnly.Contains(name), "Unstyled game surface " + name);
         var extra = groups.Single(g=>g.Id=="frames");
-        Check(extra.Addons.Length == 396 && !new Settings().Groups.Contains("frames"), "Standard frames require opt-in");
+        Check(extra.Addons.Length == 374 && !new Settings().Groups.Contains("frames"), "Standard frames require opt-in");
         var audit = new Coverage();
         audit.Start(100,session:true);
         Check(audit.Active(3_600_100) && audit.Session,"Long audit survives the normal scan interval");

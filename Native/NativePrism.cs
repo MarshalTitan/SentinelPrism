@@ -25,6 +25,20 @@ internal sealed unsafe class NativePrism : IDisposable
     private readonly record struct Reading(long At, int Replacements, int Tints, int Hidden,
         int Active, int Tabs, int Headings, int Icons, bool Canvas, bool Frame, int Buttons, int Popups, int Insets);
     internal readonly Coverage Capture = new();
+    internal readonly DeepScan Deep;
+    internal readonly Recognition Ledger;
+    private readonly HashSet<string> ignored = new(StringComparer.Ordinal);
+    private readonly Probe adaptive = new(new("adaptive","New native windows",false));
+    internal bool Suspended;
+    internal int Builds { get; private set; }
+    private int glyphWarm;
+    internal void ResetCache(bool all)
+    {
+        Ledger.Clear(all);
+        if (all) { Capture.Clear(); Deep.Clear(); recent.Clear(); }
+        ignored.Clear();
+        foreach (string key in byName.Where(p => p.Value == adaptive).Select(p=>p.Key).ToArray()) byName.Remove(key);
+    }
     private readonly Dictionary<string, Reading> recent = new(StringComparer.Ordinal);
     internal void AppendDetails(System.Text.StringBuilder text)
     {
@@ -32,7 +46,7 @@ internal sealed unsafe class NativePrism : IDisposable
         foreach (var (name, entry) in recent)
         {
             long seconds = (now - entry.At) / 1000;
-            if (seconds > 120 || !byName[name].Enabled) continue;
+            if (seconds > 120 || !byName.TryGetValue(name,out var current) || !current.Enabled) continue;
             text.AppendLine($"{name} | {seconds}s ago | swaps {entry.Replacements} | tint {entry.Tints} | frame {entry.Frame} | layers removed {entry.Hidden} | insets {entry.Insets} | buttons {entry.Buttons} | popups {entry.Popups} | selected/tabs {entry.Active}/{entry.Tabs} | headings {entry.Headings} | icons {entry.Icons} | protected canvas {entry.Canvas}");
         }
     }
@@ -58,13 +72,17 @@ internal sealed unsafe class NativePrism : IDisposable
     public NativeStats Stats { get; private set; }
 
     internal NativePrism(IDalamudPluginInterface pi, IAddonLifecycle addons, IGameGui gui,
-        IFramework framework, IPluginLog log, ITextureProvider textures)
+        IFramework framework, IPluginLog log, ITextureProvider textures, IDataManager data, Settings settings)
     {
         this.addons = addons;
         this.framework = framework;
         this.textures = textures;
         this.log = log;
         key = Identify(pi);
+        var directory = pi.GetPluginConfigDirectory();
+        Deep = new(data,directory);
+        Ledger = new(settings,key,directory);
+        byGroup.Add("adaptive",adaptive);
         if (key.Length == 0) status = "Unknown game build or incompatible client structures";
         foreach (var group in NativeCatalog.Groups)
         {
@@ -124,6 +142,7 @@ internal sealed unsafe class NativePrism : IDisposable
     {
         if (disposed || BuildKey.Length == 0) return;
         requested = style.Enabled && (style.PackOnly || style.Groups.Length != 0) ? style : null;
+        if (transactions == 0 && framework.IsInFrameworkUpdateThread && requested != null) Sync();
     }
 
     public void Restore()
@@ -142,6 +161,12 @@ internal sealed unsafe class NativePrism : IDisposable
             Fail("Missing native draw completion. Styling disabled. Restart the client.");
             return;
         }
+        Sync();
+        Publish();
+    }
+
+    private void Sync()
+    {
         var next = requested;
         if (next == null || faulted)
         {
@@ -153,6 +178,8 @@ internal sealed unsafe class NativePrism : IDisposable
             active = next;
             foreach (var p in byGroup.Values)
                 p.Enabled = NativeCatalog.Eligible(next, p.Group);
+            adaptive.Enabled = !Ledger.Login && next.Groups.Any(id => byGroup.TryGetValue(id,out var g) && !g.Group.Hud) &&
+                Ledger.Options.Automatic && Ledger.Options.NewWindows;
             if (!registered)
             {
                 try
@@ -186,29 +213,46 @@ internal sealed unsafe class NativePrism : IDisposable
             {
                 hadWindows = wantsTextures;
                 nextBuild = now + Math.Clamp(next.IntervalMs, 100, 2000);
-                Retire();
                 if (wantsTextures)
                 {
                     try
                     {
-                        atlas = new NativeAtlas(next, textures);
+                        var replacement = new NativeAtlas(next, textures);
+                        Retire();
+                        atlas = replacement;
+                        Builds++;
+                        glyphWarm = 0;
                         status = "Native glass textures";
                     }
                     catch
                     {
-                        status = "Native tint fallback. Textures unavailable.";
-                        log.Warning("Prism could not allocate its native plates. Using native tint.");
+                        installed = old;
+                        nextBuild = now + 5000;
+                        status = atlas == null ? "Native tint fallback." : "Allocation failed. Keeping previous artwork.";
+                        log.Warning("Prism could not prepare new native plates. Retrying.");
                     }
                 }
-                else status = next.PackOnly ? "Pack only · live changes off" : "Native HUD tint";
+                else
+                {
+                    Retire();
+                    status = next.PackOnly ? "Pack only · live changes off" : "Native HUD tint";
+                }
             }
         }
         if (!next.PackOnly && next.Icons && atlas != null)
         {
-            try { atlas.Prepare(textures); }
+            try
+            {
+                if (Ledger.Options.Preload && glyphWarm == 0)
+                {
+                    atlas.Preload();
+                    glyphWarm = 1;
+                    atlas.Prepare(textures,24);
+                }
+                else atlas.Prepare(textures,next.ReducedMotion ? 2 : 5);
+            }
             catch { status = "Some icons unavailable. Using original artwork for missing textures."; }
         }
-        Publish();
     }
 
     private void Publish()
@@ -229,15 +273,35 @@ internal sealed unsafe class NativePrism : IDisposable
     private void OnDraw(AddonEvent type, AddonArgs args)
     {
         bool sample = type == AddonEvent.PreDraw && !disposed && !faulted && requested != null &&
-            Capture.Running && framework.IsInFrameworkUpdateThread;
+            Capture.Running && !Capture.Paused && framework.IsInFrameworkUpdateThread;
         if (!sample && (type == AddonEvent.PreDraw ? active?.PackOnly == true : transactions == 0)) return;
-        if (!byName.TryGetValue(args.AddonName, out var probe))
+        bool begin = type == AddonEvent.PreDraw;
+        if (begin && (requested == null || disposed || faulted || Suspended || !framework.IsInFrameworkUpdateThread)) return;
+        var name = args.AddonName;
+        if (!byName.TryGetValue(name, out var probe))
         {
-            if (sample) Capture.Unlisted(args.AddonName);
-            return;
+            if (!begin || Ledger.Login) return;
+            if (sample) Capture.Unlisted(name);
+            if (ignored.Contains(name)) return;
+            if (!Recognition.Candidate(name) || byName.Count >= 2048 || !Deep.Known(name))
+            {
+                if (Coverage.WatchOnly.Contains(name)) Ledger.Observe(name,"protected","Observation only");
+                if (ignored.Count < 4096 && Recognition.Safe(name)) ignored.Add(name);
+                return;
+            }
+            byName[name] = probe = adaptive;
         }
-        if (sample && !probe.Enabled) Capture.Disabled(args.AddonName);
-        if (type == AddonEvent.PreDraw && (!probe.Enabled || requested == null || disposed || faulted)) return;
+        if (begin)
+        {
+            bool excluded = Ledger.Options.Excluded.Contains(name);
+            if (excluded || !probe.Enabled || active?.PackOnly == true ||
+                Ledger.Login && probe.Group.Id is not ("lobby" or "confirm" or "auxiliary"))
+            {
+                if (sample) Capture.Disabled(name);
+                Ledger.Observe(name,probe.Group.Id,excluded ? "Excluded" : "Disabled or reserved");
+                return;
+            }
+        }
         var addr = args.Addon.Address;
         if (addr == 0) return;
         long start = Stopwatch.GetTimestamp();
@@ -263,7 +327,12 @@ internal sealed unsafe class NativePrism : IDisposable
         {
             long now = Environment.TickCount64;
             free.Begin(unit, probe.Group, active, atlas == null ? null : atlas.Plates, now, args.AddonName,
-                atlas == null ? null : atlas.Icons);
+                atlas == null ? null : atlas.Icons, Ledger);
+            if (Ledger.Options.Discovery && !Ledger.Paused)
+            {
+                try { Ledger.Record(free, name, now); }
+                catch { Ledger.Paused = true; log.Warning("Local discovery paused."); }
+            }
             atlas?.Request(free.RequestedIcons);
             if (sample && (!probe.Group.Hud || probe.Group.Id is "map" or "chat"))
             {
@@ -291,6 +360,11 @@ internal sealed unsafe class NativePrism : IDisposable
         frame.Restore();
         transactions--;
         probe.Conflicts += frame.Conflicts;
+        if (frame.Conflicts > 0 && Ledger.Windows.TryGetValue(frame.LastWindow,out var row))
+        {
+            row.Conflicts = Math.Max(row.Conflicts,frame.Conflicts);
+            row.State = "Conflict";
+        }
         if (frame.Detached)
         {
             // A node removed by another listener might still point at our
@@ -342,6 +416,8 @@ internal sealed unsafe class NativePrism : IDisposable
         disposed = true;
         requested = null;
         if (key.Length > 0) framework.Update -= Tick;
+        Deep.Dispose();
+        Ledger.Flush(Environment.TickCount64,true);
         if (framework.IsInFrameworkUpdateThread) Stop();
         else _ = framework.RunOnFrameworkThread(Stop);
     }

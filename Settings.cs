@@ -7,7 +7,7 @@ using SentinelCore.UI;
 
 namespace SentinelPrism;
 
-public sealed class Settings : SentinelPreferences
+public sealed partial class Settings : SentinelPreferences
 {
     public bool Enabled { get; set; }
     public string ApprovedBuild { get; set; } = "";
@@ -39,6 +39,7 @@ public sealed class Settings : SentinelPreferences
     internal void Repair()
     {
         ApprovedBuild ??= "";
+        RepairAutomation();
         if (string.IsNullOrWhiteSpace(ApprovedBuild)) Enabled = false;
         Interval = Math.Clamp(Interval, 100, 2000);
         CrowdLimit = Math.Clamp(CrowdLimit, 10, 150);
@@ -78,7 +79,7 @@ public sealed class Settings : SentinelPreferences
     internal void AddWindowSet()
     {
         Groups.UnionWith(["character", "inventory", "equipment", "menus", "configuration", "collection",
-            "activity", "duties", "craft", "gather", "travel", "progress", "social", "context", "item", "blu", "confirm", "retainer", "market", "shop", "supply"]);
+            "activity", "duties", "craft", "gather", "travel", "progress", "social", "context", "item", "blu", "confirm", "retainer", "market", "shop", "supply", "letters", "workshop", "auxiliary", "layout", "glamour", "repairs"]);
     }
 
     internal static bool Reserved(string id) =>
@@ -88,7 +89,7 @@ public sealed class Settings : SentinelPreferences
         Enabled = Enabled, PackOnly = PackOnly, Buttons = Buttons, Tabs = Tabs, Icons = CrystalIcons, JobIcons = CrystalJobIcons, Panels = Panels, Rails = Rails, Checks = Checks,
         Groups = NativeCatalog.Groups.Where(g => Groups.Contains(g.Id) && !(hud && Reserved(g.Id))).Select(g=>g.Id).ToArray(),
         IntervalMs = economize ? Math.Max(750, Interval) : Interval,
-        ReducedMotion = economize || f.ReducedMotion, Quality = economize ? 0 : f.Quality
+        ReducedMotion = economize || f.ReducedMotion, Quality = f.Quality
     };
 }
 

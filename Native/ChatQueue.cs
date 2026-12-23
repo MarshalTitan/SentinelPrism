@@ -110,6 +110,11 @@ internal sealed unsafe partial class NativeDraw
         for (int i = 0; i < m->NodeListCount && budget-- > 0; ++i)
         {
             var n = m->NodeList[i];
+            if (Visible(n) && n->Type == NodeType.Image && iconSheet != null)
+            {
+                Symbol(parent, i, cm, n, style, child);
+                continue;
+            }
             if (!Backing(n, 14, 12) || n->Height > 44 || n != ((AtkComponentButton*)cm)->ButtonBGNode) continue;
             var source = Resource(n);
             if (source == null || source->IconId is not (0 or uint.MaxValue)) continue;

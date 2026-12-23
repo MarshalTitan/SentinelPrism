@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
 
+DeepChecks.Run();
+AdaptiveChecks.Run();
 int checks=0;
 void Require(bool condition,string reason)
 {
@@ -96,7 +98,7 @@ f.SelectCharacter(2);
 Require(Call("status").Theme=="Liquid Crystal","Unavailable Profiles fallback");
 s.Groups.Add("casts");
 Require(!s.Style(s.Base,true,false).Groups.Contains("casts") && s.Style(s.Base,false,false).Groups.Contains("casts"),"HUD handoff");
-Require(s.Style(s.Base,false,true) is {Quality:0,ReducedMotion:true, IntervalMs:>=750},"Background budgets");
+Require(s.Style(s.Base,false,true) is {ReducedMotion:true, IntervalMs:>=750} && s.Style(s.Base,false,true).Quality==s.Base.Quality,"Background budgets");
 s.Rails=s.Checks=false;
 Require(s.Style(s.Base,false,false) is { Rails:false, Checks:false },"Native rail and check opt-outs");
 Require(!f.SurfaceReport().Contains(key) && !f.SurfaceReport().Contains("Field 1"),"Anonymous local counts");

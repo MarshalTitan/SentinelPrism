@@ -113,6 +113,7 @@ internal sealed unsafe partial class NativeDraw
     public bool Detached { get; private set; }
     public int Depth;
     public string GroupId = "";
+    internal string LastWindow => name;
 
     private static bool Valid(AtkUldManager* m) => m->NodeList != null &&
         m->NodeListCount is > 0 and <= 4096 && m->NodeListCount <= m->NodeListSize;
@@ -124,13 +125,23 @@ internal sealed unsafe partial class NativeDraw
         n->Width <= 8192 && n->Height <= 8192 && n->Color.A > 0;
 
     public void Begin(AtkUnitBase* addon, NativeGroup group, NativeStyle style, NativeAtlas.Plate* plates, long now,
-        string addonName = "", NativeAtlas.Plate* icons = null)
+        string addonName = "", NativeAtlas.Plate* icons = null, Recognition? engine = null)
+    {
+        ApplyNative(addon, group, style, plates, now, addonName, icons, engine);
+        if (!group.Hud || group.Id == "chat") Supplement(style,plates,now);
+    }
+
+    private void ApplyNative(AtkUnitBase* addon, NativeGroup group, NativeStyle style, NativeAtlas.Plate* plates, long now,
+        string addonName, NativeAtlas.Plate* icons, Recognition? engine)
     {
         if (unit != null) throw new InvalidOperationException("Nested use of one native transaction");
         Conflicts = 0;
         Detached = false;
         Depth = 0;
         GroupId = group.Id;
+        recognition = engine;
+        shared = Withheld = Review = false;
+        ShapeHash = Potential = Uncertain = Verified = Compatible = fixedCount = heldCount = 0;
         Configure(addonName, style, icons);
         if (addon == null || !style.Enabled) return;
         unit = addon;
@@ -140,9 +151,11 @@ internal sealed unsafe partial class NativeDraw
             !Valid(manager) || manager->BaseType != AtkUldManagerBaseType.Widget)
             return;
 
-        if (group.Id == "frames")
+        if (group.Id is "frames" or "adaptive" or "lobby")
         {
-            StandardFrames(style, plates);
+            if (group.Id == "frames") StandardFrames(style, plates);
+            if (group.Id == "lobby") Lobby(style, plates, now, group);
+            else Adaptive(group, style, plates, now);
             return;
         }
         if (group.Id == "chat")
@@ -274,7 +287,7 @@ internal sealed unsafe partial class NativeDraw
         }
         if (Canvas && type == ComponentType.Window)
         {
-            if (name == "AreaMap" && style.Panels)
+            if (name is "AreaMap" or "TelepotTown" && style.Panels)
                 for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
                     MapTrim(parent, j, m->NodeList[j], style, plates);
             return;
@@ -335,7 +348,7 @@ internal sealed unsafe partial class NativeDraw
         {
             // Some visibility toggles, including headgear, expose their
             // glyph as an image in a CheckBox instead of a Button.
-            if (iconSheet != null && !group.Hud && name is ("Character" or "CharacterClass"))
+            if (iconSheet != null && !group.Hud && name is ("Character" or "CharacterClass" or "MiragePrismMiragePlate" or "GearSetList"))
                 for (int j = 0; j < m->NodeListCount && budget-- > 0; ++j)
                 {
                     var icon = m->NodeList[j];
@@ -468,6 +481,8 @@ internal sealed unsafe partial class NativeDraw
             return;
         }
 
+        if (shared && (asset->AtkTexture.Resource->IconId is not (0 or uint.MaxValue) ||
+            !Allow(nested != null && symbol < 0 ? child : owner,nested != null && symbol < 0 ? nested : cm,n,list->Parts[partId],asset->AtkTexture.Resource->TexPathHash,kind,symbol))) return;
         if (plates != null && symbol < 0 && tint == TintOnly.No)
             kind = GlassAtlas.Highlight(kind, glow, style);
         ref var change = ref undo[Count];
@@ -528,7 +543,8 @@ internal sealed unsafe partial class NativeDraw
         if (change.Borrowed != null)
         {
             // Preserve intentional disabled appearance on buttons and symbols.
-            if (kind is not (Surface.Button or Surface.Inactive or Surface.ButtonShine or Surface.InactiveShine) || owner == null ||
+            if (path != null && path->Depth>0 ? (((AtkResNode*)path->Steps[path->Depth-1].Owner)->NodeFlags & NodeFlags.Enabled)!=0 :
+                kind is not (Surface.Button or Surface.Inactive or Surface.ButtonShine or Surface.InactiveShine) || owner == null ||
                 (owner->NodeFlags & NodeFlags.Enabled) != 0)
                 change.Applied.ClearNativeTint();
             if (tint != TintOnly.HideChrome) Replaced++;
@@ -589,9 +605,9 @@ internal sealed unsafe partial class NativeDraw
             change.Node->Type == change.Type && change.Node->NodeId == change.NodeId;
     }
 
-    public void Restore()
+    private void Rollback(int keep)
     {
-        while (Count > 0)
+        while (Count > keep)
         {
             ref var change = ref undo[--Count];
             if (!Found(in change))
@@ -623,6 +639,12 @@ internal sealed unsafe partial class NativeDraw
             if (!change.Original.Replace(change.Node, change.Applied)) Conflicts++;
             change = default;
         }
+    }
+
+    public void Restore()
+    {
+        Rollback(0);
+        recognition = null;
         iconSheet = null;
         unit = null;
         Depth = 0;

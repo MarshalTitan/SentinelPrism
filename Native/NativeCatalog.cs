@@ -55,6 +55,11 @@ internal static class NativeCatalog
         new("context", "Popups and right-click menus", false, "ContextMenu", "ContextIconMenu", "ContextMenuTitle", "ContextSubMenu", "AddonContextMenuTitle", "AddonContextSub", "SelectList", "ToggleContextMenu"),
         new("dialogue", "NPC dialogue and help", false, "Talk", "Dialogue", "HowTo", "HowToNotice", "OperationGuide"),
 
+        new("workshop", "Company Workshop, airships and submersibles", false, "AirShipExploration", "AirShipExplorationDetail", "AirShipExplorationResult", "AirShipPartsMenu", "CompanyCraftSupply", "SubmarineExplorationMapSelect", "SubmarinePartsMenu", "Bank"),
+        new("letters", "Delivery service and attachments", false, "LetterAddress", "LetterBox", "LetterEditor", "LetterHistory", "LetterList", "LetterViewer"),
+        new("auxiliary", "Gear comparison, prompts and entry dialogs", false, "PlayGuide", "RecommendEquip", "InputString", "InputMessage", "SelectOkTitle", "SelectYesNoTextScroll", "LogFilterInputString", "MiragePrismMiragePlateConfirm"),
+        new("layout", "HUD element settings", false, "HudLayout", "HudLayoutCurrentWindow", "HudLayoutCurrentBuffStatus", "HudLayoutCurrentTarget"),
+        new("lobby", "Title and character selection", false, "Title", "TitleConnect", "TitleDataCenter", "TitleDCWorldMap", "_TitleMenu", "CharaSelect", "CharaMake", "CharaSelectConfigFirst", "CharaSelectConfigRecommend", "CharaSelectCharaConfigMain", "_CharaSelectListMenu", "_CharaSelectWorldServer", "_CharaSelectRemain", "LobbyDKT", "LobbyDKTCheck", "LobbyDKTWorldList", "LobbyDKTCheckExec", "LobbyWKT", "LobbyWKTCheck", "LobbyWKTCheckHome", "LobbyGetCharaInfo", "LobbyScreenText", "LoadingTips"),
         new("frames", "Additional standard window frames", false, FrameNames.Names),
 
         // HUD is opt-in. The renderer accepts only existing non-interactive backing

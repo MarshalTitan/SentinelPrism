@@ -48,6 +48,7 @@ internal sealed unsafe partial class NativeDraw
     private bool LogSection => name is "MonsterNote" or "GSInfoCardDeck" or "GSInfoCardList" or
         "GSInfoEditDeck" or "ContentsNote" or "GatheringNote" or "ActionMenu" or "LovmPaletteEdit"
         or "ContentsFinder" or "ContentsFinderSetting" or "RaidFinder" or "AOZNotebook" or "CharacterTitle"
+        or "AchievementInfo" or "RecommendEquip" or "HudLayoutCurrentWindow" or "AirShipExplorationResult"
         or "RetainerSellList" or "RetainerListSort" or "PcSearchSelectLocation" or "FreeCompanyActivity"
         or "FreeCompanyProfile" or "FreeCompanyRank" or "TofuList" or "ContentsInfoDetail" or "TeleportSetting"
         or "Dawn" or "DawnStory" or "ContentsReplaySetting" or "ShopExchangeCurrency" or "MerchantShop";
@@ -70,8 +71,8 @@ internal sealed unsafe partial class NativeDraw
         Replaced = Hidden = SymbolsDrawn = TabsDrawn = ActiveTabs = Headings = 0;
         requestedIcons = default;
         Framed = false;
-        Canvas = name is "AreaMap" or "FishingNote" or "_NaviMap" or "TelepotTown" or "TofuEdit" or "TofuPreview";
-        paper = name is "PvPCharacter" or "Achievement" or "AchievementInfo"
+        Canvas = name is "AreaMap" or "FishingNote" or "_NaviMap" or "TelepotTown" or "TofuEdit" or "TofuPreview" or "SubmarineExplorationMapSelect";
+        paper = name is "PvPCharacter" or "Achievement"
             || name.StartsWith("PvpProfile", StringComparison.Ordinal)
             || name.StartsWith("XBMMonster", StringComparison.Ordinal)
             || name.StartsWith("Tofu", StringComparison.Ordinal);
@@ -183,13 +184,13 @@ internal sealed unsafe partial class NativeDraw
             PaintGrid(parent, j, selected ? Surface.Selected : Surface.Inactive, style, plates, glow, child);
         }
         if (Count > before) { TabsDrawn++; if (selected) ActiveTabs++; }
-        if (Replaced > prior && HeadingWindow && (switchFace || name is "CharacterClass" or "ContentsReplaySetting"))
+        if (Replaced > prior && HeadingWindow && (switchFace || name is "CharacterClass" or "Character" or "MiragePrismMiragePlate" or "ConfigCharacter" or "ContentsReplaySetting"))
             ContrastHeadings(parent, child, cm, ref budget);
     }
 
     private void Symbol(int parent, int j, AtkComponentBase* cm, AtkResNode* n, NativeStyle style, int child = -1)
     {
-        int cell = IconArt.Match(name, (AtkImageNode*)n, cm, unit);
+        int cell = shared ? CommonGlyph(n) : IconArt.Match(name, (AtkImageNode*)n, cm, unit);
         if (cell < 0 || cell >= IconArt.Drawn || cell >= IconArt.Count || iconSheet == null) return;
         if (!style.JobIcons && IconArt.IsJob(cell) && name is not ("RecipeNote" or "FishingNote" or "FishGuide2")) return;
         if (iconSheet[cell].List.PartCount == 0)
@@ -198,6 +199,16 @@ internal sealed unsafe partial class NativeDraw
             return;
         }
         PaintGrid(parent, j, Surface.Button, style, null, 0, child, symbol:cell);
+    }
+
+    private static int CommonGlyph(AtkResNode* n)
+    {
+        var texture = Resource(n);
+        if (texture == null || texture->IconId is not (0 or uint.MaxValue) || n->Type != NodeType.Image ||
+            n->Width is < 8 or > 64 || Math.Abs(n->Width-n->Height)>4) return -1;
+        var img = (AtkImageNode*)n;
+        var crop = img->PartsList->Parts[img->PartId];
+        return IconArt.SharedGlyph(texture->TexPathHash,crop.U,crop.V,crop.Width,crop.Height);
     }
 
     private static bool Ready(AtkComponentBase* cm, AtkComponentNode* owner)

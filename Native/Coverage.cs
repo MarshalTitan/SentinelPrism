@@ -23,12 +23,21 @@ internal sealed partial class Coverage
     private int samples;
     private bool limited;
     internal bool Session => until == long.MaxValue;
-    internal bool Running => Active(Environment.TickCount64);
+    private long pausedAt;
+    internal bool Paused => pausedAt != 0;
+    internal bool Running => Active(Paused ? pausedAt : Environment.TickCount64);
+    internal void Pause(bool pause)
+    {
+        if (pause && !Paused && Running) pausedAt = Environment.TickCount64;
+        if (pause || !Paused) return;
+        if (until != 0 && !Session) until += Environment.TickCount64 - pausedAt;
+        pausedAt = 0;
+    }
     internal bool Active(long now) => until != 0 && now < until;
     internal string Summary => $"{windows.Count} sampled · {missing.Count} unlisted · {off.Count} off";
     internal void Clear()
     {
-        until = 0;
+        pausedAt = until = 0;
         windows.Clear();
         off.Clear();
         missing.Clear();
@@ -40,7 +49,7 @@ internal sealed partial class Coverage
         Clear();
         until = session ? long.MaxValue : now + 15 * 60_000;
     }
-    internal void Stop() => until = 0;
+    internal void Stop() => pausedAt = until = 0;
 
     internal void Unlisted(string name)
     {

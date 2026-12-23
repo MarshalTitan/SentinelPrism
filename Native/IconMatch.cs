@@ -30,7 +30,11 @@ internal static unsafe partial class IconArt
     private static bool CommandWindow(string name) => name is "_MainCommand" or "_MainCross" or "SystemMenu" or "ActionMenu";
 
     internal static bool Supports(string name) => JobWindow(name) || CommandWindow(name) ||
-        name is "CharacterTitle" or "CharacterTitleSelect" or "ConfigCharacter" or "ConfigSystem" or
+        name is "ItemSearch" or "ItemSearchResult" or "ItemSearchFilter" or "ItemHistory" or "Repair" or
+        "RecommendList" or "RecommendEquip" or "GearSetList" or "GearSetPreview" or "MiragePrismMiragePlate" or
+        "MiragePrismMiragePlateConfirm" or "ShopExchangeCurrency" or "ShopExchangeItem" or "Bank" or
+        "HudLayoutCurrentWindow" or "_HudLayoutWindow" or "HudLayout" or "ChatLog" or "LetterList" or "LetterEditor" or
+        "LetterViewer" or "LetterAddress" or "CharacterTitle" or "CharacterTitleSelect" or "ConfigCharacter" or "ConfigSystem" or
         "FishingNote" or "FishGuide2" or "ContentsFinderMenu" or "ContentsFinderSetting" or
         "MountNoteBook" or "MinionNoteBook" or "OrnamentNoteBook" or "GlassSelect" or
         "AOZNotebook" or "AOZNotebookPresetList" or "AOZNotebookFilterSettings" or "XBMMonsterNotebook" or
@@ -154,7 +158,7 @@ internal static unsafe partial class IconArt
                 Math.Abs(x - 184) <= 8 && Math.Abs(y - 388) <= 8) return 0;
             return -1;
         }
-        if (sheet == Sheet.Gear) return addonName is "Character" or "CharacterClass" ? GearControl(part) : -1;
+        if (sheet == Sheet.Gear) return addonName is "Character" or "CharacterClass" or "GearSetList" or "MiragePrismMiragePlate" ? GearControl(part) : -1;
         if (sheet == Sheet.Toggle) return ToggleIcon(addonName, part);
         if (sheet == Sheet.Circle) return Circle(part->U, part->V, part->Width, part->Height);
         if (!fishing || sheet != Sheet.Fishing) return -1;

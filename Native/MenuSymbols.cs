@@ -65,7 +65,7 @@ internal sealed unsafe partial class NativeDraw
         bool owned = change.Menu.IconImage
             ? cm != null && type == ComponentType.Icon && ((AtkComponentIcon*)cm)->IconImage == (AtkImageNode*)change.Node
             : Present(m, change.NodeIndex, change.Node);
-        return owned && change.Node->Type == NodeType.Image && change.Node->NodeId == change.NodeId;
+        return owned && change.Node->Type == change.Type && change.Node->NodeId == change.NodeId;
     }
 
     private void MenuSymbols(NativeStyle style)

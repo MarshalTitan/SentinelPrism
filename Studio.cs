@@ -14,7 +14,8 @@ internal sealed partial class Feature
         new(6,"Typography",ObsidianIcon.Book), new(7,"Performance",ObsidianIcon.Pulse),
         new(8,"Compatibility",ObsidianIcon.Plug,true), new(9,"Profiles",ObsidianIcon.Star),
         new(10,"Diagnostics",ObsidianIcon.List), new(11,"Settings",ObsidianIcon.Gear),
-        new(12,"Texture Pack",ObsidianIcon.Picture,true)
+        new(12,"Texture Pack",ObsidianIcon.Picture,true),
+        new(13,"UI Coverage",ObsidianIcon.List,true), new(14,"Automatic Theming",ObsidianIcon.Gear)
     ];
     private string newLabel = "", picked = "", delete = "", search = "";
     private Finish? imported;
@@ -194,6 +195,8 @@ internal sealed partial class Feature
                 }
                 break;
             case 12: PackPage(ref r); break;
+            case 13: CoveragePage(ref r); break;
+            case 14: AutomationPage(ref r); break;
             case 11:
                 Sync(ref r);
                 if (r.Toggle("plates","Inner backgrounds",settings.Panels)) { settings.Panels=!settings.Panels; Changed(); }
@@ -269,7 +272,7 @@ internal sealed partial class Feature
                 settings.CrystalJobIcons=!settings.CrystalJobIcons;
                 Changed();
             }
-            r.Paragraph("Additional standard window frames covers matching backgrounds in housing, mail, item search and other windows. Chat and minimap controls are separate in HUD Elements.");
+            r.Paragraph("Additional standard frames uses verified backgrounds. Automatic theming can extend those windows to shared controls. Chat and minimap controls are separate in HUD Elements.");
         }
         if (r.Button("starter",isHud?"Disable all HUD":"First eight only",0,2))
         {
@@ -289,7 +292,7 @@ internal sealed partial class Feature
                 !g.Addons.Any(a=>a.Contains(search,StringComparison.OrdinalIgnoreCase))) continue;
             bool held = isHud && hud && Settings.Reserved(g.Id);
             if (held) { r.Value(g.Name,"Reserved for Sentinel HUD",Gold); continue; }
-            if (r.Toggle("group."+g.Id,g.Name,settings.Groups.Contains(g.Id),g.Id == "frames" ? "Extra windows use only verified shared frame textures. Type an addon name in the filter to check a match." : string.Join(", ",g.Addons)))
+            if (r.Toggle("group."+g.Id,g.Name,settings.Groups.Contains(g.Id),g.Id == "frames" ? "Extra windows use verified frames and optional automatic controls. Type an addon name in the filter to check a match." : string.Join(", ",g.Addons)))
             {
                 if (!settings.Groups.Remove(g.Id)) settings.Groups.Add(g.Id);
                 Changed();
@@ -351,7 +354,7 @@ internal sealed partial class Feature
                 if (r.Button("q"+i,Finish.Qualities[i],i,4,f.Quality==i?Mint:Ink)) f=f with { Quality=i };
             r.Paragraph("Performance uses small gradient plates. Balanced adds frost. High adds reflected light. Ultra adds a lower edge highlight. These effects use cached textures.");
             r.Value("Active reduction",economy==""?"None":economy);
-            r.Line("Unfocused clients use Performance automatically.",Muted);
+            r.Line("Background economy pauses motion and keeps the active atlas warm.",Muted);
             if (r.Toggle("fight","Reduce effects in combat",settings.Combat)) { settings.Combat=!settings.Combat; Changed(); }
             if (r.Toggle("city","Reduce effects in busy areas",settings.Crowded)) { settings.Crowded=!settings.Crowded; Changed(); }
             if(settings.Crowded)

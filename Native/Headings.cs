@@ -5,7 +5,7 @@ namespace SentinelPrism;
 
 internal sealed unsafe partial class NativeDraw
 {
-    private bool HeadingWindow => name is "CharacterClass" or "ContentsFinder" or "ContentsReplaySetting";
+    private bool HeadingWindow => name is "CharacterClass" or "Character" or "MiragePrismMiragePlate" or "ConfigCharacter" or "ContentsFinder" or "ContentsReplaySetting";
 
     // ToggleButton also contains the discipline emblems. Match the source
     // crop, not just a stretched image's destination rectangle. Unknown or
