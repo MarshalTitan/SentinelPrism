@@ -10,7 +10,7 @@ internal sealed partial class DeepScan
     private const uint Schema = 0x31444C55;
     private const int RecordBytes = 4 + 32 + 7 * 4;
     private const int HeaderBytes = 4 + 8 + 8 + 8 + 4;
-    private void Load()
+    private void Load(bool newerOnly=false)
     {
         if (file.Length == 0) return;
         try
@@ -22,6 +22,8 @@ internal sealed partial class DeepScan
             if (input.ReadUInt32() != Schema) throw new InvalidDataException();
             ulong version = input.ReadUInt64();
             var date = new DateTime(input.ReadInt64(),DateTimeKind.Utc);
+            if (date > DateTime.UtcNow.AddMinutes(1)) throw new InvalidDataException();
+            if (newerOnly && LastScan.HasValue && date <= LastScan.Value) return;
             var length = TimeSpan.FromTicks(input.ReadInt64());
             int count = input.ReadInt32();
             if (length < TimeSpan.Zero || count is <= 0 or > MaxLayouts ||
@@ -46,6 +48,10 @@ internal sealed partial class DeepScan
                 });
             }
             Layouts = baseline = rows;
+            Changes = [];
+            pendingSave = false;
+            done = total = failures = limited = textures = 0;
+            Interlocked.Exchange(ref ticks,0);
             saved = version;
             LastScan = date;
             Duration = length;

@@ -68,13 +68,13 @@ internal static unsafe partial class SurfaceFixChecks
         var capture = new Coverage();
         long now = Environment.TickCount64;
         capture.Start(now);
-        capture.Unlisted("LoadingTips");
+        capture.Unlisted("NowLoading");
         capture.Unlisted("untrusted-name");
         capture.Disabled("AOZNotebook");
         capture.Inspect(frame, "ContentsFinder", now);
         var text = new StringBuilder();
         capture.Append(text);
-        Check(text.ToString().Contains("LoadingTips") && text.ToString().Contains("AOZNotebook") &&
+        Check(text.ToString().Contains("NowLoading") && text.ToString().Contains("AOZNotebook") &&
             !text.ToString().Contains("untrusted-name") && text.ToString().Contains("Paper"), "Local structural report");
         Check(capture.Active(now) && !capture.Active(now + 900000), "Scan expiry");
         capture.Clear();

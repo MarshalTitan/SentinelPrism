@@ -161,6 +161,7 @@ SurfaceFixChecks.MapsAndWindows();
 SurfaceFixChecks.ChatAndQueue();
 SurfaceFixChecks.CommandPaths();
 SurfaceFixChecks.Catalog();
+SurfaceFixChecks.Readability();
 Parallel.For(0,4,i =>
 {
     var local = new Settings();

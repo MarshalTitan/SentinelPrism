@@ -22,6 +22,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
     }
 
     internal long ByteCount { get; private set; }
+    internal int Glyphs { get; private set; }
     internal Plate* Plates { get; private set; }
     internal Plate* Icons { get; private set; }
     private const int Total = (int)GlassAtlas.Surface.Count + IconArt.Count;
@@ -96,6 +97,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
             plate->List.Parts = &plate->Part;
             plate->List.PartCount = 1;
             completed.Add(id);
+            Glyphs++;
         }
     }
 

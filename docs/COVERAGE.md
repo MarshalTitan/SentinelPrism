@@ -4,6 +4,10 @@
 
 The first eight switches are preselected. Prism starts off. For a narrow test use Native Windows → Disable all windows and enable just one switch. All HUD switches start off.
 
+## Expanded families
+
+See [adaptive matching](ADAPTIVE.md) for the login, layout, delivery service, prompt, gear comparison and workshop groups, partial matching, developer review and resource limits.
+
 ## Initial windows
 
 | Group | Native addons | Eligible treatment |
@@ -43,9 +47,9 @@ The first eight switches are preselected. Prism starts off. For a narrow test us
 
 ## Additional standard window frames
 
-The [396 extra addon names](../Native/FrameNames.cs) have a separate opt-in switch. These windows can receive a frame only if a single, full-size, stock WindowA, WindowF, WindowH or WindowPvP backing is identified. Light and Clear White sheets use a pale backing for dark type. Only a matching gradient or focus layer in the same container can change with it. Custom images, small rectangles, unknown textures and ambiguous frames are skipped. The extra rule never inspects a list, edits text, or changes a button.
+The [374 extra addon names](../Native/FrameNames.cs) have a separate opt-in switch. These windows can receive a frame only if a single, full-size, stock WindowA, WindowF, WindowH or WindowPvP backing is identified. Light and Clear White sheets use a pale backing for dark type. Only a matching gradient or focus layer in the same container can change with it. Custom images, small rectangles, unknown textures and ambiguous frames are skipped. The separate automatic control pass can inspect typed components and apply shared rules when enabled.
 
-The [291 observation-only identifiers](../Native/CoverageNames.cs) include title screens, cutscenes and job gauges. These names are counted in a requested scan. They cannot activate the live renderer. The catalog is finite. Shared Penumbra file redirects apply wherever the game uses those files, independently of the live rules.
+The [264 observation-only identifiers](../Native/CoverageNames.cs) include title movies and logos, cutscenes and job gauges. These names are counted in a requested scan. They cannot activate the live renderer. The catalog is finite. Shared Penumbra file redirects apply wherever the game uses those files, independently of the live rules.
 
 ## Optional native HUD
 

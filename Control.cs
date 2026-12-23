@@ -46,7 +46,7 @@ internal sealed partial class Feature
         if (!checkedUpdate && settings.AfterUpdate && deep.NeedsUpdate(build))
         {
             checkedUpdate=true;
-            deep.Start(build,settings.Remember);
+            deep.Start(build,settings.Remember,ifOutdated:true);
         }
     }
 
@@ -188,6 +188,8 @@ internal sealed partial class Feature
         settings.Mode=o.Mode;
         settings.EnabledGroups=o.Groups;
         if (!o.RememberLast) settings.LastFinish=null;
+        if(current!=0) SelectCharacter(current,activity);
+        if(current==0 && o.RestoreGlobal) manual=null;
         if (finish) Edit(o.Finish);
         Changed();
         return true;

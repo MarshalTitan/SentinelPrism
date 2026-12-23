@@ -21,7 +21,7 @@ The 0.1.3.0 suite decodes generated TEX samples with Lumina, reopens version 4 p
 
 ### Catalog and menu regression coverage in 0.1.4.0
 
-The Windows tests exercise all 772 registered addon names with a shared synthetic frame and validate isolation of the 291 observation-only names. Each route checks selection, pack-only bypass, artwork preservation and restoration. The 396 frame-only candidates also reject unknown shapes. These tests check rules against controlled layouts. They cannot establish the actual contents of a client window.
+The Windows tests exercise all 799 registered addon names with a shared synthetic frame and validate isolation of the 264 observation-only names. Each route checks selection, pack-only bypass, artwork preservation and restoration. The 374 standard frame candidates also reject unknown shapes. These tests check rules against controlled layouts. They cannot establish the actual contents of a client window.
 
 Additional fixtures cover the discipline and duty labels, a resource identifier regression, the two menu sheets, recycled command lists, the native drag and icon fields, all 92 command identifiers, client locale paths and menu export opt-outs. The scanner limits stored shapes to 720 in total and 18 per sampled window. Peak counts continue after the shape budget is reached.
 

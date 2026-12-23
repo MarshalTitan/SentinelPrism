@@ -6,7 +6,19 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
-## Matching Sentinel windows in 0.1.5.0
+## 0.2.0.0 · Adaptive controls and local coverage
+
+1. Open **/sprism → Native Windows**. Review selected groups or use **Add all supported windows**. This includes the new Company Workshop, delivery service, gear comparison, HUD layout and lobby groups. Chat and the minimap remain separate under **HUD Elements**. Check **Settings** for buttons, tabs, rails, icons, checks and inner panels. Keep **Pack only** off for live changes.
+2. Open **/sprism auto**. Balanced accepts validated stock controls including compatible variations. Conservative requires exact matches. Manual review queues new automatic matches on **UI Coverage** for approval. Each mode leaves unsupported components and gameplay artwork alone. Full native styling still requires local approval for this game build.
+3. Enable **Style pre-login dialogs and title controls** if wanted. Use the global finish or remember the last appearance. Enable the confirmation and auxiliary groups for matching prompts. Styling is available only after Dalamud, Prism and the relevant native resources load. Earlier screens, authentication fields, world artwork, transitions and unsupported title assets stay native.
+4. **/sprism coverage** shows observed, structural and stock evidence separately. Expand a category, inspect a window and use **Restore and exclude** to return it to native rendering. An independent Penumbra pack must be disabled in Penumbra. Disable one rule, revoke an approval, or stop all automatic changes in **Automatic Theming**. Hand-configured window groups still work. Use **/sprism off** to stop all live styling.
+5. **/sprism deepscan** runs a bounded local resource scan. It can run with styling off. New compatible controls can also be recognized in normal play without a scan. Save a baseline and opt into the after-update check to compare future changes. **/sprism review** filters for unresolved findings. **/sprism report** copies the selected view. Review before sharing.
+
+Native surfaces borrow Prism's textures during the game draw. This preserves game z-order and input geometry. Focus changes reduce animation and background uploads without changing native quality. The live atlas survives loading pauses. A replacement is prepared before retiring the previous atlas. A failed upload, new game build or unavailable resource can still leave native controls visible.
+
+Hub and Profiles can use the [local settings channel](docs/ADAPTIVE.md) and existing appearance controls. Preset and character links stay local. No scan opens a window, captures the screen or uploads data.
+
+## Matching Sentinel windows
 
 Choose **Prism / Liquid Crystal** under **Appearance → Window theme** to style this plugin. Use Sentinel Hub's Appearance page to apply it across updated Sentinel plugins. The window theme works with native styling off.
 
@@ -17,7 +29,7 @@ To match FFXIV, choose **Liquid Crystal** in **Theme Gallery**. Alternatively, t
 1. Use `/sprism` to enable the updated build. For live styling leave **Texture Pack → Pack only** off. Under **Native Windows**, choose **Enable Crystal menus and class tabs** to select Character and Main menus, turn on icon matching and enable tab backgrounds. Other window groups, HUD preferences and the separate class icon switch stay as configured.
 2. Inspect **Character → Classes/Jobs** and switch between combat and crafting/gathering. Prism brightens dark lettering on the discipline switch. If the lettering cannot be separated from the button art, Prism keeps the original control. It also checks segmented captions in Duty Finder and Duty Recorder.
 3. Check the seven main menu buttons, **Actions & Traits → Main Commands** and the three Orders categories. Prism handles layered buttons, drag targets and recycled list rows. It retains game artwork for combat actions, traits, cooldowns and items.
-4. For broader coverage choose **Additional standard window frames** or **Add all supported windows**. The latter reselects every non-HUD group. The new switch checks 396 additional window names including mail, housing, item search, squadron management, Island Sanctuary and Cosmic Exploration. It requires a recognized full-size native frame and leaves the contents alone.
+4. For broader coverage choose **Additional standard window frames** or **Add all supported windows**. The latter reselects every non-HUD group. In 0.2.0.0 the standard frame switch covers 374 names. Mail and 16 other cases now have dedicated families. Shared automatic controls are independently selectable.
 5. If using Penumbra, older packs are static. Export a new pack with **Include main menu, command and settings icons** checked, import it and use only one Prism pack at a time. The optional export includes both the menu strip and category sheet in both resolutions. Live heading adjustments require live styling.
 
 ### Check several windows in one session
@@ -36,7 +48,7 @@ Prism generates standard and high-resolution resources. A partial match cannot r
 
 ## Changes in 0.1.3.0
 
-After updating, open **/sprism → Native Windows → Add all supported windows** for the broadest coverage. This is optional. It enables all window groups including ones you may have turned off. **Add windows and tooltips** limits the addition to 21 groups. Neither action enables Prism itself or changes HUD switches. Under **HUD Elements** enable **Minimap trim and controls** and **Chat backgrounds, input and tabs** separately.
+After updating, open **/sprism → Native Windows → Add all supported windows** for the broadest coverage. This is optional. It enables all window groups including ones you may have turned off. **Add windows and tooltips** selects 27 groups. Neither action enables Prism itself or changes HUD switches. Under **HUD Elements** enable **Minimap trim and controls** and **Chat backgrounds, input and tabs** separately.
 
 - The Duty Finder group includes the queue status, the initial duty prompt and the member check after accepting. Chat covers the main panel, input background and matching tabs on the four log panels. Message contents, chat links, role indicators and duty actions stay native.
 - Crystal has distinct Beastmaster and Bestiary symbols. Main Commands, Titles sorting, Character controls, fishing and crafting navigation use original symbols where the game exposes a recognized image. Ability, item, mount, minion and portrait artwork remains native.
@@ -92,7 +104,12 @@ The previous window selection added Social and Popups. Existing selections stay 
 | `/sprism scan` | Start a local 15-minute sample while enabled |
 | `/sprism audit` | Start a local session audit while enabled |
 | `/sprism stopscan` | Stop early and keep this sample |
-| `/sprism report` | Open Diagnostics and copy current readings |
+| `/sprism auto` | Automatic rules, client economy and login options |
+| `/sprism coverage`, `missing`, `changes`, `review` | Open the dashboard or a filtered report |
+| `/sprism deepscan` | Start the stock resource scan |
+| `/sprism pause`, `resume` | Pause or resume discovery and scans |
+| `/sprism clearscan` | Clear saved summaries, runtime results and recognition cache |
+| `/sprism report`, `export` | Copy the selected report or write it to the local Reports folder |
 
 ## Control and privacy
 

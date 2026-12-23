@@ -32,6 +32,7 @@ internal sealed unsafe class NativePrism : IDisposable
     internal bool Suspended;
     internal int Builds { get; private set; }
     private int glyphWarm;
+    internal int Glyphs => atlas?.Glyphs??0;
     private bool purge;
     internal void ResetCache(bool all)
     {
@@ -302,7 +303,7 @@ internal sealed unsafe class NativePrism : IDisposable
         {
             bool excluded = Ledger.Options.Excluded.Contains(name);
             if (excluded || !probe.Enabled || active?.PackOnly == true ||
-                Ledger.Login && probe.Group.Id is not ("lobby" or "confirm" or "auxiliary"))
+                Ledger.Login && probe.Group.Id != "lobby" && name is not ("SelectYesno" or "SelectOk" or "SelectOkTitle" or "SelectYesNoTextScroll"))
             {
                 if (sample) Capture.Disabled(name);
                 Ledger.Observe(name,probe.Group.Id,excluded ? "Excluded" : "Disabled or reserved");

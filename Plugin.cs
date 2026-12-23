@@ -120,12 +120,13 @@ internal sealed partial class Feature : IDisposable
             long now = Environment.TickCount64;
             if (saveAt != 0 && now >= saveAt) Flush();
             if (sampled != null && (recentlyOpen <= now || settings.Page is not (0 or 1 or 4 or 5 or 6))) ReleasePreview();
-            bool changingAreas = condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51];
-            bool changedLogin = client.IsLoggedIn && player.IsLoaded ? current != player.ContentId : current != 0;
-            if (now < nextCheck && !dirty && !changedLogin && native!.Suspended == (changingAreas || current == 0 && !settings.PreLogin)) return;
-            nextCheck = now + 200;
             try
             {
+                bool changingAreas = condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51];
+                bool changedLogin = client.IsLoggedIn && player.IsLoaded ? current != player.ContentId : current != 0;
+                if (now < nextCheck && !dirty && (!Enabled || !changedLogin &&
+                native!.Suspended == (changingAreas || current == 0 && !settings.PreLogin))) return;
+                nextCheck = now + 200;
                 if (now >= nextBackground && (Enabled || recentlyOpen > now || dirty))
                 {
                     nextBackground = now + 2200;

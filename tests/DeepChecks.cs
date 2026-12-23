@@ -45,13 +45,20 @@ internal static class DeepChecks
     {
         public byte[] Data = Fixture();
         public byte[]? First;
+        public Action<CancellationToken>? OnColours;
+        public int Traversals;
         public int Calls, Copies = 1;
         public ulong Hash = 1;
         public bool Exists(string path) { Calls++; return path == "ui/uld/Shop.uld"; }
-        public DeepTexture Texture(string key) => new(Hash,256,256,false);
-        public IReadOnlyDictionary<uint,uint> Colours() => new Dictionary<uint,uint>();
+        public DeepTexture Texture(string key, CancellationToken token) => new(Hash,256,256,false);
+        public IReadOnlyDictionary<uint,uint> Colours(CancellationToken token)
+        {
+            OnColours?.Invoke(token);
+            return new Dictionary<uint,uint>();
+        }
         public IEnumerable<DeepTarget> Targets(CancellationToken token)
         {
+            Traversals++;
             yield return new(1, "Shop", "ui/uld/Shop.uld", ()=>First ?? Data,true);
             for (uint i=1; i<=Copies; i++) yield return new(i,$"ULD_{i:X8}", $"ui/uld/#{i:X8}", ()=>Data,false);
         }
@@ -64,6 +71,21 @@ internal static class DeepChecks
 
     internal static void Run()
     {
+        var legacy=Fixture();
+        legacy[8]=0; // original 16-byte header position
+        legacy[59]=(byte)'0'; // ashd0100, before the 4-byte theme support field
+        Array.Copy(legacy,124,legacy,120,52);
+        legacy[608]=0; // UldFile reads the widget regardless of wdhd count
+        var reader = new DeepReader(_=>new(1,256,256,false),new Dictionary<uint,uint>());
+        Check(reader.Read("Shop","ui/uld/Shop.uld",legacy) is { Nodes:5, Matched:1, Missing:1 },
+            "original asset stride, part sources and widget payload");
+        byte[] crossed = Fixture();
+        crossed[60]=3;
+        bool rejected=false;
+        try { new DeepReader(_=>new(1,256,256,false),new Dictionary<uint,uint>())
+            .Read("Shop","ui/uld/Shop.uld",crossed); }
+        catch (InvalidDataException) { rejected=true; }
+        Check(rejected,"malformed asset count cannot run into the parts table");
         string root = Path.Combine(Path.GetTempPath(),"prism-scan-" + Guid.NewGuid().ToString("N"));
         var input = new Source();
         try
@@ -90,8 +112,13 @@ internal static class DeepChecks
             using (var scan = new DeepScan(input,root))
             {
                 Check(scan.NeedsUpdate("b") && scan.Layouts.Count==1 && !scan.Known("ULD_00000001"),"versioned anonymous cache");
+                using var watcher = new DeepScan(input,root);
                 input.Data = Fixture(19); input.Copies = 2; input.Hash = 2;
                 scan.Start("b"); Complete(scan);
+                int before=input.Traversals;
+                watcher.Start("b",true,true);
+                Check(!watcher.Running && !watcher.NeedsUpdate("b") && watcher.Layouts.Count==2 &&
+                    watcher.Writes==0 && input.Traversals==before,"refresh another client's newer baseline under the lease");
                 Check(scan.Changes.Count == 2 && scan.Report("changes").Contains("dimensions") &&
                     scan.Report("changes").Contains("textures") && scan.Layouts.Count(x=>x.Added)==1,"update comparisons");
                 input.Copies = 1;
@@ -126,6 +153,23 @@ internal static class DeepChecks
                 Check(scan.Paused,"pause");
                 scan.Pause(false); scan.Stop();
                 Check(!scan.Running && scan.Writes==0 && scan.Layouts.Count==0,"cancel retains no partial scan");
+            }
+            using (var entered = new ManualResetEventSlim())
+            using (var finished = new ManualResetEventSlim())
+            {
+                var waiting = new Source { OnColours = token =>
+                {
+                    entered.Set();
+                    try { token.WaitHandle.WaitOne(3000); }
+                    finally { finished.Set(); }
+                }};
+                using (var scan = new DeepScan(waiting,root))
+                {
+                    scan.Start("g");
+                    Check(entered.Wait(3000),"worker reached colour metadata phase");
+                }
+                Check(finished.Wait(1000) && waiting.Traversals==0,
+                    "disposal cancels the current phase before further data service calls");
             }
             Console.WriteLine("PASS Prism stock ULD reader, changes, partial controls, cache, cancellation and privacy");
         }

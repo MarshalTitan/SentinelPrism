@@ -18,11 +18,11 @@ internal sealed partial class Feature
     private static readonly HashSet<string> Watch = new(Coverage.WatchOnly,StringComparer.Ordinal);
     private int KnownCount() => Routes.Keys.Concat(Watch).Concat(Data?.Windows.Keys.AsEnumerable() ?? [])
         .Concat(Deep?.Layouts.Select(x=>x.Name) ?? []).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-    private string ScanStatus() => $"{Deep?.Summary ?? "Scan unavailable"} · {Deep?.Status} · "+
+    private string ScanStatus() => $"{Deep?.Summary ?? "Scan unavailable"} · "+
         (Data?.Paused==true ? "paused" : native?.Capture.Running==true ? native.Capture.Summary :
             settings.Discovery && Enabled ? "live discovery" : "monitor idle");
     private string Performance() => $"CPU draw callbacks {Stats.ScanMs:F3} ms · peak {Stats.PeakMs:F3} ms · " +
-        $"atlas {Stats.TextureBytes/1048576d:F2} MiB · {native?.Builds??0} builds · {Data?.Cached??0} cached";
+        $"atlas {Stats.TextureBytes/1048576d:F2} MiB · {native?.Builds??0} builds · {native?.Glyphs??0} icons · {Data?.Cached??0} cached";
     internal string BuildReport(string kind,string filter="")
     {
         var b=new StringBuilder();

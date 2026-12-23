@@ -11,7 +11,8 @@ internal sealed partial class DeepScan : IDisposable
     private const int MaxLayouts = 3072, MaxTargets = 32768, MaxTextures = 4096;
     private readonly IDeepSource source;
     private readonly string file;
-    private readonly Dictionary<string,bool> known = new(StringComparer.Ordinal);
+    private readonly HashSet<string> known = new(StringComparer.Ordinal);
+    private readonly HashSet<int> unknown = [];
     private sealed record Result(DeepLayout[] Rows, string[] Difference, int Limited, int Failures,
         int Textures, long Elapsed, bool Complete);
     private Task<Result>? task;
@@ -52,15 +53,23 @@ internal sealed partial class DeepScan : IDisposable
     internal bool Known(string addon)
     {
         if (disposed || !DeepSource.ValidName(addon) || addon.StartsWith("ULD_", StringComparison.Ordinal)) return false;
-        if (known.TryGetValue(addon, out bool present)) return present;
-        if (known.Count >= 4096) return false;
-        try { return known[addon] = source.Exists($"ui/uld/{addon}.uld"); }
+        if (known.Contains(addon)) return true;
+        // A negative hint can never authorize styling. Do not retain arbitrary
+        // non-game identifiers, even in the in-memory lookup cache.
+        int hint = StringComparer.Ordinal.GetHashCode(addon);
+        if (unknown.Contains(hint) || known.Count >= 4096) return false;
+        try
+        {
+            if (source.Exists($"ui/uld/{addon}.uld")) { known.Add(addon); return true; }
+            if (unknown.Count < 4096) unknown.Add(hint);
+            return false;
+        }
         catch { return false; }
     }
 
     private static ulong Build(string build) => DeepReader.Digest(Encoding.UTF8.GetBytes("ULD-1/" + build));
     internal bool NeedsUpdate(string build) => !Running && saved != 0 && !string.IsNullOrEmpty(build) && Build(build) != saved;
-    internal void Start(string build, bool remember = true)
+    internal void Start(string build, bool remember = true, bool ifOutdated = false)
     {
         if (disposed || task != null) return;
         this.remember = remember && file.Length > 0;
@@ -74,10 +83,19 @@ internal sealed partial class DeepScan : IDisposable
             }
             catch (IOException) { Status = "Local cache busy. Retry later or disable saving."; return; }
             catch { this.remember = false; }
+            // Other clients may have committed since this instance started.
+            // Refresh inside the lease, then skip redundant automatic work.
+            if (lease != null) Load(newerOnly:true);
+        }
+        if (ifOutdated && !NeedsUpdate(build))
+        {
+            Release();
+            return;
         }
         target = string.IsNullOrEmpty(build) ? 0 : Build(build);
         done = total = 0;
         known.Clear();
+        unknown.Clear();
         suspended = false;
         Interlocked.Exchange(ref ticks,0);
         cancel = new();
@@ -179,9 +197,11 @@ internal sealed partial class DeepScan : IDisposable
             token.ThrowIfCancellationRequested();
             if (cache.TryGetValue(path,out var existing)) return existing;
             if (cache.Count >= MaxTextures) { skipped++; return new(0,0,0,true); }
-            return cache[path] = source.Texture(path);
+            return cache[path] = source.Texture(path,token);
         }
-        var colours = source.Colours();
+        token.ThrowIfCancellationRequested();
+        var colours = source.Colours(token);
+        token.ThrowIfCancellationRequested();
         var items = source.Targets(token).Take(MaxTargets + 1).OrderByDescending(x=>x.Named).ToArray();
         total = Math.Min(items.Length, MaxTargets);
         if (items.Length > total) skipped++;
@@ -202,12 +222,13 @@ internal sealed partial class DeepScan : IDisposable
             try
             {
                 var bytes = item.Read();
+                token.ThrowIfCancellationRequested();
                 if (bytes == null || !DeepReader.IsLayout(bytes))
                 {
                     if (item.Named) throw new InvalidDataException();
                     continue;
                 }
-                row = new DeepReader(Resolve, colours).Read(item.Name,item.Path,bytes);
+                row = new DeepReader(Resolve, colours, token).Read(item.Name,item.Path,bytes);
             }
             catch (OperationCanceledException) { throw; }
             catch
@@ -267,6 +288,7 @@ internal sealed partial class DeepScan : IDisposable
         saved = 0;
         pendingSave = false;
         known.Clear();
+        unknown.Clear();
         failures = limited = textures = 0;
         Status = "Cleared";
         if (file.Length == 0) return;
@@ -286,6 +308,7 @@ internal sealed partial class DeepScan : IDisposable
             Release();
         }
         known.Clear();
+        unknown.Clear();
         Layouts = baseline = [];
         Changes = [];
     }

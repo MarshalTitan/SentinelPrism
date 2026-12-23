@@ -38,10 +38,12 @@ internal sealed unsafe partial class NativeDraw
 
 internal readonly record struct DeepTexture(ulong Hash, int W, int H, bool Missing);
 
-// Read only the documented Lumina UldRoot tables needed for classification.
+// Layout offsets mirror Lumina 7.7.0 UldFile + Data.Parsing.Uld.UldRoot,
+// pinned by Dalamud 15.0.4.3. Read only the tables needed for classification.
 // Bounds are checked before allocating arrays or walking a count/offset. Never
 // walk timelines or decode labels, text IDs, message bodies or editable values.
-internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDictionary<uint, uint> colours)
+internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDictionary<uint, uint> colours,
+    CancellationToken token = default)
 {
     private readonly record struct Asset(string Name, string Rule, DeepTexture File);
     private readonly record struct Part(uint Asset, int X, int Y, int W, int H);
@@ -81,6 +83,16 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
             return ReadOnlySpan<byte>.Empty;
         }
         if (offset < 36 || !table.StartsWith(marker)) throw new InvalidDataException();
+        // AtkHeader contains relative starts for assets, parts, components,
+        // timelines and widgets. A corrupt count must not consume the next table.
+        int end = block.Length;
+        for (int other=8; other<=24; other+=4)
+        {
+            uint next=U32(block,other);
+            if (next>offset && next<end) end=(int)next;
+        }
+        if (end-offset<16) throw new InvalidDataException();
+        table = table[..(end-offset)];
         count = Count(table, 8, cap);
         return table;
     }
@@ -90,8 +102,10 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
 
     internal DeepLayout Read(string name, string path, ReadOnlySpan<byte> data)
     {
+        token.ThrowIfCancellationRequested();
         if (!IsLayout(data)) throw new InvalidDataException();
         int section = Count(data, 8, data.Length - 36);
+        if (section == 0) section = 16; // UldFile reads AtkHeader directly after UldHeader
         int widget = Count(data, 12, data.Length - 36);
         if (section < 16 || widget < section + 36) throw new InvalidDataException();
         var body = data[section..widget];
@@ -105,8 +119,10 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
             version = version * 10 + digit - 48;
         }
         int size = version > 100 ? 56 : 52;
+        if (total>0 && total>(assetTable.Length-16)/size) throw new InvalidDataException();
         for (int i = 0; i < total; i++)
         {
+            token.ThrowIfCancellationRequested();
             var entry = assetTable.Slice(16 + i * size, size);
             uint id = U32(entry, 0), icon = U32(entry, 48);
             var sheet = entry[4..48];
@@ -117,9 +133,10 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
             if (icon != 0 && icon != uint.MaxValue || !SafeSheet(sheet)) continue;
             string key = Encoding.ASCII.GetString(sheet).ToLowerInvariant();
             var file = texture(key);
-            var rule = NativeDraw.DeepRule(IconArt.PathHash(key));
+            uint sheetHash=IconArt.PathHash(key);
+            var rule = NativeDraw.DeepRule(sheetHash);
             assets[id] = new(key, rule, file);
-            materials = Fold(Fold(materials, id), file.Hash);
+            materials = Fold(Fold(Fold(materials, id), sheetHash), file.Hash);
             if (sheets.Count < 48) sheets.Add(key);
             if (file.Missing)
             {
@@ -133,7 +150,9 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
         int remaining = MaxEntries;
         for (int i = 0; i < total; ++i)
         {
+            token.ThrowIfCancellationRequested();
             int count = Count(lists, 4, remaining);
+            if (lists.Length<12 || count>(lists.Length-12)/12) throw new InvalidDataException();
             remaining -= count;
             var values = new Part[count];
             parts[U32(lists, 0)] = values;
@@ -149,12 +168,13 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
         int cursor = 0;
         for (int i = 0; i < total; i++)
         {
+            token.ThrowIfCancellationRequested();
             var current = components[cursor..];
             uint id = U32(current, 0);
             var type = (Kind)current[7];
             int count = Count(current, 8, MaxEntries - nodes);
             int offset = U16(current, 14);
-            if (offset < 16 || !controls.Add(id)) throw new InvalidDataException();
+            if (offset < 16 || offset>current.Length || !controls.Add(id)) throw new InvalidDataException();
             structure = Fold(Fold(structure, id), current[7]);
             cursor += offset;
             defs.Add((id, type, cursor, count));
@@ -171,16 +191,19 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
             Inspect(components[def.Start..], def.Count, def.Id, def.Type);
         }
         var widgets = Table(panel, 24, "wdhd"u8, 32, out int widgetsCount);
+        // Lumina always reads a WidgetData immediately after the 16-byte
+        // widget header, even if its generic element count is zero.
+        if (widgetsCount==0 && widgets.Length>=32) widgetsCount=1;
         if (widgetsCount > 0) widgets = widgets[16..];
         for (int i = 0; i < widgetsCount; i++)
         {
-            int count = U16(widgets, 12), sizeBytes = U16(widgets, 14);
+            int count = U16(widgets, 12);
             nodes += count;
             if (nodes > MaxEntries) throw new InvalidDataException();
             uint id = U32(widgets, 0);
             widgets = widgets[16..];
             int span = Inspect(widgets, count, id, null);
-            widgets = widgets[Math.Max(span, sizeBytes - 16)..];
+            widgets = widgets[span..];
         }
         return new(name, path, nodes, total, matched, missing, preserved, issues,
             sheets.Order(StringComparer.Ordinal).ToArray(), [.. problems, .. examples])
@@ -218,6 +241,7 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
         int offset = 0;
         for (int i = 0; i < count; i++)
         {
+            if ((i & 63)==0) token.ThrowIfCancellationRequested();
             int start = offset;
             offset = Next(data, offset);
             var node = data[start..offset];
