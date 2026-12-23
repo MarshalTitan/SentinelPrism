@@ -60,7 +60,9 @@ internal static unsafe partial class SurfaceFixChecks
             wash.TexPathHash=IconArt.PathHash("ui/uld/WindowA_Gradation_hr1.tex");
             frame.Begin(&unit,group,enabled,faces,1,name);
             exercised++;
-            if (frame.Canvas || group.Hud && group.Id!="chat")
+            if (name == "AreaMap")
+                Check(panel.PartsList==&faces[(int)Surface.MapEdge].List && frame.Count==1, "Only transparent trim on world map");
+            else if (frame.Canvas || group.Hud && group.Id!="chat")
                 Check(Same(&panel,&panelBefore), "Canvas or gameplay HUD "+name);
             else
             {
