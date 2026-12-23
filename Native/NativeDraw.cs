@@ -21,6 +21,7 @@ internal sealed unsafe partial class NativeDraw
         public NodeType Type;
         public uint NodeId;
         public Slice Before;
+        public MenuPath Menu;
         public AtkUldPartsList* OriginalImage;
         public ushort ImageId;
         public byte Wrap;
@@ -143,6 +144,11 @@ internal sealed unsafe partial class NativeDraw
         {
             Chat(style, plates, now);
             return;
+        }
+        if (hasSymbols && name is ("_MainCommand" or "_MainCross" or "ActionMenu" or "SystemMenu"))
+        {
+            MenuSymbols(style);
+            hasSymbols = false; // the command pass already inspected all visible levels
         }
         bool broadHud = group.Id is "party" or "alliance" or "hotbars" or "cross" or "tracker" or "notify" or "map";
         int largest = -1;
@@ -430,7 +436,8 @@ internal sealed unsafe partial class NativeDraw
     }
 
     private void PaintGrid(int parent, int index, Surface kind, NativeStyle style, NativeAtlas.Plate* plates, float glow,
-        int childIndex = -1, TintOnly tint = TintOnly.No, int symbol = -1)
+        int childIndex = -1, TintOnly tint = TintOnly.No, int symbol = -1,
+        MenuPath* path = null, AtkResNode* leaf = null)
     {
         if (Count >= undo.Length) return;
         AtkResNode* owner = parent < 0 ? null : unit->UldManager.NodeList[parent];
@@ -439,7 +446,7 @@ internal sealed unsafe partial class NativeDraw
             childIndex < 0 ? null : cm->UldManager.NodeList[childIndex];
         if (childIndex != -1 && child == null) return;
         var nested = child == null ? null : ((AtkComponentNode*)child)->Component;
-        var n = nested != null ? nested->UldManager.NodeList[index] :
+        var n = path != null ? leaf : nested != null ? nested->UldManager.NodeList[index] :
             cm == null ? unit->UldManager.NodeList[index] : cm->UldManager.NodeList[index];
         if (!Visible(n) || n->Type is not (NodeType.NineGrid or NodeType.Image)) return;
         for (int i = 0; i < Count; ++i) if (undo[i].Node == n) return;
@@ -469,6 +476,7 @@ internal sealed unsafe partial class NativeDraw
             U = list->Parts[partId].U, V = list->Parts[partId].V,
             W = list->Parts[partId].Width, H = list->Parts[partId].Height
         };
+        if (path != null) change.Menu = *path;
         if (symbol >= 0 && (grid != null || iconSheet == null || symbol >= IconArt.Drawn)) return;
         var plate = symbol >= 0 ? iconSheet + symbol : plates == null ? null : plates + (int)kind;
         if ((tint is TintOnly.No or TintOnly.HideChrome) && plate != null && plate->List.Parts != null &&
@@ -556,6 +564,7 @@ internal sealed unsafe partial class NativeDraw
     private bool Found(in Undo change)
     {
         var m = &unit->UldManager;
+        if (change.Menu.Depth > 0) return MenuFound(in change);
         if (change.Owner != null)
         {
             if (!Present(m, change.OwnerIndex, change.Owner) || !IsComponent(change.Owner) ||

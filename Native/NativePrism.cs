@@ -81,6 +81,7 @@ internal sealed unsafe class NativePrism : IDisposable
     internal static bool CompatibleLayout() => sizeof(nint) == 8 && sizeof(GameFramework) == 0x35D8 &&
         sizeof(AtkUnitBase) == 0x238 && sizeof(AtkUldManager) == 0x90 && sizeof(AtkResNode) == 0xC0 &&
         sizeof(AtkComponentNode) == 0xD0 && sizeof(AtkComponentBase) == 0xC0 &&
+        sizeof(AtkComponentIcon) == 0x138 && sizeof(AtkComponentDragDrop) == 0x110 &&
         sizeof(AtkComponentButton) == 0xF0 && sizeof(AtkComponentGaugeBar) == 0x1A8 &&
         sizeof(AtkComponentDropDownList) == 0xE0 && sizeof(AtkComponentList) == 0x1B0 && sizeof(AtkComponentListItemRenderer) == 0x1A8 &&
         sizeof(AtkTextureResource) == 0x20 && sizeof(AtkComponentNumericInput) == 0x338 &&

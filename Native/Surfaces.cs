@@ -163,6 +163,8 @@ internal sealed unsafe partial class NativeDraw
         float glow = (owner->NodeFlags & NodeFlags.Enabled) == 0 ? 0 :
             motion.Sample(unit->Id, owner->NodeId, now, focus, style) * (selected ? .18f : .40f);
         int before = Count;
+        int prior = Replaced;
+        bool switchFace = false;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
         {
             var n = m->NodeList[j];
@@ -173,9 +175,16 @@ internal sealed unsafe partial class NativeDraw
             if (Canvas && n->Height > 48 || !named && !(n->Type == NodeType.NineGrid &&
                 (wide || n == button->ButtonBGNode && n->Width >= 32 && n->Height >= 14))) continue;
             if (named && (n->Width < 24 || n->Height < 10 || n->Width <= n->Height)) continue;
+            if (Sheet(n) == Asset.Split)
+            {
+                if (n->Type == NodeType.Image && !SwitchFaceImage(n)) continue;
+                switchFace = true;
+            }
             PaintGrid(parent, j, selected ? Surface.Selected : Surface.Inactive, style, plates, glow, child);
         }
         if (Count > before) { TabsDrawn++; if (selected) ActiveTabs++; }
+        if (Replaced > prior && HeadingWindow && (switchFace || name is "CharacterClass" or "ContentsReplaySetting"))
+            ContrastHeadings(parent, child, cm, ref budget);
     }
 
     private void Symbol(int parent, int j, AtkComponentBase* cm, AtkResNode* n, NativeStyle style, int child = -1)

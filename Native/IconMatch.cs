@@ -76,7 +76,7 @@ internal static unsafe partial class IconArt
             if (recipe->RecipeFilterButtonImage == image)
                 return Sheets.GetValueOrDefault(resource->TexPathHash) == Sheet.Circle &&
                     Circle(part->U, part->V, part->Width, part->Height) == Cog ? Cog : 53;
-            if (resource->IconId == 0 && parent != null && parent->OwnerNode != null &&
+            if (Unset(resource->IconId) && parent != null && parent->OwnerNode != null &&
                 parent->OwnerNode->Component == parent && parent->UldManager.Objects != null &&
                 ((AtkUldComponentInfo*)parent->UldManager.Objects)->ComponentType == ComponentType.Button &&
                 node->Width <= 48 && node->Height <= 48 && node->Width * 2 >= node->Height && node->Height * 2 >= node->Width)
@@ -103,21 +103,39 @@ internal static unsafe partial class IconArt
         bool fishing = addonName is "FishingNote" or "FishGuide2";
         bool settings = addonName is "ConfigCharacter" or "ConfigSystem";
 
-        // Full paths are a fallback for ULD textures loaded with IconId == 0.
-        // A nonzero ID always wins, including unrelated and future resources.
+        // The two ULD category sheets are shared sprites. Some resource loads
+        // carry a sentinel or an incidental ID. The exact sheet and crop are
+        // authoritative, including the empty slot and unread badge exclusions.
+        if (menu && Sheets.TryGetValue(resource->TexPathHash, out var strip) &&
+            strip is Sheet.Main or Sheet.Category)
+            return CategoryCell(strip, part);
+
+        // Icon components can hold the identifier separately from the
+        // resource. Only use it for that component's own foreground image.
+        uint id = resource->IconId;
+        if (parent != null && parent->UldManager.BaseType == AtkUldManagerBaseType.Component &&
+            parent->UldManager.Objects != null &&
+            ((AtkUldComponentInfo*)parent->UldManager.Objects)->ComponentType == ComponentType.Icon)
+        {
+            if (sizeof(AtkComponentIcon) != 0x138 || parent->OwnerNode == null ||
+                parent->OwnerNode->Component != parent) return -1;
+            var icon = (AtkComponentIcon*)parent;
+            if (icon->IconImage != image) return -1;
+            if (Unset(id)) id = icon->IconId;
+        }
+        // For individual textures the loaded resource takes precedence. Never
+        // reinterpret an unrelated or future ID as a known command by path.
         if (menu || settings)
         {
-            int cmd = resource->IconId == 0 ? CommandPaths.GetValueOrDefault(resource->TexPathHash, -1)
-                : Command(resource->IconId);
+            int cmd = Unset(id) ? CommandPaths.GetValueOrDefault(resource->TexPathHash, -1) : Command(id);
             if (cmd >= 0) return cmd;
         }
         if (JobWindow(addonName) || fishing)
         {
-            int job = resource->IconId == 0 ? JobPaths.GetValueOrDefault(resource->TexPathHash, -1)
-                : ClassJob(resource->IconId);
+            int job = Unset(id) ? JobPaths.GetValueOrDefault(resource->TexPathHash, -1) : ClassJob(id);
             if (job >= 0 && (!fishing || job == 18)) return job;
         }
-        if (resource->IconId != 0 || !Sheets.TryGetValue(resource->TexPathHash, out var sheet)) return -1;
+        if (!Unset(id) || !Sheets.TryGetValue(resource->TexPathHash, out var sheet)) return -1;
         if (addonName is "AreaMap" or "_NaviMap")
             return MapControl(addonName, unit, parent, node, sheet, part);
         if (sheet is Sheet.Mini or Sheet.Area or Sheet.Stepper) return -1;
@@ -139,12 +157,14 @@ internal static unsafe partial class IconArt
         if (sheet == Sheet.Gear) return addonName is "Character" or "CharacterClass" ? GearControl(part) : -1;
         if (sheet == Sheet.Toggle) return ToggleIcon(addonName, part);
         if (sheet == Sheet.Circle) return Circle(part->U, part->V, part->Width, part->Height);
-        if (sheet == Sheet.Fishing ? !fishing : !menu) return -1;
-        int symbol = Cell(sheet, part->U, part->V, part->Width, part->Height);
-        if (sheet == Sheet.Fishing && addonName == "FishGuide2")
+        if (!fishing || sheet != Sheet.Fishing) return -1;
+        int symbol = FishingCell(part->U, part->V, part->Width, part->Height);
+        if (addonName == "FishGuide2")
             return symbol switch { 51 => Command(50), 18 => Command(24), _ => symbol };
         return symbol;
     }
+
+    private static bool Unset(uint id) => id is 0 or uint.MaxValue;
 
     // CharacterGearSet has four labelled cells on a 192 x 128 HR sheet.
     // Accept the complete button or its inset, never an overlay or badge.
@@ -293,29 +313,40 @@ internal static unsafe partial class IconArt
         _ => -1
     };
 
-    private static int Cell(Sheet sheet, int u, int v, int w, int h)
+    private static int FishingCell(int u, int v, int w, int h)
     {
         // ULD logical or doubled high-resolution coordinates. The centres
         // tolerate a 2-pixel inset for the transparent gutters of a cell.
         int scale = Math.Max(w, h) > 32 ? 2 : 1;
         if (Math.Min(w, h) < 16 * scale || Math.Max(w, h) > 32 * scale) return -1;
         int x = (2 * u + w) / scale, y = (2 * v + h) / scale;
-        if (sheet == Sheet.Fishing)
+        // The guide, records and rod buttons occupy separate 56px cells.
+        // Excludes progress checks, completion badges and all fish art.
+        if (Math.Abs(y - 28) > 4) return -1;
+        if (Math.Abs(x - 148) <= 4) return 51;
+        if (Math.Abs(x - 204) <= 4) return 52;
+        if (Math.Abs(x - 260) <= 4) return 18;
+        return -1;
+    }
+
+    private static int CategoryCell(Sheet sheet, AtkUldPart* part)
+    {
+        // A 32 px crop can be either a logical cell or an inset HR cell.
+        // Require both axes to point at the same registered cell centre.
+        int w = part->Width, h = part->Height;
+        for (int scale = 1; scale <= 2; ++scale)
         {
-            // The guide, records and rod buttons occupy separate 56px cells.
-            // Excludes progress checks, completion badges and all fish art.
-            if (Math.Abs(y - 28) > 4) return -1;
-            if (Math.Abs(x - 148) <= 4) return 51;
-            if (Math.Abs(x - 204) <= 4) return 52;
-            if (Math.Abs(x - 260) <= 4) return 18;
-            return -1;
+            if (Math.Min(w, h) < 16 * scale || Math.Max(w, h) > 32 * scale) continue;
+            int x = 2 * part->U + w, y = 2 * part->V + h, stride = 64 * scale;
+            if (Math.Abs(x % stride - 32 * scale) > 4 * scale ||
+                Math.Abs(y % stride - 32 * scale) > 4 * scale) continue;
+            int column = x / stride, row = y / stride;
+            // MainCommand has one leading empty cell and a trailing status badge.
+            if (sheet == Sheet.Main) return row == 0 && column is >= 1 and <= 7 ? 42 + column : -1;
+            int category = 3 * row + column;
+            return column < 3 && category < 7 ? 43 + category : -1;
         }
-        int column = x / 64, row = y / 64;
-        if (Math.Abs(x % 64 - 32) > 4 || Math.Abs(y % 64 - 32) > 4) return -1;
-        // MainCommand has one leading empty cell and a trailing status badge.
-        if (sheet == Sheet.Main) return row == 0 && column is >= 1 and <= 7 ? 42 + column : -1;
-        int category = 3 * row + column;
-        return column < 3 && category < 7 ? 43 + category : -1;
+        return -1;
     }
 
     // The client may load an individual sheet from a numbered theme folder
@@ -342,9 +373,12 @@ internal static unsafe partial class IconArt
     private static Dictionary<uint, int> TexturePaths(Dictionary<uint, int> ids, int folder)
     {
         var result = new Dictionary<uint, int>();
+        // Dalamud GameIconLookup's regular paths, including localized assets.
+        // Item HQ paths are intentionally absent.
+        foreach (string language in new[] { "", "ja/", "en/", "de/", "fr/" })
         foreach (var (icon, cell) in ids)
         {
-            string path = FormattableString.Invariant($"ui/icon/{folder:D6}/{icon:D6}");
+            string path = FormattableString.Invariant($"ui/icon/{folder:D6}/{language}{icon:D6}");
             uint standard = PathHash(path + ".tex"), high = PathHash(path + "_hr1.tex");
             result[standard] = result[~standard] = cell;
             result[high] = result[~high] = cell;

@@ -54,7 +54,8 @@ internal sealed unsafe partial class NativeDraw
             unit->Name[..15].SequenceEqual("CharacterClass\0"u8) && ((AddonCharacterClass*)unit)->TabsNode == (AtkComponentButton*)cm ||
             name == "ContentsFinder" && sizeof(AddonContentsFinder) == 0x1910 &&
             unit->Name[..15].SequenceEqual("ContentsFinder\0"u8) && ((AddonContentsFinder*)unit)->DutyTypeButton == (AtkComponentButton*)cm);
-        bool found = false;
+        bool found = typed;
+        int prior = Replaced;
         bool focus = unit->FocusNode == owner || unit->CursorTarget == owner || unit->ComponentFocusNode == owner;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
         {
@@ -69,6 +70,9 @@ internal sealed unsafe partial class NativeDraw
                 name == "RecipeNote" && ratio is >= .26f and <= .38f;
             if (!thumb && (ratio is < .80f or > 1.12f)) continue;
             found = true;
+            // A typed owner tells us what this *button* does. It does not
+            // make every image inside the button a replaceable background.
+            if (n->Type == NodeType.Image && !SwitchFaceImage(n)) continue;
             if (!style.Tabs || plates == null) continue;
             bool enabled = (owner->NodeFlags & NodeFlags.Enabled) != 0;
             float glow = enabled ? motion.Sample(unit->Id, owner->NodeId, now, focus || unit->CursorTarget == n, style) : 0;
@@ -76,6 +80,8 @@ internal sealed unsafe partial class NativeDraw
             PaintGrid(parent, j, thumb ? Surface.Selected : Surface.Inactive, style, plates, glow * .35f, child);
             if (before != Count) { TabsDrawn++; if (thumb) ActiveTabs++; }
         }
+        if (Replaced > prior && HeadingWindow)
+            ContrastHeadings(parent, child, cm, ref budget);
         return found;
     }
 }
