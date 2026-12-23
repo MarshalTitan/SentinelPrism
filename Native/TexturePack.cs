@@ -47,6 +47,18 @@ internal sealed class TexturePack
         }
         if (!includeCommands && !includeJobs) yield break;
         var sheet = IconArt.Render(style);
+        if (includeCommands)
+        {
+            foreach (var item in MenuTiles.Render(sheet))
+            {
+                string key = item.Path[BaseFolder.Length..];
+                for (int n=0; n < (includeVariants ? Folders.Length : 1); ++n)
+                {
+                    string path = Folders[n] + key;
+                    yield return new(path, item.Width, item.Height, item.Pixels, path, 1);
+                }
+            }
+        }
         for (uint icon = 1; icon < 62844; icon++)
         {
             if (icon == 98) icon = 62001;

@@ -29,6 +29,11 @@ Require(JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration)
 migration.CrystalIcons=false;
 Require(!JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false,false).Icons,
     "Icon opt-out persists");
+var recovered = new Settings { EnabledGroups = ["chat"], CrystalIcons=false, Tabs=false, CrystalJobIcons=false, PackOnly=true };
+recovered.MenuControls();
+recovered.MenuControls();
+Require(recovered.CrystalIcons && recovered.Tabs && recovered.PackOnly && !recovered.CrystalJobIcons &&
+    !recovered.Enabled && recovered.Groups.SetEquals(["chat","character","menus"]), "Isolated menu repair");
 var saves=0;
 using var f=new Feature(s,()=>saves++);
 NativeAppearance Call(string command) => NativeAppearance.Decode(f.Exchange(command)) ?? throw new Exception("IPC reply "+command);
@@ -126,6 +131,7 @@ PackChecks.Run();
 TexChecks.Run();
 WindowTileChecks.Run();
 ButtonTileChecks.Run();
+MenuTileChecks.Run();
 NativeChecks.Run();
 SurfaceFixChecks.Run();
 DropDownChecks.Run();

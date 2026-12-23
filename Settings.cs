@@ -68,6 +68,13 @@ public sealed class Settings : SentinelPreferences
         foreach (var k in Links.Where(p => p.Value == name).Select(p => p.Key).ToArray()) Links.Remove(k);
     }
 
+    internal void MenuControls()
+    {
+        Groups.UnionWith(["character", "menus"]);
+        Tabs = true;
+        CrystalIcons = true;
+    }
+
     internal void AddWindowSet()
     {
         Groups.UnionWith(["character", "inventory", "equipment", "menus", "configuration", "collection",

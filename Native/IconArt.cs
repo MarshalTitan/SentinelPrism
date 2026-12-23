@@ -13,6 +13,8 @@ internal static unsafe partial class IconArt
 
     internal const int RecipeLevels = 88, TrialCraft = 89, Cog = 90;
 
+    internal const int CompanionOrders = 91, SquadronOrders = 92, PetOrders = 93;
+
     private static readonly (uint Icon, sbyte[] Art)[] Commands = CommandArt();
 
     // Original line art on a 24-unit grid. A negative pair lifts the pen.
@@ -112,6 +114,9 @@ internal static unsafe partial class IconArt
         [4,20,4,16,8,16,8,12,12,12,12,8,16,8,16,4,20,4,20,20,4,20], // recipe levels
         [5,20,13,12, -1,-1, 9,9,13,5,21,13,17,17,9,9, -1,-1, 4,4,4,9, -1,-1, 2,6,7,6], // trial synthesis
         [4,10,7,9,6,6,9,7,10,4,14,4,15,7,18,6,17,9,20,10,20,14,17,15,18,18,15,17,14,20,10,20,9,17,6,18,7,15,4,14,4,10, -1,-1, 9,12,12,9,15,12,12,15,9,12], // settings
+        [4,18,7,12,6,6,10,8,11,3,14,6,17,6,20,10,16,11,14,16,17,20, -1,-1, 6,14,10,16,14,16, -1,-1, 14,9,14,9], // companion orders
+        [4,6,12,3,20,6,19,14,12,21,5,14,4,6, -1,-1, 8,9,12,7,16,9, -1,-1, 8,14,12,12,16,14], // squadron orders
+        [5,17,8,13,12,10,16,13,19,17,17,20,12,18,7,20,5,17, -1,-1, 4,9,5,11, -1,-1, 9,4,9,7, -1,-1, 15,4,15,7, -1,-1, 20,9,19,11], // pet orders
         .. Commands.Select(c => c.Art)
     ];
 

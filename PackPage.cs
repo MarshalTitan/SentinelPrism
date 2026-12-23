@@ -107,9 +107,9 @@ internal sealed partial class Feature
         if (r.Toggle("packVariants","Also check Classic FF, Clear Blue and Clear Green",includeVariants)) includeVariants = !includeVariants;
         r.Paragraph("The base pack targets the Dark interface. Extra schemes use only compatible files. Light and Clear White have dark lettering and are excluded from the extra schemes.");
         if (r.Toggle("packButtons","Include shared ButtonA textures",includeButtons)) includeButtons = !includeButtons;
-        if (r.Toggle("packMenu","Include command and settings icons",includeCommands)) includeCommands = !includeCommands;
+        if (r.Toggle("packMenu","Include main menu, command and settings icons",includeCommands)) includeCommands = !includeCommands;
         if (r.Toggle("packJob","Include class and job icons",includeJobs)) includeJobs = !includeJobs;
-        r.Paragraph("Icon choices apply everywhere those resources are used, including hotbars. This export is independent of the window switches. The pack is static. Export again after changing themes.");
+        r.Paragraph("Menu icons include the seven main buttons and the Actions & Traits command and Orders categories. Icon choices apply everywhere those resources are used, including hotbars. This export is independent of the window switches. The pack is static. Export again after changing themes.");
         if (candidates != null || saving != null) r.Value("Texture paths checked",checkedFiles.ToString());
         else if (r.Button("packCreate","Export local .pmp",colour:Mint)) ExportPack();
         if (packStatus.Length != 0) r.Paragraph(packStatus);

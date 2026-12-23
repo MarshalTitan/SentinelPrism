@@ -305,13 +305,14 @@ internal sealed partial class Feature : IDisposable
             case "diagnostics": Go(10); break;
             case "pack": Go(12); break;
             case "scan": BeginScan(); Go(10); break;
+            case "audit": BeginScan(session:true); Go(10); break;
             case "stopscan": native?.Capture.Stop(); note = "Coverage sampling stopped."; Go(10); break;
             case "report": copyPending = true; Go(10); break;
             default: Go(0); break;
         }
         return true;
     }
-    private void BeginScan()
+    private void BeginScan(bool session = false)
     {
         if (!Enabled || native == null) { note = "Enable Prism before starting a scan."; return; }
         if (native.Capture.Running) { note = "Scan already running."; return; }
@@ -320,8 +321,8 @@ internal sealed partial class Feature : IDisposable
             note = "Select a window or HUD group before scanning.";
             return;
         }
-        native.Capture.Start(Environment.TickCount64);
-        note = "Scanning for 15 minutes. Close Prism and play normally.";
+        native.Capture.Start(Environment.TickCount64, session);
+        note = session ? "Session audit started. Stop it with /sprism stopscan." : "Scanning for 15 minutes. Close Prism and play normally.";
     }
     private NativeAppearance State() => new(1, Enabled, Effective.Theme, names, settings.Presets.Keys.ToArray(),
         Active.Quality, Active.Opacity, settings.Sync, !Enabled ? Summary() : paused ? "Waiting for character" :

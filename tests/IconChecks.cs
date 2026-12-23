@@ -234,11 +234,11 @@ internal static unsafe class IconChecks
         part.Width = part.Height = 64;
         part.U = 0; part.V = 128;
         Require(IconArt.Match("_MainCross", &image) == 49, "Doubled category UVs");
-        for (int category = 0; category < 7; category++)
+        for (int category = 0; category < 12; category++)
         {
             part.U = (ushort)(category % 3 * 64);
             part.V = (ushort)(category / 3 * 64);
-            Require(IconArt.Match("ActionMenu", &image) == 43 + category, "Main Commands sidebar category");
+            Require(IconArt.Match("ActionMenu", &image) == MenuTiles.Category(category), "Main Commands, Orders and unused slots");
         }
         resource.TexPathHash = 0xd2f02197; // ui/uld/fishingnotebook_hr1.tex
         part.Width = part.Height = 28;

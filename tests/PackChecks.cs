@@ -42,7 +42,7 @@ internal static class PackChecks
                 var files = root.GetProperty("DefaultData").GetProperty("Files").Deserialize<Dictionary<string,string>>()!;
                 Check(files.Count == sizes.Count, "Default mapping count");
                 foreach (var required in new[] { "ui/uld/windowa_bgnormal_corner.tex", "ui/uld/windowa_gradation_hr1.tex",
-                    "ui/uld/buttona.tex", "ui/icon/000000/000001.tex", "ui/icon/062000/062043_hr1.tex" })
+                    "ui/uld/buttona.tex", "ui/uld/maincommand_icon.tex", "ui/uld/maincommandcategory_icon_hr1.tex", "ui/icon/000000/000001.tex", "ui/icon/062000/062043_hr1.tex" })
                     Check(files.ContainsKey(required), "Missing " + required);
                 foreach (var (key, target) in files)
                 {
@@ -65,7 +65,7 @@ internal static class PackChecks
             using (var zip = ZipFile.OpenRead(second.File))
             {
                 var names = zip.Entries.Select(x => x.FullName).ToArray();
-                Check(names.All(n => !n.Contains("buttona") && !n.Contains("ui/icon/") &&
+                Check(names.All(n => !n.Contains("buttona") && !n.Contains("maincommand") && !n.Contains("ui/icon/") &&
                       (!n.Contains("windowa_") || n.EndsWith("_hr1.tex"))), "Opt-outs, normal and dependent groups");
                 Check(names.Contains("files/ui/uld/windowa_bgnormal_corner_hr1.tex"), "HR retained independently");
             }
@@ -87,7 +87,7 @@ internal static class PackChecks
     {
         var all = TexturePack.Art(finish.Style(), true, true, includeVariants: true).ToDictionary(t => t.Key);
         var uld = all.Values.Where(t => t.Key.StartsWith("ui/uld/", StringComparison.Ordinal)).ToArray();
-        int perScheme = WindowTiles.FileCount + 2;
+        int perScheme = WindowTiles.FileCount + 2 + 4;
         Check(all.Count - uld.Length == expectedIcons && uld.Length == 4 * perScheme,
             "Variants only extend ULD targets");
         Check(!uld.Any(t => t.Key.Contains("/img01/") || t.Key.Contains("/img04/")),

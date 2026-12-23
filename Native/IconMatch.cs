@@ -344,7 +344,7 @@ internal static unsafe partial class IconArt
             // MainCommand has one leading empty cell and a trailing status badge.
             if (sheet == Sheet.Main) return row == 0 && column is >= 1 and <= 7 ? 42 + column : -1;
             int category = 3 * row + column;
-            return column < 3 && category < 7 ? 43 + category : -1;
+            return column < 3 ? MenuTiles.Category(category) : -1;
         }
         return -1;
     }

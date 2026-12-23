@@ -8,6 +8,7 @@ internal static class NativeCatalog
     internal static bool Eligible(NativeStyle style, NativeGroup group)
         => style.Enabled && Array.IndexOf(style.Groups, group.Id) >= 0;
 
+    internal static int WindowCount => Groups.Sum(group => group.Addons.Length);
     internal static readonly NativeGroup[] Groups =
     [
         new("character", "Character, PvP and companion", false, "Character", "CharacterClass", "CharacterRepute", "CharacterInspect", "CharacterStatus", "CharacterProfile", "CharacterTitle", "CharacterTitleSelect", "PvPCharacter", "PvpProfile", "PvpProfileAction", "PvpProfileActionAdditional", "PvpProfileActionTraits", "PvpProfileActionQuickChat", "PvpProfileFrontline", "PvpProfileColosseum", "PvpProfileManeuvers", "PvpActionSet", "PvpActionSetView", "Buddy", "BuddyAction", "BuddyAppearance", "BuddySkill", "BuddyEquipList", "BuddyInspect"),

@@ -13,7 +13,7 @@ internal sealed partial class Coverage
     internal sealed class Sample
     {
         internal long Next;
-        internal int Swaps, Tints, Hidden, Skips;
+        internal int Swaps, Tints, Hidden, Skips, Icons, Headings;
         internal readonly HashSet<Shape> Parts = [];
     }
 
@@ -22,6 +22,7 @@ internal sealed partial class Coverage
     private long until;
     private int samples;
     private bool limited;
+    internal bool Session => until == long.MaxValue;
     internal bool Running => Active(Environment.TickCount64);
     internal bool Active(long now) => until != 0 && now < until;
     internal string Summary => $"{windows.Count} sampled · {missing.Count} unlisted · {off.Count} off";
@@ -34,20 +35,20 @@ internal sealed partial class Coverage
         samples = 0;
         limited = false;
     }
-    internal void Start(long now)
+    internal void Start(long now, bool session = false)
     {
         Clear();
-        until = now + 15 * 60_000;
+        until = session ? long.MaxValue : now + 15 * 60_000;
     }
     internal void Stop() => until = 0;
 
     internal void Unlisted(string name)
     {
-        if (missing.Count < 128 && Other.Contains(name)) missing.Add(name);
+        if (Other.Contains(name)) missing.Add(name);
     }
     internal void Disabled(string name)
     {
-        if (off.Count < 128 && !windows.ContainsKey(name)) off.Add(name);
+        if (!windows.ContainsKey(name)) off.Add(name);
     }
 
     internal void Inspect(NativeDraw draw, string name, long now)
@@ -55,32 +56,37 @@ internal sealed partial class Coverage
         if (!Active(now)) return;
         if (!windows.TryGetValue(name, out var sample))
         {
-            if (windows.Count >= 128) { limited = true; return; }
+            if (windows.Count >= 1024) { limited = true; return; }
             windows.Add(name, sample = new());
             off.Remove(name);
         }
-        if (now < sample.Next) return;
-        sample.Next = now + 1600;
+        // Preserve short-lived matches even when the gallery switches between
+        // pages faster than the more expensive structural sampling interval.
+        sample.Icons = Math.Max(sample.Icons, draw.SymbolsDrawn);
+        sample.Headings = Math.Max(sample.Headings, draw.Headings);
         sample.Swaps = Math.Max(sample.Swaps, draw.Replaced);
         sample.Tints = Math.Max(sample.Tints, draw.Count - draw.Replaced - draw.Hidden);
         sample.Hidden = Math.Max(sample.Hidden, draw.Hidden);
         sample.Skips = Math.Max(sample.Skips, draw.Conflicts);
-        if (samples >= 360) { limited = true; return; }
+        if (now < sample.Next) return;
+        sample.Next = now + 1600;
+        if (samples >= 720) { limited = true; return; }
         int before = sample.Parts.Count;
-        if (before < 18) draw.Describe(sample, Math.Min(18, before + 360 - samples));
+        if (before < 18) draw.Describe(sample, Math.Min(18, before + 720 - samples));
         samples += sample.Parts.Count - before;
     }
 
     internal void Append(StringBuilder text)
     {
         if (windows.Count + off.Count + missing.Count == 0 && !Running) return;
-        text.AppendLine($"Coverage v1 | {Summary} | running {Running} | limited {limited}");
-        text.AppendLine("Unlisted " + string.Join(" ", missing.Order(StringComparer.Ordinal)));
+        text.AppendLine($"Coverage v2 | {Summary} | running {Running} | limited {limited}");
+        text.AppendLine($"Catalog {NativeCatalog.WindowCount} registered · {WatchOnlyCount} observation only");
+        text.AppendLine("Observation only " + string.Join(" ", missing.Order(StringComparer.Ordinal)));
         text.AppendLine("Disabled or reserved " + string.Join(" ", off.Order(StringComparer.Ordinal)));
         text.AppendLine("Per-window peaks. Stock includes protected artwork. Parts are bounded samples.");
         foreach (var (name, s) in windows.OrderBy(x => x.Value.Swaps).ThenBy(x => x.Key, StringComparer.Ordinal))
         {
-            text.AppendLine($"{name} swap {s.Swaps} tint {s.Tints} clear {s.Hidden} conflict {s.Skips}");
+            text.AppendLine($"{name} swap {s.Swaps} tint {s.Tints} clear {s.Hidden} conflict {s.Skips} icons {s.Icons} headings {s.Headings}");
             foreach (var part in s.Parts)
                 text.AppendLine($" {part.Scope}.{part.Node} {part.Kind} {part.X},{part.Y} {part.W}x{part.H} p{part.Part} {part.Sheet:X8} [{part.U},{part.V},{part.Width},{part.Height}] {part.Result}");
         }
@@ -106,7 +112,7 @@ internal sealed unsafe partial class NativeDraw
             if (!Visible(node)) continue;
             if (!IsComponent(node))
             {
-                if (pass == 0 && (node->Width >= 80 || name is ("Character" or "CharacterClass") && node->Width is >= 12 and <= 28)) DescribePart(sample, node, "root");
+                if (pass == 0 && (node->Width >= 80 || GroupId == "menus" || name is ("Character" or "CharacterClass") && node->Width is >= 12 and <= 28)) DescribePart(sample, node, "root");
                 continue;
             }
             var owner = (AtkComponentNode*)node;
@@ -130,8 +136,8 @@ internal sealed unsafe partial class NativeDraw
         {
             ref var u = ref undo[k];
             if (u.Node != n) continue;
-            if (u.Symbol) return;
-            AddShape(sample, n, scope, u.SourcePart, u.SourceSheet, u.U, u.V, u.W, u.H, u.Cleared ? "clear" :
+            if (u.Symbol && GroupId != "menus") return;
+            AddShape(sample, n, scope, u.SourcePart, u.SourceSheet, u.U, u.V, u.W, u.H, u.Symbol ? "menu icon" : u.Cleared ? "clear" :
                 u.Borrowed == null ? "tint" : u.Kind.ToString());
             return;
         }

@@ -15,6 +15,20 @@ internal static unsafe partial class SurfaceFixChecks
             Check(Coverage.WatchOnly.Contains(name), "Unstyled game surface " + name);
         var extra = groups.Single(g=>g.Id=="frames");
         Check(extra.Addons.Length == 396 && !new Settings().Groups.Contains("frames"), "Standard frames require opt-in");
+        var audit = new Coverage();
+        audit.Start(100,session:true);
+        Check(audit.Active(3_600_100) && audit.Session,"Long audit survives the normal scan interval");
+        foreach (string name in Coverage.WatchOnly) audit.Unlisted(name);
+        foreach (string name in styled) audit.Disabled(name);
+        audit.Stop();
+        var report = new System.Text.StringBuilder();
+        audit.Append(report);
+        Check(!audit.Running && !audit.Session && styled.Concat(Coverage.WatchOnly).All(report.ToString().Contains),
+            "Full-name coverage survives stop and fits a session");
+        audit.Clear();
+        report.Clear();
+        audit.Append(report);
+        Check(report.Length == 0, "Session results cleared");
         var faces = stackalloc NativeAtlas.Plate[(int)Surface.Count];
         AtkTextureResource backing = default, other = default, wash = default;
         AtkUldAsset stock = default, art = default, grad = default;

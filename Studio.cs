@@ -169,7 +169,8 @@ internal sealed partial class Feature
                 r.Value("Checks / conflicts",$"{v.Scans} / {v.Conflicts}");
                 var capture = native?.Capture;
                 bool running = capture?.Running == true;
-                r.Line(running ? "Coverage scan running" : "Local coverage report", Mint, true);
+                r.Line(running ? capture?.Session == true ? "Session audit running" : "Coverage scan running" : "Local coverage report", Mint, true);
+                r.Value("Catalog", $"{NativeCatalog.WindowCount} registered · {Coverage.WatchOnlyCount} watch only");
                 r.Paragraph(capture?.Summary ?? "No game client");
                 if (r.Button("scan", running ? "Stop scan" : "Start 15 min scan", 0, 2, Mint))
                 {
@@ -177,13 +178,14 @@ internal sealed partial class Feature
                     else BeginScan();
                 }
                 if (r.Button("clearScan", "Clear scan", 1, 2)) { capture?.Clear(); note = "Local scan cleared."; }
+                if (!running && r.Button("sessionScan", "Start session audit", colour:Mint)) BeginScan(session:true);
                 if(r.Button("copyReport","Copy coverage report") || copyPending)
                 {
                     copyPending = false;
                     try { ImGui.SetClipboardText(SurfaceReport()); note="Coverage copied. Review before sharing."; }
                     catch { note="Clipboard unavailable."; }
                 }
-                r.Paragraph("/sprism scan starts a fresh sample. Close Prism and play normally. /sprism report copies window names, surface counts and layout details. No chat, names or screenshots. No uploads. Starting a new scan replaces the previous results.");
+                r.Paragraph("/sprism audit samples windows until stopped, Prism is disabled or the plugin unloads. /sprism scan lasts 15 minutes. Starting either clears the previous results. Close this window and play normally. /sprism report copies technical readings only. No chat text, player names, screenshots or uploads.");
                 r.Paragraph("Only windows opened during sampling can appear. A matched surface may still look wrong. GPU frame time is unavailable.");
                 foreach (var g in NativeCatalog.Groups.Where(g=>settings.Groups.Contains(g.Id)))
                 {
@@ -240,6 +242,12 @@ internal sealed partial class Feature
             "Each switch enables checks for compatible native surfaces. Hover for addon names. See Diagnostics for matches.");
         if (!isHud)
         {
+            if (settings.PackOnly) r.Paragraph("Pack only is on. Turn it off under Texture Pack to see live changes, including class labels.");
+            if (r.Button("menuControls","Enable Crystal menus and class tabs"))
+            {
+                settings.MenuControls();
+                Changed("Selected Character and Main menus, enabled icons and tab backgrounds.");
+            }
             if (r.Button("windowSet","Add windows and tooltips",colour:Mint))
             {
                 settings.AddWindowSet();
@@ -260,7 +268,7 @@ internal sealed partial class Feature
                 settings.CrystalJobIcons=!settings.CrystalJobIcons;
                 Changed();
             }
-            r.Paragraph("The Duty Finder group includes the queue prompt and member checks. Choose chat and minimap controls separately in HUD Elements. Map art and markers stay native.");
+            r.Paragraph("Additional standard window frames covers matching backgrounds in housing, mail, item search and other windows. Chat and minimap controls are separate in HUD Elements.");
         }
         if (r.Button("starter",isHud?"Disable all HUD":"First eight only",0,2))
         {
@@ -280,7 +288,7 @@ internal sealed partial class Feature
                 !g.Addons.Any(a=>a.Contains(search,StringComparison.OrdinalIgnoreCase))) continue;
             bool held = isHud && hud && Settings.Reserved(g.Id);
             if (held) { r.Value(g.Name,"Reserved for Sentinel HUD",Gold); continue; }
-            if (r.Toggle("group."+g.Id,g.Name,settings.Groups.Contains(g.Id),string.Join(", ",g.Addons)))
+            if (r.Toggle("group."+g.Id,g.Name,settings.Groups.Contains(g.Id),g.Id == "frames" ? "Extra windows use only verified shared frame textures. Type an addon name in the filter to check a match." : string.Join(", ",g.Addons)))
             {
                 if (!settings.Groups.Remove(g.Id)) settings.Groups.Add(g.Id);
                 Changed();
