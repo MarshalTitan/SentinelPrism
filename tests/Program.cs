@@ -119,6 +119,9 @@ foreach(int q in Enumerable.Range(0,4))
         }
     Console.WriteLine($"Atlas {q} CPU-only {bytes/25} bytes, {clock.Elapsed.TotalMilliseconds/25:F3} ms/build (25 builds, no GPU)");
 }
+TexChecks.Run();
+WindowTileChecks.Run();
+ButtonTileChecks.Run();
 NativeChecks.Run();
 SurfaceFixChecks.Run();
 DropDownChecks.Run();

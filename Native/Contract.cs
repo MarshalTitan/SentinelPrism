@@ -8,6 +8,7 @@ internal sealed record NativeGroup(string Id, string Name, bool Hud, params stri
 internal sealed record NativeStyle
 {
     public bool Enabled { get; init; }
+    public bool PackOnly { get; init; }
     public string[] Groups { get; init; } = [];
     public int Quality { get; init; } = 1; // 0 through 3, no camera sampling
     public Vector3 Tint { get; init; } = new(.29f, .38f, .77f);

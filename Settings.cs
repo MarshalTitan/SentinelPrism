@@ -12,6 +12,7 @@ public sealed class Settings : SentinelPreferences
     public bool Enabled { get; set; }
     public string ApprovedBuild { get; set; } = "";
     public bool Sync { get; set; }
+    public bool PackOnly { get; set; }
     public bool Combat { get; set; } = true;
     public bool Crowded { get; set; } = true;
     public int CrowdLimit { get; set; } = 40;
@@ -77,7 +78,7 @@ public sealed class Settings : SentinelPreferences
         id is "parameters" or "casts" or "target" or "focus" or "experience" or "party" or "alliance" or "limit" or "tracker";
     internal NativeStyle Style(Finish f, bool hud, bool economize) => f.Style() with
     {
-        Enabled = Enabled, Buttons = Buttons, Tabs = Tabs, Icons = CrystalIcons, JobIcons = CrystalJobIcons, Panels = Panels, Rails = Rails, Checks = Checks,
+        Enabled = Enabled, PackOnly = PackOnly, Buttons = Buttons, Tabs = Tabs, Icons = CrystalIcons, JobIcons = CrystalJobIcons, Panels = Panels, Rails = Rails, Checks = Checks,
         Groups = NativeCatalog.Groups.Where(g => Groups.Contains(g.Id) && !(hud && Reserved(g.Id))).Select(g=>g.Id).ToArray(),
         IntervalMs = economize ? Math.Max(750, Interval) : Interval,
         ReducedMotion = economize || f.ReducedMotion, Quality = economize ? 0 : f.Quality

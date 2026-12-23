@@ -13,7 +13,8 @@ internal sealed partial class Feature
         new(4,"Glass Effects",ObsidianIcon.Brush,true), new(5,"Colours",ObsidianIcon.Palette),
         new(6,"Typography",ObsidianIcon.Book), new(7,"Performance",ObsidianIcon.Pulse),
         new(8,"Compatibility",ObsidianIcon.Plug,true), new(9,"Profiles",ObsidianIcon.Star),
-        new(10,"Diagnostics",ObsidianIcon.List), new(11,"Settings",ObsidianIcon.Gear)
+        new(10,"Diagnostics",ObsidianIcon.List), new(11,"Settings",ObsidianIcon.Gear),
+        new(12,"Texture Pack",ObsidianIcon.Picture,true)
     ];
     private string newLabel = "", picked = "", delete = "", search = "";
     private Finish? imported;
@@ -89,7 +90,7 @@ internal sealed partial class Feature
         if (galleryPage!=page && (page==2 || page==3)) search="";
         var c = area.At(12,8,Math.Max(120,area.Width-24),area.Height-12);
         c.Text(Pages[page].Label,4,22,29,c.Width*.63f,Ink,true);
-        c.Text(Enabled ? "Prism on" : "Prism off",c.Width*.64f,22,17,c.Width*.36f-5,Enabled?Mint:Muted,true,1);
+        c.Text(Enabled ? settings.PackOnly ? "Pack only" : "Prism on" : "Prism off",c.Width*.64f,22,17,c.Width*.36f-5,Enabled?Mint:Muted,true,1);
         c.Line(4,47,c.Width-4,47,Rule,1,.55f);
         var r = new Rows(c) { Y = 58 };
         if (note != "") r.Line(note, Gold);
@@ -110,7 +111,8 @@ internal sealed partial class Feature
                     if (r.Button("on",Approved ? "Enable Prism" : "Enable Prism for this build",0,2,Mint)) Enable(true);
                 }
                 else if (r.Button("off","Disable Prism",0,2,Gold)) Disable(false);
-                if (r.Button("restore","Restore original interface",1,2)) Disable(true);
+                if (r.Button("restore","Stop Prism and clear approval",1,2)) Disable(true);
+                if (r.Button("pack","Create a Penumbra texture pack")) Go(12);
                 if (r.Button("gallery","Preview theme",0,3)) Go(1);
                 if (r.Button("apply","Apply theme",1,3,Mint)) { Edit(Effective); if (!Enabled) Enable(false); }
                 if (r.Button("save","Save preset",2,3)) Go(9);
@@ -155,7 +157,7 @@ internal sealed partial class Feature
                 r.Paragraph("Material UI, Frost UI, YoRHa UI and other mods can replace the same art. Prism cannot identify every loaded asset. Disable overlapping groups here. Prism never edits your mod collection.");
                 r.Paragraph("Native colour schemes and UI scales can change contrast and borders. Check both light and dark areas. No back-buffer capture, blur, refraction or external shaders are used.");
                 r.Paragraph("Restoring clears local approval. No reload is normally needed. If a conflict persists, disable Prism, close the affected window, reopen it and restart the game if necessary.");
-                if (r.Button("rollback","Restore original interface",colour:Gold)) Disable(true);
+                if (r.Button("rollback","Stop Prism and clear approval",colour:Gold)) Disable(true);
                 break;
             case 9: Profiles(c,ref r); break;
             case 10:
@@ -189,6 +191,7 @@ internal sealed partial class Feature
                     r.Value(g.Name,$"{s.Nodes} surfaces · {s.Status}",s.Conflicts>0?Gold:s.Nodes>0?Mint:Muted);
                 }
                 break;
+            case 12: PackPage(ref r); break;
             case 11:
                 Sync(ref r);
                 if (r.Toggle("plates","Inner backgrounds",settings.Panels)) { settings.Panels=!settings.Panels; Changed(); }
@@ -198,8 +201,8 @@ internal sealed partial class Feature
                 if (r.Toggle("checks","Checkbox background tint",settings.Checks)) { settings.Checks=!settings.Checks; Changed(); }
                 r.Paragraph("Appearance in the sidebar controls this plugin window. Native Windows and HUD Elements select the game surfaces.");
                 r.Line("Emergency command",Mint,true);
-                r.Paragraph("/sprism off removes the finish. /sprism restore also clears build approval. Your presets are retained.");
-                if (r.Button("emergency","Restore original interface",colour:Gold)) Disable(true);
+                r.Paragraph("/sprism off stops live styling. /sprism restore also clears approval. Remove imported packs separately in Penumbra.");
+                if (r.Button("emergency","Stop Prism and clear approval",colour:Gold)) Disable(true);
                 break;
         }
         r.End();
@@ -208,7 +211,7 @@ internal sealed partial class Feature
     {
         var s = Stats;
         var text = new System.Text.StringBuilder("Sentinel Prism ").AppendLine(typeof(Plugin).Assembly.GetName().Version?.ToString());
-        text.AppendLine($"Enabled {Enabled} | compatible {s.Compatible} | HUD {hud} | UI manager {mods} | quality {Active.Quality}");
+        text.AppendLine($"Enabled {Enabled} | pack only {settings.PackOnly} | compatible {s.Compatible} | HUD {hud} | UI manager {mods} | quality {Active.Quality}");
         text.AppendLine($"Surfaces {s.Nodes} | CPU sample {s.ScanMs:F3} ms | peak {s.PeakMs:F3} ms | plate bytes {s.TextureBytes}");
         foreach (var g in NativeCatalog.Groups)
         {

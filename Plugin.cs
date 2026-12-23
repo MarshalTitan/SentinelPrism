@@ -16,12 +16,13 @@ public sealed class Plugin : IDalamudPlugin
 
     public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework,
         IClientState client, IPlayerState player, ICondition condition, IObjectTable objects,
-        IAddonLifecycle addons, IGameGui gui, ITextureProvider textures, IPluginLog log)
+        IAddonLifecycle addons, IGameGui gui, ITextureProvider textures, IPluginLog log, IDataManager data)
     {
         var settings = pi.GetPluginConfig() as Settings ?? new();
         settings.Repair();
         var native = new NativePrism(pi, addons, gui, framework, log, textures);
         feature = new(settings, () => pi.SavePluginConfig(settings), native);
+        feature.PackServices(pi, data);
         try
         {
             host = new SentinelHost(pi, commands, "SentinelPrism", "Sentinel Prism", "/sprism",
@@ -112,6 +113,7 @@ internal sealed partial class Feature : IDisposable
         void Tick(IFramework _)
         {
             if (disposed) return;
+            PackTick();
             long now = Environment.TickCount64;
             if (saveAt != 0 && now >= saveAt) Flush();
             if (sampled != null && (recentlyOpen <= now || settings.Page is not (0 or 1 or 4 or 5 or 6))) ReleasePreview();
@@ -270,7 +272,7 @@ internal sealed partial class Feature : IDisposable
         if (revoke) settings.ApprovedBuild = "";
         native?.Restore();
         paused = true;
-        Changed(revoke ? "Original interface restored. Activation approval cleared." : "Native styling off.");
+        Changed(revoke ? "Prism reset. Remove any pack in Penumbra." : "Live styling off. Penumbra mods remain active.");
         Flush();
     }
     private void Edit(Finish f, bool independent = false)
@@ -301,6 +303,7 @@ internal sealed partial class Feature : IDisposable
             case "settings": Go(11); break;
             case "presets": Go(9); break;
             case "diagnostics": Go(10); break;
+            case "pack": Go(12); break;
             case "scan": BeginScan(); Go(10); break;
             case "stopscan": native?.Capture.Stop(); note = "Coverage sampling stopped."; Go(10); break;
             case "report": copyPending = true; Go(10); break;
@@ -335,6 +338,8 @@ internal sealed partial class Feature : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        candidates?.Dispose();
+        candidates = null;
         try { unregister?.Invoke(); } catch {}
         try { unregisterPalette?.Invoke(); } catch {}
         try { detach?.Invoke(); } finally

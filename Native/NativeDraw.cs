@@ -133,6 +133,7 @@ internal sealed unsafe partial class NativeDraw
         Configure(addonName, style, icons);
         if (addon == null || !style.Enabled) return;
         unit = addon;
+        if (style.PackOnly) return;
         var manager = &unit->UldManager;
         if (!Visible(unit->RootNode) || manager->LoadedState != AtkLoadState.Loaded ||
             !Valid(manager) || manager->BaseType != AtkUldManagerBaseType.Widget)

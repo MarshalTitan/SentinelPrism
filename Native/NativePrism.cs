@@ -179,7 +179,7 @@ internal sealed unsafe class NativePrism : IDisposable
             installed = next;
             bool wantsTextures = false;
             foreach (var p in byGroup.Values)
-                if (p.Enabled && (!p.Group.Hud || p.Group.Id == "map" && next.Icons)) { wantsTextures = true; break; }
+                if (!next.PackOnly && p.Enabled && (!p.Group.Hud || p.Group.Id == "map" && next.Icons)) { wantsTextures = true; break; }
             if (old == null || hadWindows != wantsTextures || (old with { Groups = next.Groups, IntervalMs = next.IntervalMs,
                     ReducedMotion = next.ReducedMotion, Speed = next.Speed }) != next)
             {
@@ -199,7 +199,7 @@ internal sealed unsafe class NativePrism : IDisposable
                         log.Warning("Prism could not allocate its native plates. Using native tint.");
                     }
                 }
-                else status = "Native HUD tint";
+                else status = next.PackOnly ? "Pack only · live changes off" : "Native HUD tint";
             }
         }
         if (next.Icons && atlas != null)
