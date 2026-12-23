@@ -2,11 +2,11 @@
   {
     "AcceptsFeedback": true,
     "ApplicableVersion": "any",
-    "AssemblyVersion": "0.1.5.0",
+    "AssemblyVersion": "0.2.0.0",
     "Author": "MTitan",
     "CanUnloadAsync": false,
     "DalamudApiLevel": 15,
-    "Description": "Choose Prism / Liquid Crystal under Appearance for a matching Sentinel window. Native FFXIV styling remains experimental and opt-in. In Settings, match native colours to the window to keep the original Liquid Crystal tint and accent. Open /sprism to review and enable your build. Use /sprism audit for diagnostics or /sprism pack for an optional Penumbra pack. Stop live styling with /sprism off and disable imported packs separately. In-game checks pending.",
+    "Description": "Liquid Crystal adds adaptive controls, UI Coverage, a local Deep UI Scan, optional pre-login styling and Hub controls. Focus changes keep native textures warm. Use /sprism auto, /sprism coverage and /sprism review. Native styling is opt-in and requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. Visual checks in FFXIV remain pending.",
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png",
     "InternalName": "SentinelPrism",
     "LoadPriority": 0,
@@ -21,13 +21,13 @@
       "ui",
       "appearance"
     ],
-    "TestingAssemblyVersion": "0.1.5.0",
+    "TestingAssemblyVersion": "0.2.0.0",
     "TestingDalamudApiLevel": 15,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.1.5.0/SentinelPrism.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.1.5.0/SentinelPrism.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.1.5.0/SentinelPrism.zip",
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.0.0/SentinelPrism.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.0.0/SentinelPrism.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.0.0/SentinelPrism.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1798038594
+    "LastUpdate": 1798068379
   }
 ]
