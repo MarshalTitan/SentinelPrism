@@ -26,6 +26,10 @@ internal sealed unsafe partial class NativeDraw
         float x = n->X;
         if (parent >= 0) x += unit->UldManager.NodeList[parent]->X;
         var sheet = Sheet(n);
+        // The right page may be positioned on a parent container. Only
+        // consult a verified member of this widget's own root node list.
+        if (parent < 0 && x < 220 && n->ParentNode != null && n->ParentNode != unit->RootNode &&
+            Present(&unit->UldManager, -1, n->ParentNode)) x += n->ParentNode->X;
         bool right = x >= 220 && n->Width >= 190 && n->Height >= 90;
         bool detail = sheet == Asset.Duty && n->Width >= 180 && n->Height >= 160;
         if (!detail && !(right && n->Type == NodeType.NineGrid)) return false;

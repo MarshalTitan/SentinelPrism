@@ -29,6 +29,7 @@ internal sealed unsafe partial class NativeDraw
         public Surface Kind;
         public bool Symbol, Cleared;
         public uint SourcePart, SourceSheet;
+        public ushort U, V, W, H;
     }
 
     private readonly struct Slice(AtkNineGridNode* grid)
@@ -218,6 +219,7 @@ internal sealed unsafe partial class NativeDraw
         {
             var n = manager->NodeList[i];
             if (i == largest || !Visible(n)) continue;
+            if (SpecialPanel(-1, i, n, style, plates)) continue;
             if (Framed && (FrameAsset(n) || Backing(n, 76, 30) && Full(primary, unit->RootNode) &&
                 n->Width == primary->Width && n->Height == primary->Height &&
                 n->X == primary->X && n->Y == primary->Y && n->ParentNode == primary->ParentNode))
@@ -278,6 +280,14 @@ internal sealed unsafe partial class NativeDraw
         }
         if (type == ComponentType.CheckBox)
         {
+            // Some visibility toggles, including headgear, expose their
+            // glyph as an image in a CheckBox instead of a Button.
+            if (iconSheet != null && !group.Hud && name is ("Character" or "CharacterClass"))
+                for (int j = 0; j < m->NodeListCount && budget-- > 0; ++j)
+                {
+                    var icon = m->NodeList[j];
+                    if (Visible(icon) && icon->Type == NodeType.Image) Symbol(parent, j, component, icon, style);
+                }
             if (group.Hud || !style.Checks || m->ComponentData == null) return;
             var b = (AtkComponentButton*)component;
             var data = (AtkUldComponentDataCheckBox*)m->ComponentData;
@@ -413,7 +423,9 @@ internal sealed unsafe partial class NativeDraw
             Child = child, ChildIndex = childIndex, NestedButton = nested, Type = n->Type,
             NodeId = n->NodeId, Original = new Paint(n), Before = grid == null ? default : new Slice(grid),
             Kind = kind, Symbol = symbol >= 0, Cleared = tint == TintOnly.HideChrome,
-            SourcePart = partId, SourceSheet = asset->AtkTexture.Resource->TexPathHash
+            SourcePart = partId, SourceSheet = asset->AtkTexture.Resource->TexPathHash,
+            U = list->Parts[partId].U, V = list->Parts[partId].V,
+            W = list->Parts[partId].Width, H = list->Parts[partId].Height
         };
         if (symbol >= 0 && (grid != null || iconSheet == null || symbol >= IconArt.Drawn)) return;
         var plate = symbol >= 0 ? iconSheet + symbol : plates == null ? null : plates + (int)kind;

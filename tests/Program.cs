@@ -39,10 +39,12 @@ f.CheckBuild("game/a");
 Require(!Call("on").Enabled,"No silent consent");
 f.Enable(true);
 Require(Call("status").Enabled && saves>0,"Enable");
+Require(f.Palette()=="5266CD|0898FF|1", "Linked HUD receives only the active colour pair and quality");
 Require(Call("off").Enabled==false && Call("on").Enabled,"Same build");
 Require(!Call("restore").Enabled && !Call("on").Enabled && s.ApprovedBuild.Length==0,"Restoration");
 f.Enable(true);
 f.CheckBuild("game/b");
+Require(f.Palette()=="", "Disabled Prism withdraws its HUD palette");
 Require(!s.Enabled && !Call("on").Enabled,"Patch fail closed");
 Require(f.Exchange("theme:unknown")=="" && f.Exchange("quality:9")=="" && f.Exchange("opacity:-2")=="" && f.Exchange("on;other")=="","Strict requests");
 Require(Call("opacity:0").Opacity==40 && Call("opacity:77").Opacity==77,"Opacity guard");
@@ -111,7 +113,8 @@ foreach(int q in Enumerable.Range(0,4))
         {
             var kind=(GlassAtlas.Surface)i;
             bool button=GlassAtlas.IsControl(kind);
-            var data=GlassAtlas.Render(style,button?64:side,button?32:side,kind);
+            var data=kind == GlassAtlas.Surface.Clear ? GlassAtlas.Render(style,8,8,kind)
+                : GlassAtlas.Render(style,button?64:side,button?32:side,kind);
             bytes+=data.Length;
         }
     Console.WriteLine($"Atlas {q} CPU-only {bytes/25} bytes, {clock.Elapsed.TotalMilliseconds/25:F3} ms/build (25 builds, no GPU)");
@@ -121,6 +124,7 @@ SurfaceFixChecks.Run();
 DropDownChecks.Run();
 OuterChecks.Run();
 IconChecks.Run();
+SurfaceFixChecks.CrystalControls();
 Parallel.For(0,4,i =>
 {
     var local = new Settings();

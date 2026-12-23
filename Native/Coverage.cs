@@ -8,7 +8,7 @@ namespace SentinelPrism;
 internal sealed partial class Coverage
 {
     internal readonly record struct Shape(string Scope, uint Node, NodeType Kind, int X, int Y,
-        ushort W, ushort H, uint Part, uint Sheet, string Result);
+        ushort W, ushort H, uint Part, uint Sheet, ushort U, ushort V, ushort Width, ushort Height, string Result);
 
     internal sealed class Sample
     {
@@ -82,7 +82,7 @@ internal sealed partial class Coverage
         {
             text.AppendLine($"{name} swap {s.Swaps} tint {s.Tints} clear {s.Hidden} conflict {s.Skips}");
             foreach (var part in s.Parts)
-                text.AppendLine($" {part.Scope}.{part.Node} {part.Kind} {part.X},{part.Y} {part.W}x{part.H} p{part.Part} {part.Sheet:X8} {part.Result}");
+                text.AppendLine($" {part.Scope}.{part.Node} {part.Kind} {part.X},{part.Y} {part.W}x{part.H} p{part.Part} {part.Sheet:X8} [{part.U},{part.V},{part.Width},{part.Height}] {part.Result}");
         }
     }
 }
@@ -106,7 +106,7 @@ internal sealed unsafe partial class NativeDraw
             if (!Visible(node)) continue;
             if (!IsComponent(node))
             {
-                if (pass == 0 && node->Width >= 80) DescribePart(sample, node, "root");
+                if (pass == 0 && (node->Width >= 80 || name is ("Character" or "CharacterClass") && node->Width is >= 12 and <= 28)) DescribePart(sample, node, "root");
                 continue;
             }
             var owner = (AtkComponentNode*)node;
@@ -115,7 +115,7 @@ internal sealed unsafe partial class NativeDraw
             var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
             if (pass == 0 ? type != ComponentType.Window :
                 type is not (ComponentType.Button or ComponentType.Tab or ComponentType.Base or
-                    ComponentType.RadioButton or ComponentType.DropDownList or ComponentType.ListItemRenderer)) continue;
+                    ComponentType.RadioButton or ComponentType.CheckBox or ComponentType.DropDownList or ComponentType.ListItemRenderer)) continue;
             string scope = $"{type}{node->NodeId}";
             for (int j = 0; j < m->NodeListCount && sample.Parts.Count < limit && budget-- > 0; ++j)
                 DescribePart(sample, m->NodeList[j], scope);
@@ -131,16 +131,18 @@ internal sealed unsafe partial class NativeDraw
             ref var u = ref undo[k];
             if (u.Node != n) continue;
             if (u.Symbol) return;
-            AddShape(sample, n, scope, u.SourcePart, u.SourceSheet, u.Cleared ? "clear" :
+            AddShape(sample, n, scope, u.SourcePart, u.SourceSheet, u.U, u.V, u.W, u.H, u.Cleared ? "clear" :
                 u.Borrowed == null ? "tint" : u.Kind.ToString());
             return;
         }
         var resource = Resource(n);
         if (resource == null || resource->IconId != 0 && resource->IconId != uint.MaxValue) return;
         uint part = n->Type == NodeType.Image ? ((AtkImageNode*)n)->PartId : ((AtkNineGridNode*)n)->PartId;
-        AddShape(sample, n, scope, part, resource->TexPathHash, "stock");
+        var list = n->Type == NodeType.Image ? ((AtkImageNode*)n)->PartsList : ((AtkNineGridNode*)n)->PartsList;
+        var src = list->Parts[part];
+        AddShape(sample, n, scope, part, resource->TexPathHash, src.U, src.V, src.Width, src.Height, "stock");
     }
 
-    private static void AddShape(Coverage.Sample sample, AtkResNode* n, string scope, uint part, uint sheet, string state)
-        => sample.Parts.Add(new(scope, n->NodeId, n->Type, (int)n->X, (int)n->Y, n->Width, n->Height, part, sheet, state));
+    private static void AddShape(Coverage.Sample sample, AtkResNode* n, string scope, uint part, uint sheet, ushort u, ushort v, ushort w, ushort h, string state)
+        => sample.Parts.Add(new(scope, n->NodeId, n->Type, (int)n->X, (int)n->Y, n->Width, n->Height, part, sheet, u, v, w, h, state));
 }

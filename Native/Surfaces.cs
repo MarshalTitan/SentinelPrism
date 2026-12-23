@@ -224,8 +224,8 @@ internal sealed unsafe partial class NativeDraw
         }
     }
 
-    private static bool Strip(AtkResNode* n) => Visible(n) && n->Color.A > 0 &&
-        n->Width is >= 72 and <= 1280 && n->Height is >= 14 and <= 44 && n->Width >= n->Height * 3 &&
+    private bool Strip(AtkResNode* n) => Visible(n) && n->Color.A > 0 &&
+        n->Width is >= 72 and <= 1280 && n->Height >= 14 && n->Height <= (name == "ActionMenu" ? 60 : 44) && n->Width >= n->Height * 3 &&
         (n->Type == NodeType.NineGrid || n->Type == NodeType.Image && Sheet(n) == Asset.Strip);
 
     private void Row(int parent, int index, AtkResNode* n, NativeStyle style, NativeAtlas.Plate* plates,
