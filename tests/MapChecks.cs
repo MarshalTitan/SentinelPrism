@@ -50,7 +50,9 @@ internal static unsafe partial class SurfaceFixChecks
         resource.TexPathHash = 0;
         foreach (string name in new[] { "FreeCompanyProfile", "FreeCompanyActivity", "FreeCompanyMember",
             "PcSearchDetail", "PcSearchSelectLocation", "InputSearchComment", "BlackList", "CWLSMember",
-            "CountDownSettingDialog", "Marker", "TofuList", "RetainerListSort", "RetainerSellList", "LovmPaletteEdit" })
+            "CountDownSettingDialog", "Marker", "TofuList", "RetainerListSort", "RetainerSellList", "LovmPaletteEdit",
+            "ShopExchangeCurrency", "ShopExchangeCurrencyDialog", "MerchantShop", "TeleportSetting", "ContentsInfoDetail",
+            "ContentsReplaySetting", "Dawn", "DawnStory", "DawnStoryMemberSelect" })
         {
             draw.Begin(&unit, Group(name), Style, plates, 20, name);
             Surface expected = name == "TofuList" ? Surface.Paper : Surface.Window;

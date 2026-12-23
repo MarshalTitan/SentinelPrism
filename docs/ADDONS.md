@@ -23,6 +23,22 @@ Use the exact addon name from the Dalamud draw event. The English window title a
 | World map | `travel` | `AreaMap` |
 | Fishing Log and Fish Guide | `gather` | `FishingNote` contains a map. `FishGuide2` is a separate window. |
 
+## Secondary controls in 0.1.3.0
+
+| Surface | What to check |
+| --- | --- |
+| Collection and spell tooltips | Enable Action and item tooltips. Look for `ActionDetail`, `Description`, `LovmActionDetail` and `XBMPetActionDetail`. Check that full text, diagrams and icons remain legible. |
+| Character and jobs | Compare Beastmaster in Classes/Jobs and Gear Set List. Check Recommended Gear, plates, sort arrows, gear list and the two discipline choices. A shared control may load a different resource in another window. |
+| Free Company and Search | Check `FreeCompanyProfile`, member pages and `FreeCompanyActivity` with a dropdown open. Include `SocialDetailA`, `SocialDetailB`, `PcSearchDetail`, `PcSearchSelectLocation`, `CWLSMember`, `BlackList` and `CountDownSettingDialog`. |
+| Retainers and shops | Open `RetainerSellList`, `RetainerListSort`, `RetainerSell`, `ShopExchangeCurrency` and its dialog. Check plus and minus without confirming a purchase or sale. Inspect the role of each button, including at the input limits. |
+| Travel | Compare the Aethernet map with Prism off and on. Inspect `TeleportSetting` separately. Check the zoom controls, dial and map at different scales. |
+| Duty and board | Check the two Duty Recorder choices and nested pages of `Dawn`, `DawnStory`, `DawnStoryMemberSelect` and `TofuList`. The preview and editor canvases retain their artwork. |
+| Timers and recipes | Check `ContentsInfoDetail` independently of Timers. Test search, paging and recipe categories without crafting. |
+
+For control identity see [CharacterClass](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonCharacterClass.cs), [Duty Finder](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonContentsFinder.cs), [the area map](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonAreaMap.cs), [the minimap](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonNaviMap.cs) and [Aethernet](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonTeleportTown.cs). The last one really is called `TelepotTown`.
+
+The [MainCommand table](https://github.com/xivapi/ffxiv-datamining/blob/5d45773d35a859bf2ea25c20616554cb508bc5ae/csv/en/MainCommand.csv) supplies icon numbers. [Circle buttons](https://github.com/MidoriKami/KamiToolKit/blob/57d93a0cb90456517bd11a44b16ab967eba25f15/UI/Nodes/Components/CircleButtonNode.cs), [numeric controls](https://github.com/MidoriKami/KamiToolKit/blob/57d93a0cb90456517bd11a44b16ab967eba25f15/UI/Nodes/Components/NumericInputNode.cs), [control names](https://github.com/emyxiv/Dresser/blob/39049a98d092dbc97a74a14078a187de9e6e307a/Dresser/Services/ImageGuiCrop.cs) and [labelled sheet regions](https://github.com/Sevii77/frost_ui/tree/234736159d70aa33d5755e0fa6575b0a927e61d3/vectors/uld) helped identify candidate controls. Those regions still need in-game confirmation. Prism draws its own artwork.
+
 ## Evidence and limits
 
 The [Gold Saucer parent](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonGoldSaucerInfo.cs) has separate child windows for [Card Decks](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonGSInfoCardDeck.cs), [Card List](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonGSInfoCardList.cs) and [Mahjong](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonGSInfoEmj.cs). The two sources differ on the capitalization of Mahjong, so both exact spellings are included. Likewise, [Social](https://github.com/aers/FFXIVClientStructs/blob/8de5337fa4288a68ff049247619d52a4c92fbaaa/FFXIVClientStructs/FFXIV/Client/UI/AddonSocial.cs) owns the tab selection and `PartyMemberList` is a separate candidate for the content.

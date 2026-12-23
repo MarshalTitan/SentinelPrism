@@ -20,7 +20,7 @@ internal sealed unsafe partial class NativeDraw
         extended = !Canvas;
         paper |= name is "Orchestrion" or "OrchestrionINN" or "OrchestrionFurniture" or "VVDFinder" or "VVDNotebook";
         rows |= popup || paper || GroupId is "social" or "configuration" or "activity" or "menus" or
-            "duties" or "blu" or "collection" or "character" or "equipment" or "progress" or "gather" or "market" or "retainer" || name == "TelepotTown";
+            "duties" or "blu" or "collection" or "character" or "equipment" or "progress" or "gather" or "market" or "retainer" or "shop" or "supply" || name is "TelepotTown" or "TeleportSetting";
     }
 
     // Only inspect an actual image/grid part, never a portrait, crest or
@@ -43,9 +43,13 @@ internal sealed unsafe partial class NativeDraw
     // only inside a verified Window component, never at the addon root.
     private static bool Inset(AtkResNode* layer, AtkResNode* face)
     {
-        if (!Visible(layer) || layer->Type != NodeType.Image || face->Width < 90 || face->Height < 55 ||
-            Math.Abs(layer->Width + 8 - face->Width) > 1 || Math.Abs(layer->Height + 16 - face->Height) > 1 ||
-            Math.Abs(layer->X - face->X - 4) > 1 || Math.Abs(layer->Y - face->Y - 4) > 1)
+        if (!Visible(layer) || layer->Type != NodeType.Image || face->Width < 90 || face->Height < 55)
+            return false;
+        // The measured inset can differ slightly when a skin uses a padded
+        // border. Only the window's dedicated gradient slot gets that margin.
+        int margin = layer->NodeId == 9 ? 4 : 1;
+        if (Math.Abs(layer->Width + 8 - face->Width) > margin || Math.Abs(layer->Height + 16 - face->Height) > margin ||
+            Math.Abs(layer->X - face->X - 4) > margin || Math.Abs(layer->Y - face->Y - 4) > margin)
             return false;
         var source = Resource(layer);
         // WindowA's inset is node 9. The resource may carry a sentinel ID

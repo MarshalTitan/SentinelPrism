@@ -19,7 +19,7 @@ internal sealed unsafe partial class NativeDraw
         foreach (string sheet in new[] { "WindowB", "Journal", "Journal_Frame", "Achievement", "AchievementInfo",
             "MonsterNoteBook", "XBMMonsterNotebook", "XBMMonsterBookDetail", "PvpProfile", "PvP", "Orchestrion", "OrchestrionSubWindow", "VVDFinder" })
             IconArt.RegisterSheet(result, sheet, Asset.Paper);
-        foreach (string sheet in new[] { "ListItemA", "ListItemB", "ListItemC", "ListItem", "ListItemPvP", "ActionMenu2", "ContentsNote", "TreeList", "MonsterNote", "MonsterNoteBook_Row", "GoldSaucerCardDeck" })
+        foreach (string sheet in new[] { "ListItemA", "ListItemB", "ListItemC", "ListItem", "ListItemPvP", "ActionMenu2", "ActionContents", "ContentsNote", "TreeList", "MonsterNote", "MonsterNoteBook_Row", "GoldSaucerCardDeck" })
             IconArt.RegisterSheet(result, sheet, Asset.Strip);
         foreach (string sheet in new[] { "TabButtonA", "TabButtonB", "TabButtonC", "RadioButtonA", "RadioButtonC", "RadioButtonD" })
             IconArt.RegisterSheet(result, sheet, Asset.Tab);
@@ -46,7 +46,8 @@ internal sealed unsafe partial class NativeDraw
         "GSInfoEditDeck" or "ContentsNote" or "GatheringNote" or "ActionMenu" or "LovmPaletteEdit"
         or "ContentsFinder" or "ContentsFinderSetting" or "RaidFinder" or "AOZNotebook" or "CharacterTitle"
         or "RetainerSellList" or "RetainerListSort" or "PcSearchSelectLocation" or "FreeCompanyActivity"
-        or "FreeCompanyProfile" or "FreeCompanyRank" or "TofuList";
+        or "FreeCompanyProfile" or "FreeCompanyRank" or "TofuList" or "ContentsInfoDetail" or "TeleportSetting"
+        or "Dawn" or "DawnStory" or "ContentsReplaySetting" or "ShopExchangeCurrency" or "MerchantShop";
     private NativeAtlas.Plate* iconSheet;
     private bool hasSymbols;
     internal bool Canvas { get; private set; }
@@ -210,8 +211,11 @@ internal sealed unsafe partial class NativeDraw
             var childType = ((AtkUldComponentInfo*)sub->Objects)->ComponentType;
             if (style.Tabs && childType is ComponentType.Tab or ComponentType.RadioButton)
                 Tab(parent, child, style, plates, now, ref budget, j);
-            else if (extended && style.Buttons && childType == ComponentType.Button)
-                Button(parent, j, child, style, plates, now, ref budget);
+            else if (extended && childType == ComponentType.Button)
+            {
+                if (style.Buttons) Button(parent, j, child, style, plates, now, ref budget);
+                else if (style.Tabs) SplitControl(parent, j, child, style, plates, now, ref budget);
+            }
             else if (extended && style.Buttons && childType == ComponentType.DropDownList)
                 NestedField(parent, j, child, style, plates, ref budget);
             else if (popup && style.Panels && childType is ComponentType.List or ComponentType.TreeList or ComponentType.Base)

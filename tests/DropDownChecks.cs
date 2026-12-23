@@ -58,7 +58,7 @@ internal static unsafe partial class SurfaceFixChecks
         Component(&owner, (AtkComponentBase*)&control, &controlType, nodes + 1, 2, 2);
         Manager(&unit.UldManager, nodes, 1);
         var frame = new NativeDraw();
-        foreach (string name in new[] { "ContentsNote", "MonsterNote", "GatheringNote", "ConfigSystem" })
+        foreach (string name in new[] { "ContentsNote", "MonsterNote", "GatheringNote", "ConfigSystem", "FreeCompanyActivity", "PcSearchDetail", "TeleportSetting", "ShopExchangeCurrency", "Dawn", "RetainerSellList" })
         {
             control.IsOpen = false;
             frame.Begin(&unit, Group(name), Style, plates, 10, name);

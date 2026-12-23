@@ -5,7 +5,7 @@ namespace SentinelPrism;
 
 internal static unsafe partial class IconArt
 {
-    private enum Sheet { Main, Category, Fishing, Circle, Toggle, Area, Mini, Stepper }
+    private enum Sheet { Main, Category, Fishing, Circle, Toggle, Area, Mini, Stepper, Gear, Recipe }
 
     internal static bool IsJob(int cell) => cell is >= 1 and <= 42 or Beastmaster;
 
@@ -18,6 +18,13 @@ internal static unsafe partial class IconArt
         "CWLSOrganize" or "FreeCompany" or "FreeCompanyMember" or "FreeCompanyProfile" or "FreeCompanyProfileEdit" or
         "FreeCompanyActivity" or "FreeCompanyStatus" or "FreeCompanyTopics" or "FreeCompanyMemberRankAssign" or
         "RetainerList" or "RetainerCharacter" or "RetainerListSort" or "LookingForGroup" or "LookingForGroupDetail" or
+        "Dawn" or "DawnStory" or "DawnStoryMemberSelect" or "DawnHelp" or
+        "Shop" or "InclusionShop" or "FreeShop" or "ShopExchangeItem" or "ShopExchangeItemDialog" or
+        "ShopCardDialog" or "CollectablesShop" or "ShopExchangeCurrency" or "ShopExchangeCurrencyDialog" or
+        "ShopExchangeCoin" or "MerchantShop" or "GrandCompanyExchange" or "SkyIslandExchange" or
+        "TripleTriadCoinExchange" or "FittingShop" or "FittingShopSetting" or "AWGrowthFragTrade" or
+        "MoogleCollection" or "MoogleCollectionRewardList" or "XBMContentsItemShop" or
+        "RecipeTree" or "RecipeMaterialList" or "RecipeProductList" or "CompanyCraftRecipeNoteBook" or
         "ConfigPartyListRoleSort" or "RecipeNote" or "ActionMenu" or "ContentsFinder" or "RaidFinder" or "VVDFinder";
 
     private static bool CommandWindow(string name) => name is "_MainCommand" or "_MainCross" or "SystemMenu" or "ActionMenu";
@@ -29,6 +36,8 @@ internal static unsafe partial class IconArt
         "AOZNotebook" or "AOZNotebookPresetList" or "AOZNotebookFilterSettings" or "XBMMonsterNotebook" or
         "XBMMonsterBookDetail" or "XBMMonsterNotebookDetail" or "XBMMonsterNotebookFilterSetting" or
         "GoldSaucerInfo" or "GSInfoMinionBattle" or "LovmPaletteEdit" or "LovmTypeInfo" or
+        "RecipeNoteSetting" or "RecipeNotePraticeSetting" or "Synthesis" or "SynthesisSimple" or
+        "SynthesisSimpleDialog" or "MasterPieceSupply" or "DailyQuestSupply" or "GrandCompanySupplyList" or
         "BlackList" or "BlackListInputMemo" or "MuteList" or "NgWordFilterList" or "NgWordFilterSetting" or
         "RetainerSell" or "RetainerSellList" or "RetainerHistory" or "RetainerInputString" or
         "InputNumeric" or "CountDownSettingDialog" or "FreeCompanyAction" or "FreeCompanyChest" or
@@ -64,7 +73,27 @@ internal static unsafe partial class IconArt
             var tabs = recipe->TabButtonImages;
             for (int i = 0; i < tabs.Length; i++)
                 if (tabs[i].Value == image) return i == 8 ? 0 : 8 + i;
-            if (recipe->RecipeFilterButtonImage == image) return 53;
+            if (recipe->RecipeFilterButtonImage == image)
+                return Sheets.GetValueOrDefault(resource->TexPathHash) == Sheet.Circle &&
+                    Circle(part->U, part->V, part->Width, part->Height) == Cog ? Cog : 53;
+            if (resource->IconId == 0 && parent != null && parent->OwnerNode != null &&
+                parent->OwnerNode->Component == parent && parent->UldManager.Objects != null &&
+                ((AtkUldComponentInfo*)parent->UldManager.Objects)->ComponentType == ComponentType.Button &&
+                node->Width <= 48 && node->Height <= 48 && node->Width * 2 >= node->Height && node->Height * 2 >= node->Width)
+            {
+                var button = (AtkComponentButton*)parent;
+                if (button == recipe->PreviousCategoryButton || button == recipe->PreviousPageButton) return 59;
+                if (button == recipe->NextCategoryButton || button == recipe->NextPageButton) return 58;
+                if (button == recipe->RecipeFilterButton) return Cog;
+                // Only a compact foreground symbol, never a button's caption or plate.
+                if (node != button->ButtonBGNode && node->Width <= 32 && node->Height <= 32 &&
+                    Sheets.GetValueOrDefault(resource->TexPathHash) == Sheet.Recipe)
+                {
+                    if (button == recipe->TrialSynthesisButton) return TrialCraft;
+                    if (button == recipe->QuickSynthesisButton) return Command(72);
+                    if (button == recipe->SynthesizeButton) return Command(22);
+                }
+            }
         }
 
         bool menu = CommandWindow(addonName);
@@ -89,6 +118,17 @@ internal static unsafe partial class IconArt
         if (addonName is "AreaMap" or "_NaviMap")
             return MapControl(addonName, unit, parent, node, sheet, part);
         if (sheet is Sheet.Mini or Sheet.Area or Sheet.Stepper) return -1;
+        if (sheet == Sheet.Recipe)
+        {
+            if (addonName != "RecipeNote" || part->Width != part->Height || part->Width is < 16 or > 48) return -1;
+            // Search artwork is on its own cell. Trial and quality emblems
+            // elsewhere on this sheet must keep their original state.
+            int x = 2 * part->U + part->Width, y = 2 * part->V + part->Height;
+            if (Math.Abs(x - 92) <= 4 && Math.Abs(y - 194) <= 4 ||
+                Math.Abs(x - 184) <= 8 && Math.Abs(y - 388) <= 8) return 0;
+            return -1;
+        }
+        if (sheet == Sheet.Gear) return addonName is "Character" or "CharacterClass" ? GearControl(part) : -1;
         if (sheet == Sheet.Toggle) return ToggleIcon(addonName, part);
         if (sheet == Sheet.Circle) return Circle(part->U, part->V, part->Width, part->Height);
         if (sheet == Sheet.Fishing ? !fishing : !menu) return -1;
@@ -96,6 +136,22 @@ internal static unsafe partial class IconArt
         if (sheet == Sheet.Fishing && addonName == "FishGuide2")
             return symbol switch { 51 => Command(50), 18 => Command(24), _ => symbol };
         return symbol;
+    }
+
+    // CharacterGearSet has four labelled cells on a 192 x 128 HR sheet.
+    // Accept the complete button or its inset, never an overlay or badge.
+    private static int GearControl(AtkUldPart* part)
+    {
+        int w = part->Width, h = part->Height;
+        int scale = Math.Max(w, h) > 32 ? 2 : 1;
+        if (Math.Min(w, h) < 24 * scale || Math.Max(w, h) > 32 * scale) return -1;
+        int x = (2 * part->U + w) / scale, y = (2 * part->V + h) / scale;
+        if (Math.Abs(y - 94) <= 4 && Math.Abs(x - 32) <= 4) return GlamourPlates;
+        if (Math.Abs(y - 30) > 4) return -1;
+        if (Math.Abs(x - 32) <= 4) return GearSetList;
+        if (Math.Abs(x - 96) <= 4) return UpdateGear;
+        if (Math.Abs(x - 160) <= 4) return RecommendedGear;
+        return -1;
     }
 
     // Logical and high-resolution ULD coordinates share a centre measured
@@ -107,6 +163,18 @@ internal static unsafe partial class IconArt
         if (w != part->Height || w is not (16 or 18 or 20 or 32 or 36 or 40)) return -1;
         int scale = w > 20 ? 2 : 1;
         int x = (2 * part->U + w) / scale, y = (2 * part->V + w) / scale;
+        if (name == "RecipeNote" && Math.Abs(y - 172) <= 2)
+        {
+            // Each tab has two 40px columns for its resting and selected mark.
+            return x switch
+            {
+                20 or 60 or 100 or 140 => 0,
+                180 or 220 => RecipeLevels,
+                260 or 300 => Command(2),
+                340 or 380 => Command(65),
+                _ => -1
+            };
+        }
         if (name is "FishGuide2" or "FishingNote")
         {
             if (Math.Abs(x - 280) > 2 && Math.Abs(x - 320) > 2) return -1;
@@ -139,9 +207,13 @@ internal static unsafe partial class IconArt
             if (button != map->ZoomInButton && button != map->ZoomOutButton) return -1;
             bool plus = button == map->ZoomInButton;
             if (sheet != Sheet.Mini) return -1;
-            int w = part->Width, scale = w > 28 ? 2 : 1;
-            int x = (2 * part->U + w) / scale, y = (2 * part->V + w) / scale;
-            if (!face && (Math.Abs(x - (plus ? 780 : 724)) > 2 || Math.Abs(y - 374) > 2)) return -1;
+            // A 28px crop can be either a full logical cell or the inset
+            // high-resolution face. Check both centres instead of using width.
+            int x = 2 * part->U + part->Width, y = 2 * part->V + part->Height;
+            int target = plus ? 780 : 724;
+            bool logical = Math.Abs(x - target) <= 2 && Math.Abs(y - 374) <= 2;
+            bool high = Math.Abs(x - 2 * target) <= 4 && Math.Abs(y - 748) <= 4;
+            if (!face && !logical && !high) return -1;
             return plus ? Plus : Minus;
         }
         if (name == "AreaMap" && sizeof(AddonAreaMap) == 0x7E0 && unit->Name[..8].SequenceEqual("AreaMap\0"u8))
@@ -186,7 +258,7 @@ internal static unsafe partial class IconArt
             };
         return (u, v) switch
         {
-            (0,0) => 49, (28,0) => 53, (56,0) => TitleSort, (84,0) => 68,
+            (0,0) => Cog, (28,0) => 53, (56,0) => TitleSort, (84,0) => 68,
             (112,0) => 56, (140,0) => 48, (168,0) => 59, (196,0) => 60, (224,0) => Command(32),
             (0,28) => 83, (28,28) => 66, (56,28) => Plus, (84,28) => 58,
             (112,28) => Command(67), (140,28) => 79, (168,28) => 80, (196,28) => 61,
@@ -276,6 +348,10 @@ internal static unsafe partial class IconArt
         RegisterSheet(result, "AreaMap", Sheet.Area);
         RegisterSheet(result, "NaviMap", Sheet.Mini);
         RegisterSheet(result, "NumericStepperB", Sheet.Stepper);
+        RegisterSheet(result, "CharacterGearSet", Sheet.Gear);
+        RegisterSheet(result, "CharacterGearset", Sheet.Gear);
+        RegisterSheet(result, "RecipeNoteBook", Sheet.Recipe);
+        RegisterSheet(result, "RecipeNotebook", Sheet.Recipe);
         return result;
     }
 

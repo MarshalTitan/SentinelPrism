@@ -6,9 +6,26 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. No game installation files or mod collections are written.
 
+## Changes in 0.1.3.0
+
+After updating, open **/sprism → Native Windows → Add all supported windows** for the broadest coverage. This is optional. It enables all window groups including ones you may have turned off. **Add windows and tooltips** limits the addition to 21 groups. Neither action enables Prism itself or changes HUD switches. Enable **HUD Elements → Minimap trim and controls** separately.
+
+- Crystal has distinct Beastmaster and Bestiary symbols. Main Commands, Titles sorting, Character controls, fishing and crafting navigation use original symbols where the game exposes a recognized image. Ability, item, mount, minion and portrait artwork remains native.
+- Buttons have a stronger curved edge with a highlight on focus or hover. Adjust **Glass Effects → Reflection**, **Hover brightness** and **Corner radius**. Use **Transparency** at zero for solid window and panel centres. Fades and disabled states still belong to the game.
+- The renderer replaces the texture on recognized controls during the native draw and restores it afterward. Matched redundant inset layers borrow a fully transparent texture to prevent a second square background. No screen-sized painted layer or replacement input handling is involved. Individually drawn controls, unique backgrounds, custom skins and unsupported panels can still look native.
+- The action tooltip group targets hover cards in the collection guides, Facewear, Fashion Accessories, Blue Magic, Bestiary, PvP and Verminion. Additional groups cover the hotbar editor, Company Profile, Search Info, Custom Location, Blacklist, Strategy Board, Signs, Countdown, retainer sorting and Markets. Numbers, signs, disabled states and editing remain under the original controls.
+- NPC shops and exchange dialogs, Teleport Settings, Timers details, Duty Recorder, Trust and Duty Support have separate checks. Duty Finder details can receive pale glass under dark text. Aethernet, world maps and Strategy Board drawings are excluded from broad panels. Preserve map tiles, labels, markers, weather and party portraits.
+- For optional linked bars install **Sentinel HUD 0.8.12.0** or later. In **/shud → Appearance → Sentinel Prism** select HP, MP or XP individually. For the extra XP strip, turn on **HUD Elements → Player → Show XP bar**. HUD keeps the original manual colours and can use them again if Prism disconnects. The game's own XP bar remains in place.
+
+### Collect missed windows during normal play
+
+With Prism enabled, run `/sprism scan`, close the settings window and play normally. The sample automatically stops after 15 minutes. Open or hover controls as usual. Run `/sprism report` to copy the readings. Review the clipboard and share only what you want to report. The sample survives closing the window and zoning. **Clear scan**, starting another scan or unloading Prism discards it.
+
+The report includes game build, appearance switches, known addon identifiers and bounded technical details such as node type, dimensions, texture hash and source rectangle. It never reads window text or captures pixels. There is no automatic upload. Unlisted identifiers are restricted to a public name table and never trigger styling. A report can identify a missing window or unmodified surface. It cannot prove the rendered colour, clipping or contrast. For a visual issue include the native colour scheme, UI scale and one cropped, redacted example if useful.
+
 ## Changes in 0.1.2.0
 
-**After updating**, open `/sprism` → **Native Windows** and click **Add character, logs, menus and duties** once. This adds Social and Popups alongside the previous groups. Existing selections stay saved. Individual switches for native buttons and inner backgrounds must be on to style the corresponding controls.
+The previous window selection added Social and Popups. Existing selections stay saved. Individual switches for native buttons and inner backgrounds must be on to style the corresponding controls.
 
 - Character and PvP job controls now receive separate single-symbol textures, including when the game fits an entire image into a small icon. Native art remains visible until the individual texture is ready. Turn off **Use Crystal class and job icons** to keep original class symbols while retaining custom menus, crafting tabs and fishing controls.
 - Menus can draw the title, command list and popup in separate windows. Dropdowns get a distinct open state and a darker backing. The original choices, arrows and navigation remain intact.
@@ -22,7 +39,7 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 - **Frame edges** are removed for the duration of a draw when a matching full window face was replaced. Canvas windows keep their native backing. The Fishing Log can still style its list rows independently. Short headings in the Challenge Log have their own treatment.
 - **Native Windows → Add character, logs, menus and duties** originally included 12 groups in one click. It keeps existing choices and leaves HUD and master activation unchanged. New candidates include PvP Character, PvP Profile, Companion, Gold Saucer, Duty Menu, Duty Recorder settings, Collection and both sides of Master's Bestiary. Recognized book and PvP pages use pale glass to preserve dark type.
 - **Crystal job, crafting, menu and fishing icons** can be switched off independently. Preview examples under **Theme Gallery**. The procedural designs use specific class/job identifiers, recipe controls and menu or fishing texture regions. Items, fish, actions, status effects and unknown images keep their original art.
-- **Diagnostics → Copy surface readings** includes counts per observed addon from the last two minutes. Look for swaps, hidden frame layers, active tabs, headings, icons and protected canvases. A window without a compatible replacement can still show native textures.
+- **Diagnostics → Copy coverage report** includes counts per observed addon from the last two minutes. Look for swaps, hidden frame layers, active tabs, headings, icons and protected canvases. A window without a compatible replacement can still show native textures.
 
 ## Install and try
 
@@ -42,14 +59,17 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 | `/sprism performance` | Quality and automatic reductions |
 | `/sprism presets` | Saved finishes and automatic links |
 | `/sprism diagnostics` | Readings from the loaded client |
+| `/sprism scan` | Start a local 15-minute sample while enabled |
+| `/sprism stopscan` | Stop early and keep this sample |
+| `/sprism report` | Open Diagnostics and copy current readings |
 
 ## Control and privacy
 
 - **Hub** supplies a dashboard card, Quick Launch and **Appearance → Native FFXIV Appearance** through `/shub prism`. It can request preview, activation, restore, palette, preset, quality, opacity and sync. The first activation on each recognized build requires confirmation inside Prism. Unrecognized headers block native styling.
 - **Appearance** in Prism changes the Sentinel settings window. Native palettes are independent unless colour synchronization is selected. Sync follows Prism's effective Sentinel palette and reduced motion. Choosing a specific native finish turns colour sync off.
 - **Profiles** links saved finishes to the last applied Sentinel Profile, current activity or local character, in that order. An applied profile takes priority over the others. Job categories cover crafting and gathering. Duty, field and PvP use client conditions. Changes over a linked finish are temporary until saved. Clipboard exports contain only validated cosmetic settings.
-- **Sentinel HUD** reserves overlapping gauge, target, tracker and party groups whenever loaded. Other HUD styling is limited to existing plates. No input, actions or overlay controls are injected.
-- **Diagnostics → Copy surface readings** is a local, manual operation. No automatic reports, screenshots, character names, chat, account numbers, profile names or credentials are included.
+- **Sentinel HUD** reserves overlapping gauge, target, tracker and party groups whenever loaded. Minimap controls can opt into Prism separately. The optional local HUD palette channel returns only two hexadecimal colours and a quality level. No input, actions or overlay controls are injected.
+- **Diagnostics → Copy coverage report** is a local, manual operation. No automatic reports, screenshots, character names, chat, account numbers, profile names or credentials are included.
 
 ## What the effects do
 

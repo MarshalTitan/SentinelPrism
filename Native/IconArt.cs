@@ -4,10 +4,14 @@ namespace SentinelPrism;
 
 internal static unsafe partial class IconArt
 {
-    internal const int Size = 32, Columns = 8, Rows = 21, Count = Columns * Rows;
+    internal const int Size = 32, Columns = 8, Rows = 22, Count = Columns * Rows;
     internal const int Width = Columns * Size, Height = Rows * Size;
 
     internal const int Beastmaster = 54, TitleSort = 55, Plus = 67, Minus = 85;
+
+    internal const int GearSetList = 77, UpdateGear = 56, RecommendedGear = 86, GlamourPlates = 87;
+
+    internal const int RecipeLevels = 88, TrialCraft = 89, Cog = 90;
 
     private static readonly (uint Icon, sbyte[] Art)[] Commands = CommandArt();
 
@@ -103,6 +107,11 @@ internal static unsafe partial class IconArt
         [4,5,20,5,20,19,4,19,4,5, -1,-1, 9,5,9,19, -1,-1, 12,9,17,9, -1,-1, 12,13,16,13], // document
         [4,6,7,6,10,16,19,16,21,9,8,9, -1,-1, 10,20,10,20, -1,-1, 18,20,18,20, -1,-1, 13,5,16,5], // cart
         [4,12,20,12], // minus
+        [4,6,8,4,10,7,13,7,15,4, -1,-1, 4,6,3,11,7,12,7,20,16,20,16,14, -1,-1, 10,12,13,15,20,7], // recommended gear
+        [8,6,16,6,16,20,8,20,8,6, -1,-1, 8,11,3,13,6,20, -1,-1, 16,11,21,13,18,20, -1,-1, 12,3,12,9, -1,-1, 10,14,14,14], // glamour plates
+        [4,20,4,16,8,16,8,12,12,12,12,8,16,8,16,4,20,4,20,20,4,20], // recipe levels
+        [5,20,13,12, -1,-1, 9,9,13,5,21,13,17,17,9,9, -1,-1, 4,4,4,9, -1,-1, 2,6,7,6], // trial synthesis
+        [4,10,7,9,6,6,9,7,10,4,14,4,15,7,18,6,17,9,20,10,20,14,17,15,18,18,15,17,14,20,10,20,9,17,6,18,7,15,4,14,4,10, -1,-1, 9,12,12,9,15,12,12,15,9,12], // settings
         .. Commands.Select(c => c.Art)
     ];
 

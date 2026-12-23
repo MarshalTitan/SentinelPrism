@@ -68,7 +68,7 @@ internal static class GlassAtlas
             color = Vector3.Min(color * .84f, new(.13f, .18f, .26f));
         }
         if (surface == Surface.Button) opacity = Math.Max(opacity, .92f);
-        if (surface == Surface.Panel) opacity *= .74f;
+        if (surface == Surface.Panel && opacity < 1f) opacity *= .74f;
         if (selected || surface is Surface.Inactive or Surface.Paper or Surface.Row)
             opacity = Math.Max(opacity, surface == Surface.Paper ? .98f : .94f);
         // Preserve the game's dark type on book and PvP pages. The selected

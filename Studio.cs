@@ -240,7 +240,7 @@ internal sealed partial class Feature
             if (r.Button("windowSet","Add windows and tooltips",colour:Mint))
             {
                 settings.AddWindowSet();
-                Changed("Selected 19 groups including tooltips, travel and retainers.");
+                Changed("Selected 21 groups including shops, travel, tooltips and retainers.");
             }
             if (r.Button("allWindows","Add all supported windows"))
             {
@@ -306,6 +306,7 @@ internal sealed partial class Feature
                 Shadow=r.Slider("shadow","Inner shadow",f.Shadow),
                 Rounding=r.Slider("corner","Corner radius",f.Rounding)
             };
+            r.Paragraph("At zero transparency, window and panel textures have a solid centre. Native fades stay active.");
             if (settings.Buttons || settings.Tabs) f=f with { Hover=r.Slider("hover","Hover brightness",f.Hover) };
             if (r.Toggle("motion","Reduced motion",f.ReducedMotion)) f=f with {ReducedMotion=!f.ReducedMotion};
             if (!f.ReducedMotion && f.Quality>0 && (settings.Buttons || settings.Tabs))

@@ -21,7 +21,7 @@ migration.Repair();
 Require(migration.CrystalIcons && migration.Groups.SetEquals(["item","chat"]),"Previous version groups preserved");
 migration.AddWindowSet();
 migration.AddWindowSet();
-Require(!migration.Enabled && migration.Groups.Count == 20 && migration.Groups.IsSupersetOf(["item","blu","confirm","market","retainer"]) && migration.Groups.Contains("social") && migration.Groups.Contains("context") && migration.Groups.Contains("chat") &&
+Require(!migration.Enabled && migration.Groups.Count == 22 && migration.Groups.IsSupersetOf(["item","blu","confirm","market","retainer","shop","supply"]) && migration.Groups.Contains("social") && migration.Groups.Contains("context") && migration.Groups.Contains("chat") &&
     migration.Groups.Contains("progress") && migration.Groups.Contains("gather"), "Window set is additive and cannot activate Prism");
 migration.CrystalJobIcons=false;
 Require(JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false,false) is

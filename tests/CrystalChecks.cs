@@ -16,6 +16,7 @@ internal static unsafe partial class SurfaceFixChecks
             Check(queue.Take() == id, $"Icon bit {id} must have independent identity");
         Check(queue.Empty && queue.Take() < 0 && IconArt.Count <= 256, "Bounded icon uploads");
         Check(!GlassAtlas.Render(Style, 8, 8, Surface.Clear).Any(x => x != 0), "Transparent inset plate");
+        Check(GlassAtlas.Render(Style with { Opacity = 1 }, 80, 80, Surface.Panel)[4 * 3240 + 3] == 255, "Zero transparency uses a solid panel face");
         foreach (var kind in new[] { Surface.Button, Surface.Inactive, Surface.Selected })
         {
             Surface hot = GlassAtlas.Highlight(kind, .60f, Style);
@@ -100,7 +101,7 @@ internal static unsafe partial class SurfaceFixChecks
         nodes[3] = (AtkResNode*)&icon;
         Component(&owner,(AtkComponentBase*)&button,&info,nodes+1,3,25);
         Manager(&unit.UldManager,nodes,1);
-        foreach (string name in new[] { "CharacterClass", "ContentsFinder" })
+        foreach (string name in new[] { "CharacterClass", "ContentsFinder", "ContentsReplaySetting", "ShopExchangeCurrency", "RecipeNote" })
         {
             frame.Begin(&unit, Group(name), Style, plates, 10, name);
             Check(track.PartsList == &plates[(int)Surface.Inactive].List &&

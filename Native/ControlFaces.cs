@@ -39,15 +39,15 @@ internal sealed unsafe partial class NativeDraw
     }
 
     // In these two windows the segmented control is one Button. The wide
-    // unselected track and sliding half-width face are separate visual nodes.
+    // unselected track and sliding segment are separate visual nodes.
     // Rely on native positioning and visibility, never infer a selection from
     // its left/right order or change either half's hit area.
     private bool SplitControl(int parent, int child, AtkComponentBase* cm, NativeStyle style,
         NativeAtlas.Plate* plates, long now, ref int budget)
     {
-        if (name is not ("CharacterClass" or "Character" or "ContentsFinder" or "RaidFinder")) return false;
+        if (Canvas) return false;
         var owner = (AtkResNode*)cm->OwnerNode;
-        if (owner->Width is < 120 or > 1100 || owner->Height is < 12 or > 64) return false;
+        if (owner->Width is < 68 or > 1100 || owner->Height is < 12 or > 64) return false;
         var m = &cm->UldManager;
         bool typed = unit->IsReady && (
             name == "CharacterClass" && sizeof(AddonCharacterClass) == 0x8D8 &&
@@ -59,13 +59,14 @@ internal sealed unsafe partial class NativeDraw
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
         {
             var n = m->NodeList[j];
-            if (!Visible(n) || n->Width < 48 || n->Height is < 10 or > 64 || n->Color.A == 0 ||
+            if (!Visible(n) || n->Width < 28 || n->Height is < 10 or > 64 || n->Color.A == 0 ||
                 n->Type is not (NodeType.Image or NodeType.NineGrid)) continue;
             var texture = Resource(n);
             if (texture == null || texture->IconId is not (0 or uint.MaxValue) ||
                 !typed && Sheet(n) != Asset.Split) continue;
             float ratio = (float)n->Width / owner->Width;
-            bool thumb = ratio is >= .40f and <= .60f;
+            bool thumb = ratio is >= .40f and <= .60f ||
+                name == "RecipeNote" && ratio is >= .26f and <= .38f;
             if (!thumb && (ratio is < .80f or > 1.12f)) continue;
             found = true;
             if (!style.Tabs || plates == null) continue;

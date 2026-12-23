@@ -60,7 +60,7 @@ internal static unsafe partial class SurfaceFixChecks
         frame.Restore();
         icons[IconArt.Plus].List = icons[IconArt.Minus].List = list;
         var original = input;
-        foreach (string name in new[] { "RetainerSell", "InputNumeric", "ConfigSystem", "CountDownSettingDialog", "PcSearchDetail" })
+        foreach (string name in new[] { "RetainerSell", "InputNumeric", "ConfigSystem", "CountDownSettingDialog", "PcSearchDetail", "TeleportSetting", "ShopExchangeCurrencyDialog" })
         {
             frame.Begin(&unit, Group(name), Style, plates, 15, name, icons);
             Check(plus.PartsList == &icons[IconArt.Plus].List && minus.PartsList == &icons[IconArt.Minus].List &&

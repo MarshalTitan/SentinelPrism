@@ -200,6 +200,25 @@ internal static unsafe class IconChecks
         Require(IconArt.Match("Character", &image) == 62, "Preview eye");
         resource.TexPathHash = IconArt.PathHash("ui/uld/Character.tex");
         Require(IconArt.Match("Character", &image) < 0, "Do not repaint arbitrary equipment artwork");
+        resource.TexPathHash = IconArt.PathHash("ui/uld/CharacterGearSet_hr1.tex");
+        part.Width = 32; part.Height = 30;
+        part.U = part.V = 0;
+        Require(IconArt.Match("Character", &image) == IconArt.GearSetList, "Gear set list");
+        part.U = 32;
+        Require(IconArt.Match("Character", &image) == IconArt.UpdateGear, "Update gear");
+        part.U = 64;
+        Require(IconArt.Match("Character", &image) == IconArt.RecommendedGear, "Recommended gear");
+        part.U = 0; part.V = 32;
+        Require(IconArt.Match("Character", &image) == IconArt.GlamourPlates, "Glamour plates");
+        part.U = 32;
+        Require(IconArt.Match("Character", &image) < 0, "Unknown lower gear cell preserved");
+        resource.TexPathHash = ~IconArt.PathHash("ui/uld/charactergearset.tex");
+        part.Width = 54; part.Height = 50;
+        part.U = 133; part.V = 5;
+        Require(IconArt.Match("CharacterClass", &image) == IconArt.RecommendedGear &&
+            IconArt.Match("ActionMenu", &image) < 0, "Inset HR gear cell, scoped to Character");
+        part.Width = part.Height = 16;
+        Require(IconArt.Match("Character", &image) < 0, "Small gear badge excluded");
         resource.TexPathHash = IconArt.PathHash("ui/uld/ToggleButton_hr1.tex");
         part.Width = part.Height = 20;
         part.U = 130; part.V = 0;
@@ -241,6 +260,61 @@ internal static unsafe class IconChecks
         cm->OwnerNode = &parent;
         cm->UldManager.Objects = (AtkUldObjectInfo*)&type;
         button.ButtonBGNode = node;
+        recipe = default;
+        unit = (AtkUnitBase*)&recipe;
+        unit->Flags1A1 = 1;
+        "RecipeNote\0"u8.CopyTo(unit->Name);
+        resource.TexPathHash = IconArt.PathHash("ui/uld/CircleButtons.tex");
+        part.U = 0;
+        recipe.RecipeFilterButtonImage = &image;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == IconArt.Cog, "Recipe filter cog");
+        recipe.RecipeFilterButtonImage = null;
+        recipe.PreviousCategoryButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 59, "Previous crafting category");
+        recipe.PreviousCategoryButton = null;
+        recipe.NextCategoryButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 58, "Next crafting category");
+        recipe.NextCategoryButton = null;
+        recipe.PreviousPageButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 59, "Previous crafting page");
+        recipe.PreviousPageButton = null;
+        recipe.NextPageButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 58, "Next crafting page");
+        recipe.NextPageButton = null;
+        resource.TexPathHash = IconArt.PathHash("ui/uld/RecipeNoteBook_hr1.tex");
+        part.U = 36; part.V = 87; part.Width = part.Height = 20;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == 0, "Recipe search");
+        part.U = 62; part.V = 103;
+        recipe.TrialSynthesisButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) < 0, "Preserve synthesis backing");
+        button.ButtonBGNode = null;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == IconArt.TrialCraft, "Trial synthesis emblem");
+        recipe.TrialSynthesisButton = null;
+        recipe.QuickSynthesisButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == IconArt.Command(72), "Quick synthesis emblem");
+        recipe.QuickSynthesisButton = null;
+        recipe.SynthesizeButton = &button;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) == IconArt.Command(22), "Synthesis emblem");
+        recipe.SynthesizeButton = null;
+        Require(IconArt.Match("RecipeNote", &image, cm, unit) < 0, "Unrelated recipe ornament");
+        resource.TexPathHash = IconArt.PathHash("ui/uld/ToggleButton.tex");
+        part.U = 80; part.V = 76;
+        Require(IconArt.Match("RecipeNote", &image) == IconArt.RecipeLevels, "Recipe levels toggle");
+        part.U = 140;
+        Require(IconArt.Match("RecipeNote", &image) == IconArt.Command(2), "Bag tab");
+        part.U = 160;
+        Require(IconArt.Match("RecipeNote", &image) == IconArt.Command(65), "Special recipe tab");
+        part.U = part.V = 0; part.Width = part.Height = 28;
+        resource.TexPathHash = IconArt.PathHash("ui/uld/CircleButtons.tex");
+        foreach (string panel in new[] { "Dawn", "DawnStory", "DawnStoryMemberSelect", "ShopExchangeCurrency", "MerchantShop" })
+        {
+            Require(IconArt.Match(panel, &image) == IconArt.Cog, "Settings control on " + panel);
+            resource.IconId = 62143;
+            Require(IconArt.Match(panel, &image) == IconArt.Beastmaster, "Job on " + panel);
+            resource.IconId = 0;
+        }
+        button.ButtonBGNode = node;
+
         AddonAreaMap map = default;
         map.ZoomInButton = &button;
         unit = (AtkUnitBase*)&map;
@@ -276,6 +350,8 @@ internal static unsafe class IconChecks
         Require(IconArt.Match("_NaviMap", &image, cm, unit) < 0, "Unrelated minimap icon excluded");
         part.U = 710;
         Require(IconArt.Match("_NaviMap", &image, cm, unit) == IconArt.Minus, "Typed minimap zoom out");
+        part.U = 355; part.V = 180; part.Width = part.Height = 14;
+        Require(IconArt.Match("_NaviMap", &image, cm, unit) == IconArt.Minus, "Logical minimap zoom out");
         unit->Name[0] = 0;
         Require(IconArt.Match("_NaviMap", &image, cm, unit) < 0, "Wrong map unit excluded");
     }
