@@ -146,7 +146,10 @@ internal static unsafe class IconChecks
         part.U = 88;
         Require(IconArt.Match("FishingNote", &image) == 52, "Fishing records");
         part.U = 116;
-        Require(IconArt.Match("FishGuide2", &image) == 18, "Fishing rod");
+        Require(IconArt.Match("FishGuide2", &image) == IconArt.Command(24), "Fishing rod");
+        part.U = 60;
+        Require(IconArt.Match("FishGuide2", &image) == IconArt.Command(50), "Fish records");
+        part.U = 116;
         Require(IconArt.Match("_MainCommand", &image) < 0, "No cross-addon sheet matches");
         resource.TexPathHash++;
         Require(IconArt.Match("FishGuide2", &image) < 0, "Identical UVs on unrelated textures excluded");
@@ -197,5 +200,83 @@ internal static unsafe class IconChecks
         Require(IconArt.Match("Character", &image) == 62, "Preview eye");
         resource.TexPathHash = IconArt.PathHash("ui/uld/Character.tex");
         Require(IconArt.Match("Character", &image) < 0, "Do not repaint arbitrary equipment artwork");
+        resource.TexPathHash = IconArt.PathHash("ui/uld/ToggleButton_hr1.tex");
+        part.Width = part.Height = 20;
+        part.U = 130; part.V = 0;
+        Require(IconArt.Match("FishGuide2", &image) == IconArt.Command(24), "Fishing toggle");
+        part.U = 150; part.V = 20;
+        Require(IconArt.Match("FishGuide2", &image) == 50 &&
+            IconArt.Match("CharacterClass", &image) == -1, "Spearfishing toggle scoped to fishing");
+        part.Width = part.Height = 40;
+        part.U = 260; part.V = 40;
+        Require(IconArt.Match("FishGuide2", &image) == 50, "Doubled spearfishing toggle");
+        part.U = 340;
+        Require(IconArt.Match("FishGuide2", &image) == -1, "Unknown shared toggle cells preserved");
+        part.Width = part.Height = 18;
+        part.U = 64; part.V = 40;
+        Require(IconArt.Match("CharacterClass", &image) == 65, "Combat disciplines");
+        part.U = 100;
+        Require(IconArt.Match("CharacterClass", &image) == IconArt.Command(22), "Trade disciplines");
+        part.Width = part.Height = 28;
+        part.U = 56; part.V = 0;
+        resource.TexPathHash = IconArt.PathHash("ui/uld/CircleButtons.tex");
+        foreach (string panel in new[] { "CrossWorldLinkshell", "CWLSMember", "CWLSOrganize", "FreeCompany",
+            "FreeCompanyMember", "FreeCompanyActivity", "BlackList", "RetainerList", "RetainerListSort", "PcSearchDetail" })
+        {
+            part.U = 56;
+            Require(IconArt.Match(panel, &image) == IconArt.TitleSort, "Shared sort icon on " + panel);
+            part.U = 112;
+            Require(IconArt.Match(panel, &image) == 56, "Shared refresh icon on " + panel);
+        }
+        resource.IconId = 62423;
+        Require(IconArt.Match("FreeCompanyMember", &image) == IconArt.Beastmaster &&
+            IconArt.Match("PcSearchSelectClass", &image) == IconArt.Beastmaster &&
+            IconArt.Match("BlackList", &image) < 0, "Job glyphs scoped to member and search windows");
+        resource.IconId = 0;
+
+        AtkUldComponentInfo type = new() { ComponentType = ComponentType.Button };
+        AtkComponentButton button = default;
+        AtkComponentBase* cm = (AtkComponentBase*)&button;
+        AtkComponentNode parent = new() { Component = cm };
+        cm->OwnerNode = &parent;
+        cm->UldManager.Objects = (AtkUldObjectInfo*)&type;
+        button.ButtonBGNode = node;
+        AddonAreaMap map = default;
+        map.ZoomInButton = &button;
+        unit = (AtkUnitBase*)&map;
+        unit->Flags1A1 = 1;
+        "AreaMap\0"u8.CopyTo(unit->Name);
+        part.U = 28;
+        resource.TexPathHash = IconArt.PathHash("ui/uld/NumericStepperB.tex");
+        Require(IconArt.Match("AreaMap", &image, cm, unit) == IconArt.Plus, "Typed world map zoom in");
+        part.U = 0;
+        Require(IconArt.Match("AreaMap", &image, cm, unit) < 0, "Mismatched world map button and stepper face");
+        map.ZoomInButton = null;
+        map.ZoomOutButton = &button;
+        Require(IconArt.Match("AreaMap", &image, cm, unit) == IconArt.Minus, "Typed world map zoom out");
+        map.ZoomOutButton = null;
+        map.MapUpButton = &button;
+        resource.TexPathHash = IconArt.PathHash("ui/uld/AreaMap.tex");
+        Require(IconArt.Match("AreaMap", &image, cm, unit) == 60, "Parent map button");
+        Require(IconArt.Match("AreaMap", &image, null, unit) < 0, "Map canvas image excluded");
+        map.MapUpButton = null;
+        Require(IconArt.Match("AreaMap", &image, cm, unit) < 0, "Unknown world map button excluded");
+
+        AddonNaviMap mini = default;
+        mini.ZoomInButton = &button;
+        unit = (AtkUnitBase*)&mini;
+        unit->Flags1A1 = 1;
+        "_NaviMap\0"u8.CopyTo(unit->Name);
+        part.U = 766; part.V = 360;
+        resource.TexPathHash = IconArt.PathHash("ui/uld/NaviMap_hr1.tex");
+        Require(IconArt.Match("_NaviMap", &image, cm, unit) == IconArt.Plus, "Typed minimap zoom in");
+        button.ButtonBGNode = null;
+        mini.ZoomInButton = null;
+        mini.ZoomOutButton = &button;
+        Require(IconArt.Match("_NaviMap", &image, cm, unit) < 0, "Unrelated minimap icon excluded");
+        part.U = 710;
+        Require(IconArt.Match("_NaviMap", &image, cm, unit) == IconArt.Minus, "Typed minimap zoom out");
+        unit->Name[0] = 0;
+        Require(IconArt.Match("_NaviMap", &image, cm, unit) < 0, "Wrong map unit excluded");
     }
 }
