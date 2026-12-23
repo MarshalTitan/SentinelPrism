@@ -24,6 +24,7 @@ internal sealed unsafe class NativePrism : IDisposable
 
     private readonly record struct Reading(long At, int Replacements, int Tints, int Hidden,
         int Active, int Tabs, int Headings, int Icons, bool Canvas, bool Frame, int Buttons, int Popups, int Insets);
+    internal readonly Coverage Capture = new();
     private readonly Dictionary<string, Reading> recent = new(StringComparer.Ordinal);
     internal void AppendDetails(System.Text.StringBuilder text)
     {
@@ -180,7 +181,7 @@ internal sealed unsafe class NativePrism : IDisposable
             foreach (var p in byGroup.Values)
                 if (p.Enabled && !p.Group.Hud) { wantsTextures = true; break; }
             if (old == null || hadWindows != wantsTextures || (old with { Groups = next.Groups, IntervalMs = next.IntervalMs,
-                    ReducedMotion = next.ReducedMotion, Speed = next.Speed, Hover = next.Hover }) != next)
+                    ReducedMotion = next.ReducedMotion, Speed = next.Speed }) != next)
             {
                 hadWindows = wantsTextures;
                 nextBuild = now + Math.Clamp(next.IntervalMs, 100, 2000);
@@ -226,7 +227,14 @@ internal sealed unsafe class NativePrism : IDisposable
 
     private void OnDraw(AddonEvent type, AddonArgs args)
     {
-        if (!byName.TryGetValue(args.AddonName, out var probe)) return;
+        bool sample = type == AddonEvent.PreDraw && !disposed && !faulted && requested != null &&
+            Capture.Running && framework.IsInFrameworkUpdateThread;
+        if (!byName.TryGetValue(args.AddonName, out var probe))
+        {
+            if (sample) Capture.Unlisted(args.AddonName);
+            return;
+        }
+        if (sample && !probe.Enabled) Capture.Disabled(args.AddonName);
         if (type == AddonEvent.PreDraw && (!probe.Enabled || requested == null || disposed || faulted)) return;
         var addr = args.Addon.Address;
         if (addr == 0) return;
@@ -255,6 +263,11 @@ internal sealed unsafe class NativePrism : IDisposable
             free.Begin(unit, probe.Group, active, atlas == null ? null : atlas.Plates, now, args.AddonName,
                 atlas == null ? null : atlas.Icons);
             atlas?.Request(free.RequestedIcons);
+            if (sample && !probe.Group.Hud)
+            {
+                try { Capture.Inspect(free, args.AddonName, now); }
+                catch { Capture.Stop(); log.Warning("Prism paused local coverage sampling."); }
+            }
             recent[args.AddonName] = new(now, free.Replaced, free.Count - free.Replaced - free.Hidden,
                 free.Hidden, free.ActiveTabs, free.TabsDrawn, free.Headings, free.SymbolsDrawn, free.Canvas, free.Framed,
                 free.ButtonsDrawn, free.PopupFrames, free.Insets);

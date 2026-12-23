@@ -5,7 +5,7 @@ namespace SentinelPrism;
 
 internal sealed unsafe partial class NativeDraw
 {
-    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab, List, Button }
+    private enum Asset { Unknown, Shell, Gradient, Paper, Strip, Tab, List, Button, Split, Tip, Spellbook, Duty }
     private static readonly Dictionary<uint, Asset> Known = Index();
     private static Dictionary<uint, Asset> Index()
     {
@@ -19,27 +19,37 @@ internal sealed unsafe partial class NativeDraw
         foreach (string sheet in new[] { "WindowB", "Journal", "Journal_Frame", "Achievement", "AchievementInfo",
             "MonsterNoteBook", "XBMMonsterNotebook", "XBMMonsterBookDetail", "PvpProfile", "PvP", "Orchestrion", "OrchestrionSubWindow", "VVDFinder" })
             IconArt.RegisterSheet(result, sheet, Asset.Paper);
-        foreach (string sheet in new[] { "ListItemA", "ListItemB", "ListItemC", "ListItem", "ContentsNote", "TreeList", "MonsterNote", "MonsterNoteBook_Row", "GoldSaucerCardDeck" })
+        foreach (string sheet in new[] { "ListItemA", "ListItemB", "ListItemC", "ListItem", "ListItemPvP", "ActionMenu2", "ContentsNote", "TreeList", "MonsterNote", "MonsterNoteBook_Row", "GoldSaucerCardDeck" })
             IconArt.RegisterSheet(result, sheet, Asset.Strip);
-        foreach (string sheet in new[] { "TabButtonA", "TabButtonB", "TabButtonC" })
+        foreach (string sheet in new[] { "TabButtonA", "TabButtonB", "TabButtonC", "RadioButtonA", "RadioButtonC", "RadioButtonD" })
             IconArt.RegisterSheet(result, sheet, Asset.Tab);
-        foreach (string sheet in new[] { "ListA", "ListB", "ContextMenu", "MenuA" })
+        foreach (string sheet in new[] { "ListA", "ListB", "ListPvP", "ContextMenu", "MenuA" })
             IconArt.RegisterSheet(result, sheet, Asset.List);
         foreach (string sheet in new[] { "ButtonA", "ButtonA_Custom", "ButtonB" })
             IconArt.RegisterSheet(result, sheet, Asset.Button);
+        foreach (string sheet in new[] { "ToggleButton", "ToggleButtonSwitch" })
+            IconArt.RegisterSheet(result, sheet, Asset.Split);
+        foreach (string sheet in new[] { "ItemDetail", "ActionDetail", "Description", "ToolTip" })
+            IconArt.RegisterSheet(result, sheet, Asset.Tip);
+        foreach (string suffix in new[] { "_Corner", "_H", "_V", "_HV", "" })
+            IconArt.RegisterSheet(result, "AOZNotebookBg" + suffix, Asset.Spellbook);
+        IconArt.RegisterSheet(result, "AOZNotebookIndexBg", Asset.Spellbook);
+        IconArt.RegisterSheet(result, "ContentsFinderDisplay", Asset.Duty);
         return result;
     }
 
     private string name = "";
     private bool rows, paper;
     private bool LogSection => name is "MonsterNote" or "GSInfoCardDeck" or "GSInfoCardList" or
-        "GSInfoEditDeck" or "ContentsNote" or "GatheringNote";
+        "GSInfoEditDeck" or "ContentsNote" or "GatheringNote" or "ActionMenu" or "LovmPaletteEdit"
+        or "ContentsFinder" or "ContentsFinderSetting" or "RaidFinder" or "AOZNotebook" or "CharacterTitle";
     private NativeAtlas.Plate* iconSheet;
     internal bool Canvas { get; private set; }
     internal bool Framed { get; private set; }
     internal int Replaced { get; private set; }
     internal int Hidden { get; private set; }
-    internal ulong RequestedIcons { get; private set; }
+    private GlyphSet requestedIcons;
+    internal GlyphSet RequestedIcons => requestedIcons;
     internal int SymbolsDrawn { get; private set; }
     internal int TabsDrawn { get; private set; }
     internal int ActiveTabs { get; private set; }
@@ -49,7 +59,7 @@ internal sealed unsafe partial class NativeDraw
     {
         name = addonName;
         Replaced = Hidden = SymbolsDrawn = TabsDrawn = ActiveTabs = Headings = 0;
-        RequestedIcons = 0;
+        requestedIcons = default;
         Framed = false;
         Canvas = name is "AreaMap" or "FishingNote" or "_NaviMap";
         paper = name is "PvPCharacter" or "Achievement" or "AchievementInfo"
@@ -58,10 +68,7 @@ internal sealed unsafe partial class NativeDraw
         rows = paper || name is "FishingNote" or "ContentsNote" or "FishGuide2" or "GoldSaucerInfo" or
             "ConfigCharacter" or "ConfigSystem" or "ConfigLog" or "RecipeNote" or "ContentsFinderMenu";
         ConfigureControls();
-        iconSheet = style.Icons && name is ("Character" or "CharacterClass" or "CharacterInspect" or "GearSetList"
-            or "PvPCharacter" or "PvpProfile" or "PvpProfileAction" or "_MainCommand" or "_MainCross"
-            or "SystemMenu" or "ConfigPartyListRoleSort" or "RecipeNote" or "FishingNote" or "FishGuide2")
-            ? icons : null;
+        iconSheet = style.Icons && IconArt.Supports(name) ? icons : null;
     }
 
     // Only the selected part's path hash is inspected. No path strings or
@@ -69,7 +76,7 @@ internal sealed unsafe partial class NativeDraw
     private static Asset Sheet(AtkResNode* n)
     {
         var resource = Resource(n);
-        if (resource == null || resource->IconId != 0) return Asset.Unknown;
+        if (resource == null || resource->IconId is not (0 or uint.MaxValue)) return Asset.Unknown;
         return Known.GetValueOrDefault(resource->TexPathHash);
     }
 
@@ -80,8 +87,10 @@ internal sealed unsafe partial class NativeDraw
     private static bool Full(AtkResNode* n, AtkResNode* owner) =>
         owner->Width >= 64 && owner->Height >= 30 && n->Width >= .90f * owner->Width &&
         n->Height >= .90f * owner->Height && n->Width <= 1.1f * owner->Width && n->Height <= 1.1f * owner->Height;
-    private void Hide(int parent, int index, NativeStyle style)
-        => PaintGrid(parent, index, Surface.Window, style, null, 0, tint:TintOnly.HideChrome);
+    // Replace the borrowed backing too. Some native timelines recalculate
+    // composite alpha during draw, exposing an otherwise hidden square inset.
+    private void Hide(int parent, int index, NativeStyle style, NativeAtlas.Plate* plates)
+        => PaintGrid(parent, index, Surface.Clear, style, plates, 0, tint:TintOnly.HideChrome);
 
     private void Frame(int parent, AtkComponentBase* component, NativeStyle style, NativeAtlas.Plate* plates, ref int budget)
     {
@@ -118,11 +127,11 @@ internal sealed unsafe partial class NativeDraw
             if (Inset(layer, primary))
             {
                 int prior = Hidden;
-                Hide(parent, i, style);
+                Hide(parent, i, style, plates);
                 Insets += Hidden - prior;
             }
             else if (FrameAsset(layer) || Backing(layer, 64, 30) && Full(layer, primary))
-                Hide(parent, i, style);
+                Hide(parent, i, style, plates);
         }
     }
 
@@ -147,12 +156,12 @@ internal sealed unsafe partial class NativeDraw
         {
             var n = m->NodeList[j];
             if (!Visible(n) || n->Color.A == 0 || n->Type is not (NodeType.Image or NodeType.NineGrid)) continue;
-            bool named = Sheet(n) == Asset.Tab;
+            bool named = Sheet(n) is Asset.Tab or Asset.Split;
             bool wide = n->Width >= 32 && n->Height is >= 12 and <= 64 && n->Width > n->Height &&
                 (owner->Width == 0 || n->Width >= owner->Width * .62f);
             if (Canvas && n->Height > 48 || !named && !(n->Type == NodeType.NineGrid &&
                 (wide || n == button->ButtonBGNode && n->Width >= 32 && n->Height >= 14))) continue;
-            if (named && (n->Width < 24 || n->Height < 10)) continue;
+            if (named && (n->Width < 24 || n->Height < 10 || n->Width <= n->Height)) continue;
             PaintGrid(parent, j, selected ? Surface.Selected : Surface.Inactive, style, plates, glow, child);
         }
         if (Count > before) { TabsDrawn++; if (selected) ActiveTabs++; }
@@ -162,10 +171,10 @@ internal sealed unsafe partial class NativeDraw
     {
         int cell = IconArt.Match(name, (AtkImageNode*)n, cm, unit);
         if (cell < 0 || cell >= IconArt.Drawn || cell >= IconArt.Count || iconSheet == null) return;
-        if (!style.JobIcons && name is not ("RecipeNote" or "FishingNote" or "FishGuide2" or "_MainCommand" or "_MainCross" or "SystemMenu")) return;
+        if (!style.JobIcons && IconArt.IsJob(cell) && name is not ("RecipeNote" or "FishingNote" or "FishGuide2")) return;
         if (iconSheet[cell].List.PartCount == 0)
         {
-            RequestedIcons |= 1UL << cell;
+            requestedIcons.Add(cell);
             return;
         }
         PaintGrid(parent, j, Surface.Button, style, null, 0, child, symbol:cell);
@@ -224,7 +233,8 @@ internal sealed unsafe partial class NativeDraw
     {
         if (!Strip(n)) return;
         int before = Count;
-        PaintGrid(parent, index, paper ? Surface.Paper : selected ? Surface.Selected : Surface.Row,
+        bool heading = name is "ContentsFinder" or "RaidFinder" && parent >= 0 && child <= CategoryBase;
+        PaintGrid(parent, index, paper || heading ? Surface.Paper : selected ? Surface.Selected : Surface.Row,
             style, plates, 0, child);
         if (Count > before) Headings++;
     }
@@ -299,6 +309,11 @@ internal sealed unsafe partial class NativeDraw
         bool selected = type == ComponentType.ListItemRenderer && list->SelectedItemIndex >= 0 &&
             ((AtkComponentListItemRenderer*)cm)->ListItemIndex == list->SelectedItemIndex;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
-            Row(parent, j, m->NodeList[j], style, plates, child, selected);
+        {
+            var part = m->NodeList[j];
+            if (iconSheet != null && Visible(part) && part->Type == NodeType.Image)
+                Symbol(parent, j, cm, part, style, child);
+            Row(parent, j, part, style, plates, child, selected);
+        }
     }
 }

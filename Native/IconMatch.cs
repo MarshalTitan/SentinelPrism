@@ -5,17 +5,33 @@ namespace SentinelPrism;
 
 internal static unsafe partial class IconArt
 {
-    private enum Sheet { Main, Category, Fishing }
+    private enum Sheet { Main, Category, Fishing, Circle }
+
+    internal static bool IsJob(int cell) => cell is >= 1 and <= 42 or Beastmaster;
+
+    private static bool JobWindow(string name) => name is "Character" or "CharacterClass" or "CharacterInspect" or
+        "GearSetList" or "GearSetPreview" or "GearSetView" or "RegistGearSetList" or
+        "PvPCharacter" or "PvPProfile" or "PvpProfile" or "PvpProfileAction" or
+        "ConfigPartyListRoleSort" or "RecipeNote" or "ActionMenu" or "ContentsFinder" or "RaidFinder" or "VVDFinder";
+
+    private static bool CommandWindow(string name) => name is "_MainCommand" or "_MainCross" or "SystemMenu" or "ActionMenu";
+
+    internal static bool Supports(string name) => JobWindow(name) || CommandWindow(name) ||
+        name is "CharacterTitle" or "CharacterTitleSelect" or "ConfigCharacter" or "ConfigSystem" or
+        "FishingNote" or "FishGuide2" or "ContentsFinderMenu" or "ContentsFinderSetting" or
+        "MountNoteBook" or "MinionNoteBook" or "OrnamentNoteBook" or "GlassSelect" or
+        "AOZNotebook" or "AOZNotebookPresetList" or "AOZNotebookFilterSettings" or "XBMMonsterNotebook" or
+        "XBMMonsterBookDetail" or "XBMMonsterNotebookDetail" or "XBMMonsterNotebookFilterSetting" or
+        "GoldSaucerInfo" or "GSInfoMinionBattle" or "LovmPaletteEdit" or "LovmTypeInfo" or
+        "BannerList" or "Social" or "FriendList" or "PlayerSearch" or "MonsterNote" or
+        "ContentsNote" or "GatheringNote" or "Orchestrion" or "AreaMap" or "PartyMemberList";
 
     // Only identify controls whose original meaning is established by a named
     // field, a ClassJob icon resource or an exact sprite sheet and cell. Never
     // infer meaning from display position, localized labels or child ordering.
     internal static int Match(string addonName, AtkImageNode* image, AtkComponentBase* parent = null, AtkUnitBase* unit = null)
     {
-        if (addonName is not ("RecipeNote" or "Character" or "CharacterClass" or "CharacterInspect" or
-            "PvPCharacter" or "PvPProfile" or "PvpProfile" or "PvpProfileAction" or "GearSetList" or "ConfigPartyListRoleSort" or
-            "_MainCommand" or "_MainCross" or "SystemMenu" or "FishingNote" or "FishGuide2"))
-            return -1;
+        if (!Supports(addonName)) return -1;
         var node = (AtkResNode*)image;
         if (node == null || node->Type != NodeType.Image || (node->NodeFlags & NodeFlags.Visible) == 0 ||
             node->Width is < 8 or > 96 || node->Height is < 8 or > 96)
@@ -39,25 +55,67 @@ internal static unsafe partial class IconArt
             if (recipe->RecipeFilterButtonImage == image) return 53;
         }
 
-        bool menu = addonName is "_MainCommand" or "_MainCross" or "SystemMenu";
+        bool menu = CommandWindow(addonName);
         bool fishing = addonName is "FishingNote" or "FishGuide2";
-        if (!menu)
+        bool settings = addonName is "ConfigCharacter" or "ConfigSystem";
+
+        // Full paths are a fallback for ULD textures loaded with IconId == 0.
+        // A nonzero ID always wins, including unrelated and future resources.
+        if (menu || settings)
         {
-            // ULD may load the texture by full path without setting IconId.
-            // A nonzero ID is authoritative even if it is not a known job.
+            int cmd = resource->IconId == 0 ? CommandPaths.GetValueOrDefault(resource->TexPathHash, -1)
+                : Command(resource->IconId);
+            if (cmd >= 0) return cmd;
+        }
+        if (JobWindow(addonName) || fishing)
+        {
             int job = resource->IconId == 0 ? JobPaths.GetValueOrDefault(resource->TexPathHash, -1)
                 : ClassJob(resource->IconId);
-            if (!fishing || job == 18) return job;
+            if (job >= 0 && (!fishing || job == 18)) return job;
         }
-        if (!Sheets.TryGetValue(resource->TexPathHash, out var sheet)) return -1;
-        if (fishing != (sheet == Sheet.Fishing)) return -1;
+        if (resource->IconId != 0 || !Sheets.TryGetValue(resource->TexPathHash, out var sheet)) return -1;
+        if (sheet == Sheet.Circle) return Circle(part->U, part->V, part->Width, part->Height);
+        if (sheet == Sheet.Fishing ? !fishing : !menu) return -1;
         return Cell(sheet, part->U, part->V, part->Width, part->Height);
+    }
+
+    // Exact stock CircleButtons cell origins, allowing ULD logical or doubled
+    // high-resolution coordinates. Timelines, active overlays and differently
+    // sized parts stay native. No guess based on button location in a window.
+    private static int Circle(int u, int v, int w, int h)
+    {
+        if (w != h || w is not (24 or 28 or 48 or 56)) return -1;
+        int scale = w > 28 ? 2 : 1;
+        if (u % scale != 0 || v % scale != 0) return -1;
+        u /= scale;
+        v /= scale;
+        if (w / scale == 24)
+            return (u, v) switch
+            {
+                (0,112) => 0, (24,112) => 66, (48,112) => 78, (72,112) => 63,
+                (96,112) => 65, (120,112) => 64, (144,112) => 71,
+                (0,136) => 70, (24,136) => 62, (48,136) => 57,
+                (72,136) => 69, (96,136) => Command(26),
+                _ => -1
+            };
+        return (u, v) switch
+        {
+            (0,0) => 49, (28,0) => 53, (56,0) => TitleSort, (84,0) => 68,
+            (112,0) => 56, (140,0) => 48, (168,0) => 59, (196,0) => 60, (224,0) => Command(32),
+            (0,28) => 83, (28,28) => 66, (56,28) => 67, (84,28) => 58,
+            (112,28) => Command(67), (140,28) => 79, (168,28) => 80, (196,28) => 61,
+            (0,56) => 62, (28,56) => 74, (56,56) => Command(36), (84,56) => 81,
+            (112,56) => 75, (140,56) => 76, (168,56) => Command(26), (196,56) => Command(87),
+            (56,84) => 56, (112,84) => 82, (140,84) => 77, (168,84) => 73, (196,84) => 84,
+            _ => -1
+        };
     }
 
     // Default, framed, gearset and illuminated variants. Restrict each range
     // to known rows; gaps and future classes retain their native artwork.
     internal static int ClassJob(uint icon) => icon switch
     {
+        62043 or 62143 or 62423 or 62843 => Beastmaster,
         >= 62001 and <= 62042 => (int)icon - 62000,
         >= 62101 and <= 62142 => (int)icon - 62100,
         >= 62801 and <= 62842 => (int)icon - 62800,
@@ -99,15 +157,24 @@ internal static unsafe partial class IconArt
 
     private static Dictionary<uint, int> JobTextureNames()
     {
-        var result = new Dictionary<uint, int>();
-        for (uint icon = 62001; icon <= 62842; icon++)
+        var ids = new Dictionary<uint, int>();
+        for (uint icon = 62001; icon <= 62843; icon++)
         {
             int job = ClassJob(icon);
-            if (job < 0) continue;
-            string path = FormattableString.Invariant($"ui/icon/062000/{icon:D6}");
+            if (job >= 0) ids.Add(icon, job);
+        }
+        return TexturePaths(ids, 62000);
+    }
+
+    private static Dictionary<uint, int> TexturePaths(Dictionary<uint, int> ids, int folder)
+    {
+        var result = new Dictionary<uint, int>();
+        foreach (var (icon, cell) in ids)
+        {
+            string path = FormattableString.Invariant($"ui/icon/{folder:D6}/{icon:D6}");
             uint standard = PathHash(path + ".tex"), high = PathHash(path + "_hr1.tex");
-            result[standard] = result[~standard] = job;
-            result[high] = result[~high] = job;
+            result[standard] = result[~standard] = cell;
+            result[high] = result[~high] = cell;
         }
         return result;
     }
@@ -118,6 +185,7 @@ internal static unsafe partial class IconArt
         RegisterSheet(result, "MainCommand_Icon", Sheet.Main);
         RegisterSheet(result, "MainCommandCategory_Icon", Sheet.Category);
         RegisterSheet(result, "FishingNoteBook", Sheet.Fishing);
+        RegisterSheet(result, "CircleButtons", Sheet.Circle);
         return result;
     }
 

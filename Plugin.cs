@@ -45,7 +45,14 @@ internal sealed partial class Feature : IDisposable
     private string economy = "", note = "", character = "", activity = "", profileKey = "", profileName = "", linked = "";
     private string build = "";
     private ThemeSpec? palette;
-    private Action? show, unregister, detach, openHub;
+    private Action? show, unregister, unregisterPalette, detach, openHub;
+    private bool copyPending, paletteUnavailable;
+    internal string Palette()
+    {
+        if (disposed || !Enabled || native != null && native.BuildKey.Length == 0) return "";
+        var chosen = Effective;
+        return FormattableString.Invariant($"{chosen.Tint:X6}|{chosen.Accent:X6}|{(economy.Length == 0 ? chosen.Quality : 0)}");
+    }
     private ITextureProvider? textures;
     private Finish? manual;
     private int previewIndex;
@@ -94,6 +101,13 @@ internal sealed partial class Feature : IDisposable
             unregister = ipc.UnregisterFunc;
         }
         catch { ipcUnavailable = true; }
+        try
+        {
+            var channel = pi.GetIpcProvider<string>("SentinelPrism.Appearance.v1.Palette");
+            channel.RegisterFunc(() => framework.IsInFrameworkUpdateThread ? Palette() : "");
+            unregisterPalette = channel.UnregisterFunc;
+        }
+        catch { paletteUnavailable = true; }
 
         void Tick(IFramework _)
         {
@@ -251,6 +265,7 @@ internal sealed partial class Feature : IDisposable
     }
     private void Disable(bool revoke)
     {
+        native?.Capture.Stop();
         settings.Enabled = false;
         if (revoke) settings.ApprovedBuild = "";
         native?.Restore();
@@ -286,9 +301,19 @@ internal sealed partial class Feature : IDisposable
             case "settings": Go(11); break;
             case "presets": Go(9); break;
             case "diagnostics": Go(10); break;
+            case "scan": BeginScan(); Go(10); break;
+            case "stopscan": native?.Capture.Stop(); note = "Coverage sampling stopped."; Go(10); break;
+            case "report": copyPending = true; Go(10); break;
             default: Go(0); break;
         }
         return true;
+    }
+    private void BeginScan()
+    {
+        if (!Enabled || native == null) { note = "Enable Prism before starting a scan."; return; }
+        if (native.Capture.Running) { note = "Scan already running."; return; }
+        native.Capture.Start(Environment.TickCount64);
+        note = "Scanning for 15 minutes. Close Prism and play normally.";
     }
     private NativeAppearance State() => new(1, Enabled, Effective.Theme, names, settings.Presets.Keys.ToArray(),
         Active.Quality, Active.Opacity, settings.Sync, !Enabled ? Summary() : paused ? "Waiting for character" :
@@ -311,6 +336,7 @@ internal sealed partial class Feature : IDisposable
         if (disposed) return;
         disposed = true;
         try { unregister?.Invoke(); } catch {}
+        try { unregisterPalette?.Invoke(); } catch {}
         try { detach?.Invoke(); } finally
         {
             try { native?.Dispose(); } finally { ReleasePreview(); Flush(); }

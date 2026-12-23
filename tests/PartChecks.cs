@@ -21,7 +21,7 @@ internal static unsafe partial class SurfaceFixChecks
         new Span<NativeAtlas.Plate>(icons, IconArt.Count).Clear();
         resource->IconId = 62119;
         frame.Begin(unit, Group("CharacterClass"), Style, plates, 90, "CharacterClass", icons);
-        Check(frame.RequestedIcons == (1UL << 19) && Same(&image, &original), "Use stock art during deferred upload");
+        Check(frame.RequestedIcons.Take() == 19 && Same(&image, &original), "Use stock art during deferred upload");
         frame.Restore();
         for (int id = 1; id <= 42; id++)
         {
@@ -39,7 +39,7 @@ internal static unsafe partial class SurfaceFixChecks
         Check(frame.Count == 0 && Same(&image, &original), "Icon opt-out");
         frame.Restore();
         frame.Begin(unit, Group("PvPCharacter"), Style with { JobIcons = false }, plates, 206, "PvPCharacter", icons);
-        Check(frame.Count == 0 && frame.RequestedIcons == 0 && Same(&image, &original), "Independent class icon switch");
+        Check(frame.Count == 0 && frame.RequestedIcons.Empty && Same(&image, &original), "Independent class icon switch");
         frame.Restore();
         image.Flags = ImageNodeFlags.AutoFit;
         var fitted = image;

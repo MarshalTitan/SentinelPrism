@@ -1,0 +1,76 @@
+using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using Surface = SentinelPrism.GlassAtlas.Surface;
+
+namespace SentinelPrism;
+
+internal sealed unsafe partial class NativeDraw
+{
+    private bool TipBacking(AtkResNode* n) => GroupId == "item" &&
+        n->Type == NodeType.Image && n->Width >= 100 && n->Height >= 38 &&
+        Sheet(n) is Asset.Tip or Asset.Shell;
+
+    // The book and the duty description are independent surfaces, even if
+    // they share a root with the rest of a window. Never use the dark navigation
+    // colour under the dark text of the duty description, or touch its banner.
+    private bool SpecialPanel(int parent, int index, AtkResNode* n, NativeStyle style, NativeAtlas.Plate* plates)
+    {
+        if (!style.Panels || !Visible(n) || n->Color.A == 0 || n->Type is not (NodeType.Image or NodeType.NineGrid) ||
+            n->Width < 120 || n->Height < 64 || n->Width > 4096 || n->Height > 4096) return false;
+        if (name == "AOZNotebook" && Sheet(n) == Asset.Spellbook)
+        {
+            PaintGrid(parent, index, Surface.Window, style, plates, 0);
+            return true;
+        }
+        if (name is not ("ContentsFinder" or "RaidFinder")) return false;
+        float x = n->X;
+        if (parent >= 0) x += unit->UldManager.NodeList[parent]->X;
+        var sheet = Sheet(n);
+        bool right = x >= 220 && n->Width >= 190 && n->Height >= 90;
+        bool detail = sheet == Asset.Duty && n->Width >= 180 && n->Height >= 160;
+        if (!detail && !(right && n->Type == NodeType.NineGrid)) return false;
+        // A fallback tint would darken the book if the texture upload failed.
+        if (plates != null) PaintGrid(parent, index, Surface.Paper, style, plates, 0);
+        return true;
+    }
+
+    // In these two windows the segmented control is one Button. The wide
+    // unselected track and sliding half-width face are separate visual nodes.
+    // Rely on native positioning and visibility, never infer a selection from
+    // its left/right order or change either half's hit area.
+    private bool SplitControl(int parent, int child, AtkComponentBase* cm, NativeStyle style,
+        NativeAtlas.Plate* plates, long now, ref int budget)
+    {
+        if (name is not ("CharacterClass" or "Character" or "ContentsFinder" or "RaidFinder")) return false;
+        var owner = (AtkResNode*)cm->OwnerNode;
+        if (owner->Width is < 120 or > 1100 || owner->Height is < 12 or > 64) return false;
+        var m = &cm->UldManager;
+        bool typed = unit->IsReady && (
+            name == "CharacterClass" && sizeof(AddonCharacterClass) == 0x8D8 &&
+            unit->Name[..15].SequenceEqual("CharacterClass\0"u8) && ((AddonCharacterClass*)unit)->TabsNode == (AtkComponentButton*)cm ||
+            name == "ContentsFinder" && sizeof(AddonContentsFinder) == 0x1910 &&
+            unit->Name[..15].SequenceEqual("ContentsFinder\0"u8) && ((AddonContentsFinder*)unit)->DutyTypeButton == (AtkComponentButton*)cm);
+        bool found = false;
+        bool focus = unit->FocusNode == owner || unit->CursorTarget == owner || unit->ComponentFocusNode == owner;
+        for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
+        {
+            var n = m->NodeList[j];
+            if (!Visible(n) || n->Width < 48 || n->Height is < 10 or > 64 || n->Color.A == 0 ||
+                n->Type is not (NodeType.Image or NodeType.NineGrid)) continue;
+            var texture = Resource(n);
+            if (texture == null || texture->IconId is not (0 or uint.MaxValue) ||
+                !typed && Sheet(n) != Asset.Split) continue;
+            float ratio = (float)n->Width / owner->Width;
+            bool thumb = ratio is >= .40f and <= .60f;
+            if (!thumb && (ratio is < .80f or > 1.12f)) continue;
+            found = true;
+            if (!style.Tabs || plates == null) continue;
+            bool enabled = (owner->NodeFlags & NodeFlags.Enabled) != 0;
+            float glow = enabled ? motion.Sample(unit->Id, owner->NodeId, now, focus || unit->CursorTarget == n, style) : 0;
+            int before = Count;
+            PaintGrid(parent, j, thumb ? Surface.Selected : Surface.Inactive, style, plates, glow * .35f, child);
+            if (before != Count) { TabsDrawn++; if (thumb) ActiveTabs++; }
+        }
+        return found;
+    }
+}

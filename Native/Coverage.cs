@@ -1,0 +1,146 @@
+using System.Text;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+
+namespace SentinelPrism;
+
+// One opt-in in-memory sample. Keep only value data from the same framework
+// draw, never addon text, path strings, icons, native addresses or player IDs.
+internal sealed partial class Coverage
+{
+    internal readonly record struct Shape(string Scope, uint Node, NodeType Kind, int X, int Y,
+        ushort W, ushort H, uint Part, uint Sheet, string Result);
+
+    internal sealed class Sample
+    {
+        internal long Next;
+        internal int Swaps, Tints, Hidden, Skips;
+        internal readonly HashSet<Shape> Parts = [];
+    }
+
+    private readonly Dictionary<string,Sample> windows = new(StringComparer.Ordinal);
+    private readonly HashSet<string> off = new(StringComparer.Ordinal), missing = new(StringComparer.Ordinal);
+    private long until;
+    private int samples;
+    private bool limited;
+    internal bool Running => Active(Environment.TickCount64);
+    internal bool Active(long now) => until != 0 && now < until;
+    internal string Summary => $"{windows.Count} sampled · {missing.Count} unlisted · {off.Count} off";
+    internal void Clear()
+    {
+        until = 0;
+        windows.Clear();
+        off.Clear();
+        missing.Clear();
+        samples = 0;
+        limited = false;
+    }
+    internal void Start(long now)
+    {
+        Clear();
+        until = now + 15 * 60_000;
+    }
+    internal void Stop() => until = 0;
+
+    internal void Unlisted(string name)
+    {
+        if (missing.Count < 128 && Other.Contains(name)) missing.Add(name);
+    }
+    internal void Disabled(string name)
+    {
+        if (off.Count < 128 && !windows.ContainsKey(name)) off.Add(name);
+    }
+
+    internal void Inspect(NativeDraw draw, string name, long now)
+    {
+        if (!Active(now)) return;
+        if (!windows.TryGetValue(name, out var sample))
+        {
+            if (windows.Count >= 128) { limited = true; return; }
+            windows.Add(name, sample = new());
+            off.Remove(name);
+        }
+        if (now < sample.Next) return;
+        sample.Next = now + 1600;
+        sample.Swaps = Math.Max(sample.Swaps, draw.Replaced);
+        sample.Tints = Math.Max(sample.Tints, draw.Count - draw.Replaced - draw.Hidden);
+        sample.Hidden = Math.Max(sample.Hidden, draw.Hidden);
+        sample.Skips = Math.Max(sample.Skips, draw.Conflicts);
+        if (samples >= 360) { limited = true; return; }
+        int before = sample.Parts.Count;
+        if (before < 18) draw.Describe(sample, Math.Min(18, before + 360 - samples));
+        samples += sample.Parts.Count - before;
+    }
+
+    internal void Append(StringBuilder text)
+    {
+        if (windows.Count + off.Count + missing.Count == 0 && !Running) return;
+        text.AppendLine($"Coverage v1 | {Summary} | running {Running} | limited {limited}");
+        text.AppendLine("Unlisted " + string.Join(" ", missing.Order(StringComparer.Ordinal)));
+        text.AppendLine("Disabled or reserved " + string.Join(" ", off.Order(StringComparer.Ordinal)));
+        text.AppendLine("Per-window peaks. Stock includes protected artwork. Parts are bounded samples.");
+        foreach (var (name, s) in windows.OrderBy(x => x.Value.Swaps).ThenBy(x => x.Key, StringComparer.Ordinal))
+        {
+            text.AppendLine($"{name} swap {s.Swaps} tint {s.Tints} clear {s.Hidden} conflict {s.Skips}");
+            foreach (var part in s.Parts)
+                text.AppendLine($" {part.Scope}.{part.Node} {part.Kind} {part.X},{part.Y} {part.W}x{part.H} p{part.Part} {part.Sheet:X8} {part.Result}");
+        }
+    }
+}
+
+internal sealed unsafe partial class NativeDraw
+{
+    // Prefer frame layers in the report, then broad backings and control faces.
+    // Only follow the same validated owner links as the renderer. No traversal
+    // of arbitrary ancestors or list data, and no dereferences after Restore.
+    internal void Describe(Coverage.Sample sample, int limit)
+    {
+        if (unit == null || Canvas || !Visible(unit->RootNode)) return;
+        var root = &unit->UldManager;
+        if (!Valid(root) || root->LoadedState != AtkLoadState.Loaded ||
+            root->BaseType != AtkUldManagerBaseType.Widget) return;
+        int budget = 2048;
+        for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < root->NodeListCount && sample.Parts.Count < limit && budget-- > 0; ++i)
+        {
+            var node = root->NodeList[i];
+            if (!Visible(node)) continue;
+            if (!IsComponent(node))
+            {
+                if (pass == 0 && node->Width >= 80) DescribePart(sample, node, "root");
+                continue;
+            }
+            var owner = (AtkComponentNode*)node;
+            if (!Ready(owner->Component, owner)) continue;
+            var m = &owner->Component->UldManager;
+            var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
+            if (pass == 0 ? type != ComponentType.Window :
+                type is not (ComponentType.Button or ComponentType.Tab or ComponentType.Base or
+                    ComponentType.RadioButton or ComponentType.DropDownList or ComponentType.ListItemRenderer)) continue;
+            string scope = $"{type}{node->NodeId}";
+            for (int j = 0; j < m->NodeListCount && sample.Parts.Count < limit && budget-- > 0; ++j)
+                DescribePart(sample, m->NodeList[j], scope);
+        }
+    }
+
+    private void DescribePart(Coverage.Sample sample, AtkResNode* n, string scope)
+    {
+        if (!Visible(n) || n->Type is not (NodeType.Image or NodeType.NineGrid) ||
+            n->Width < 12 || n->Height < 8 || n->Width > 8192 || n->Height > 8192) return;
+        for (int k = 0; k < Count; k++)
+        {
+            ref var u = ref undo[k];
+            if (u.Node != n) continue;
+            if (u.Symbol) return;
+            AddShape(sample, n, scope, u.SourcePart, u.SourceSheet, u.Cleared ? "clear" :
+                u.Borrowed == null ? "tint" : u.Kind.ToString());
+            return;
+        }
+        var resource = Resource(n);
+        if (resource == null || resource->IconId != 0 && resource->IconId != uint.MaxValue) return;
+        uint part = n->Type == NodeType.Image ? ((AtkImageNode*)n)->PartId : ((AtkNineGridNode*)n)->PartId;
+        AddShape(sample, n, scope, part, resource->TexPathHash, "stock");
+    }
+
+    private static void AddShape(Coverage.Sample sample, AtkResNode* n, string scope, uint part, uint sheet, string state)
+        => sample.Parts.Add(new(scope, n->NodeId, n->Type, (int)n->X, (int)n->Y, n->Width, n->Height, part, sheet, state));
+}

@@ -6,7 +6,7 @@ namespace SentinelPrism;
 // reads the back buffer. The live scene is visible through native alpha blending.
 internal static class GlassAtlas
 {
-    internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Count }
+    internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Clear, ButtonShine, SelectedShine, InactiveShine, Count }
 
     public static byte[] Render(NativeStyle style, int width, int height, bool button) =>
         Render(style, width, height, button ? Surface.Button : Surface.Window);
@@ -17,16 +17,33 @@ internal static class GlassAtlas
     internal static Vector3 Color(Vector3 v) => new(Clamp(v.X), Clamp(v.Y), Clamp(v.Z));
 
     internal static bool IsControl(Surface kind) =>
-        kind is Surface.Button or Surface.Selected or Surface.Inactive or Surface.Row;
+        kind is Surface.Button or Surface.Selected or Surface.Inactive or Surface.Row
+            or Surface.ButtonShine or Surface.SelectedShine or Surface.InactiveShine;
+
+    internal static Surface Highlight(Surface kind, float glow, NativeStyle style)
+        => glow < .045f || style.Reflection <= 0 || style.Hover <= 0 ? kind : kind switch
+        {
+            Surface.Button => Surface.ButtonShine,
+            Surface.Selected => Surface.SelectedShine,
+            Surface.Inactive => Surface.InactiveShine,
+            _ => kind,
+        };
 
     internal static float Radius(NativeStyle style, int width, int height, bool button)
-        => Math.Min(Math.Min(width, height) * .5f - 1, (button ? 11 : 17) * Clamp(style.Rounding));
+        => Math.Min(Math.Min(width, height) * .5f - 1, (button ? 15 : 19) * Clamp(style.Rounding));
 
     internal static byte[] Render(NativeStyle style, int width, int height, Surface surface)
     {
         if (width is < 8 or > 2048 || height is < 8 or > 2048)
             throw new ArgumentOutOfRangeException(nameof(width));
         var pixels = new byte[width * height * 4];
+        if (surface == Surface.Clear) return pixels;
+        bool hot = surface is Surface.ButtonShine or Surface.SelectedShine or Surface.InactiveShine;
+        surface = surface switch
+        {
+            Surface.ButtonShine => Surface.Button, Surface.SelectedShine => Surface.Selected,
+            Surface.InactiveShine => Surface.Inactive, _ => surface
+        };
         var selected = surface == Surface.Selected;
         var button = IsControl(surface);
         var quality = Math.Clamp(style.Quality, 0, 3);
@@ -45,7 +62,12 @@ internal static class GlassAtlas
         {
             Surface.Tooltip => .54f, Surface.Panel => .82f, Surface.Selected => 1.25f, _ => 1f
         });
-        if (surface == Surface.Tooltip) opacity = Math.Max(opacity, .92f);
+        if (surface == Surface.Tooltip)
+        {
+            opacity = Math.Max(opacity, .97f);
+            color = Vector3.Min(color * .84f, new(.13f, .18f, .26f));
+        }
+        if (surface == Surface.Button) opacity = Math.Max(opacity, .92f);
         if (surface == Surface.Panel) opacity *= .74f;
         if (selected || surface is Surface.Inactive or Surface.Paper or Surface.Row)
             opacity = Math.Max(opacity, surface == Surface.Paper ? .98f : .94f);
@@ -107,6 +129,22 @@ internal static class GlassAtlas
                     if (y >= height - 4 && x >= radius && x < width - radius)
                         fill = y == height - 4 ? new(.03f, .14f, .32f) : ice;
                     else fill = Vector3.Lerp(fill, ice, edge * .95f);
+                }
+                if (button && surface != Surface.Row && (!selected || y < height - 4))
+                {
+                    // A rounded upper reflection and a concave bottom shadow.
+                    // The hover plate has a second glint. All states are cached.
+                    float arc = 4 * u * (1 - u);
+                    float cap = Math.Clamp((.27f + .085f * arc - v) * 17, 0, 1);
+                    float crest = v - .115f - .045f * arc;
+                    float spec = MathF.Exp(-crest * crest * 470) * (.44f + .56f * arc);
+                    float gain = hot ? .32f * Clamp(style.Hover) : 0;
+                    float depth = Math.Max(0, v - .51f) * .82f * shadow;
+                    fill *= 1 - depth;
+                    float gloss = (.12f * cap + .13f * spec + gain * (cap + spec + .32f * edge)) * shine;
+                    fill = Vector3.Lerp(fill, ice, Clamp(gloss));
+                    if (v > .31f && v < .76f && inside > 2)
+                        fill = Vector3.Min(fill, selected ? new(.29f,.55f,.91f) : new(.34f,.43f,.59f));
                 }
                 int i = (y * width + x) * 4;
                 pixels[i] = Byte(fill.X);

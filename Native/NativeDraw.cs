@@ -26,6 +26,9 @@ internal sealed unsafe partial class NativeDraw
         public byte Wrap;
         public AtkUldPartsList* Borrowed;
         public Paint Original, Applied;
+        public Surface Kind;
+        public bool Symbol, Cleared;
+        public uint SourcePart, SourceSheet;
     }
 
     private readonly struct Slice(AtkNineGridNode* grid)
@@ -151,10 +154,11 @@ internal sealed unsafe partial class NativeDraw
             if (n->Type == NodeType.Image && iconSheet != null)
                 Symbol(-1, i, null, n, style);
             if (Canvas || group.Hud && !broadHud) continue;
+            if (SpecialPanel(-1, i, n, style, plates)) continue;
             if (popup)
             {
-                if (style.Panels && n->Width >= 48 && n->Height >= 12 &&
-                    (Sheet(n) == Asset.List || n->Type == NodeType.NineGrid &&
+                if ((style.Panels || group.Id == "item") && n->Width >= 48 && n->Height >= 12 &&
+                    (Sheet(n) == Asset.List || TipBacking(n) || n->Type == NodeType.NineGrid &&
                         (n->Height >= 32 || name is "ContextMenuTitle" or "AddonContextMenuTitle" ||
                          n->Height >= unit->RootNode->Height * .78f)))
                 {
@@ -164,7 +168,7 @@ internal sealed unsafe partial class NativeDraw
                 }
                 continue;
             }
-            if (rows && style.Panels && Strip(n) && n->Height < 40)
+            if (rows && style.Panels && Strip(n) && (n->Height < 40 || name == "ActionMenu"))
             {
                 Row(-1, i, n, style, plates);
                 continue;
@@ -187,7 +191,7 @@ internal sealed unsafe partial class NativeDraw
                 for (int i = 0; i < manager->NodeListCount && budget-- > 0; i++)
                 {
                     var n = manager->NodeList[i];
-                    if (Visible(n) && FrameAsset(n)) Hide(-1, i, style);
+                    if (Visible(n) && FrameAsset(n)) Hide(-1, i, style, plates);
                 }
             return;
         }
@@ -202,7 +206,7 @@ internal sealed unsafe partial class NativeDraw
         // stacking a second translucent shell over a matching window.
         bool duplicate = Framed && FrameAsset(primary) && Full(primary, unit->RootNode);
         if (duplicate)
-            Hide(-1, largest, style);
+            Hide(-1, largest, style, plates);
         else if (standalone || style.Panels || paper)
         {
             int before = Replaced;
@@ -217,7 +221,7 @@ internal sealed unsafe partial class NativeDraw
             if (Framed && (FrameAsset(n) || Backing(n, 76, 30) && Full(primary, unit->RootNode) &&
                 n->Width == primary->Width && n->Height == primary->Height &&
                 n->X == primary->X && n->Y == primary->Y && n->ParentNode == primary->ParentNode))
-                Hide(-1, i, style);
+                Hide(-1, i, style, plates);
             else if (style.Panels && (Backing(n, 96, 56) || paper && PaperImage(n)) &&
                 (paper || (long)n->Width * n->Height < best * .90))
                 PaintGrid(-1, i, paper ? Surface.Paper : Surface.Panel, style, plates, 0);
@@ -244,7 +248,11 @@ internal sealed unsafe partial class NativeDraw
             if (popup) Menu(parent,-1,component,style,plates,ref budget);
             else if (LogSection)
                 for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
-                    Row(parent, j, m->NodeList[j], style, plates);
+                {
+                    var piece = m->NodeList[j];
+                    if (!SpecialPanel(parent, j, piece, style, plates))
+                        Row(parent, j, piece, style, plates);
+                }
             return;
         }
         if (type == ComponentType.Window)
@@ -290,7 +298,8 @@ internal sealed unsafe partial class NativeDraw
         }
         if (type == ComponentType.Button)
         {
-            if (style.Buttons && !group.Hud) Button(parent, -1, component, style, plates, now, ref budget);
+            if (!group.Hud && style.Buttons) Button(parent, -1, component, style, plates, now, ref budget);
+            else if (!group.Hud && style.Tabs) SplitControl(parent, -1, component, style, plates, now, ref budget);
             return;
         }
         bool border = type == ComponentType.GaugeBar;
@@ -395,16 +404,20 @@ internal sealed unsafe partial class NativeDraw
             return;
         }
 
+        if (plates != null && symbol < 0 && tint == TintOnly.No)
+            kind = GlassAtlas.Highlight(kind, glow, style);
         ref var change = ref undo[Count];
         change = new Undo
         {
             Owner = owner, OwnerIndex = parent, Component = cm, Node = n, NodeIndex = index,
             Child = child, ChildIndex = childIndex, NestedButton = nested, Type = n->Type,
-            NodeId = n->NodeId, Original = new Paint(n), Before = grid == null ? default : new Slice(grid)
+            NodeId = n->NodeId, Original = new Paint(n), Before = grid == null ? default : new Slice(grid),
+            Kind = kind, Symbol = symbol >= 0, Cleared = tint == TintOnly.HideChrome,
+            SourcePart = partId, SourceSheet = asset->AtkTexture.Resource->TexPathHash
         };
         if (symbol >= 0 && (grid != null || iconSheet == null || symbol >= IconArt.Drawn)) return;
         var plate = symbol >= 0 ? iconSheet + symbol : plates == null ? null : plates + (int)kind;
-        if (tint == TintOnly.No && plate != null && plate->List.Parts != null &&
+        if ((tint is TintOnly.No or TintOnly.HideChrome) && plate != null && plate->List.Parts != null &&
             plate->List.PartCount == 1 &&
             (grid == null || grid->BlendMode == 0))
             change.Borrowed = &plate->List;
@@ -447,10 +460,10 @@ internal sealed unsafe partial class NativeDraw
         if (change.Borrowed != null)
         {
             // Preserve intentional disabled appearance on buttons and symbols.
-            if (kind is not (Surface.Button or Surface.Inactive) || owner == null ||
+            if (kind is not (Surface.Button or Surface.Inactive or Surface.ButtonShine or Surface.InactiveShine) || owner == null ||
                 (owner->NodeFlags & NodeFlags.Enabled) != 0)
                 change.Applied.ClearNativeTint();
-            Replaced++;
+            if (tint != TintOnly.HideChrome) Replaced++;
             if (symbol >= 0) SymbolsDrawn++;
         }
         change.Applied.Tint(addition, opacity);

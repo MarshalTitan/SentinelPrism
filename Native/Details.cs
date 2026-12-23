@@ -13,13 +13,14 @@ internal sealed unsafe partial class NativeDraw
     private void ConfigureControls()
     {
         ButtonsDrawn = PopupFrames = Insets = 0;
-        popup = GroupId == "context" || name is "SystemMenu" or "CharaCardEditMenu" or
+        popup = GroupId is "context" or "item" || name is "SystemMenu" or "CharaCardEditMenu" or
             "HousingSubmenu" or "SelectString" or "SelectIconString";
-        extended = popup || GroupId is "social" or "configuration" or "activity" or "menus" ||
-            name is "MonsterNote" or "GatheringNote" or "GatheringNoteSetting" or "MountSpeed" or
-                "VVDFinder" or "VVDNotebook" or "Orchestrion" or "OrchestrionPlayList" or "ContentsNote";
+        // Apply shared nested control rules across opted-in windows.
+        // Keep protected canvases out of this path.
+        extended = !Canvas;
         paper |= name is "Orchestrion" or "OrchestrionINN" or "OrchestrionFurniture" or "VVDFinder" or "VVDNotebook";
-        rows |= extended || paper;
+        rows |= popup || paper || GroupId is "social" or "configuration" or "activity" or "menus" or
+            "duties" or "blu" or "collection" or "character" or "equipment" or "progress" or "gather";
     }
 
     // Only inspect an actual image/grid part, never a portrait, crest or
@@ -47,13 +48,17 @@ internal sealed unsafe partial class NativeDraw
             Math.Abs(layer->X - face->X - 4) > 1 || Math.Abs(layer->Y - face->Y - 4) > 1)
             return false;
         var source = Resource(layer);
-        return source != null && source->IconId == 0 && Sheet(layer) is Asset.Gradient or Asset.Unknown;
+        // WindowA's inset is node 9. The resource may carry a sentinel ID
+        // when loaded by ULD path. Identity also requires the exact geometry.
+        return source != null && (source->IconId is 0 or uint.MaxValue || layer->NodeId == 9) &&
+            Sheet(layer) is Asset.Gradient or Asset.Unknown;
     }
 
     private void Button(int parent, int child, AtkComponentBase* cm, NativeStyle style, NativeAtlas.Plate* plates,
         long now, ref int budget)
     {
         var owner = (AtkResNode*)cm->OwnerNode;
+        if (SplitControl(parent, child, cm, style, plates, now, ref budget)) return;
         var button = (AtkComponentButton*)cm;
         var m = &cm->UldManager;
         bool focus = unit->FocusNode == owner || unit->ComponentFocusNode == owner || unit->CursorTarget == owner;
@@ -102,7 +107,7 @@ internal sealed unsafe partial class NativeDraw
             var n = m->NodeList[j];
             if (!Visible(n) || n->Width < 48 || n->Height < 14 ||
                 n->Type is not (NodeType.NineGrid or NodeType.Image)) continue;
-            bool known = Sheet(n) == Asset.List;
+            bool known = Sheet(n) == Asset.List || TipBacking(n);
             if (!known && (n->Type != NodeType.NineGrid || n->Height < 32 ||
                 n->Width < owner->Width * .78f || n->Height < owner->Height * .78f)) continue;
             long area = (long)n->Width * n->Height;

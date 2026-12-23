@@ -28,7 +28,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
     private readonly NativeStyle appearance;
     private byte[]? cpuSymbols;
     private readonly byte[] tile = new byte[IconArt.Size * IconArt.Size * 4];
-    private ulong pending, completed;
+    private GlyphSet pending, completed;
 
     internal NativeAtlas(NativeStyle style, ITextureProvider textures)
     {
@@ -44,6 +44,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
                 if (button && !style.Tabs && !style.Buttons && !style.Rails && !style.Panels) continue;
                 if (kind == GlassAtlas.Surface.Panel && !style.Panels && !style.Rails) continue;
                 int width = button ? 64 : side, height = button ? 32 : side;
+                if (kind == GlassAtlas.Surface.Clear) width = height = 8;
                 var rgba = GlassAtlas.Render(style, width, height, kind);
                 var plate = Plates + i;
                 Upload(textures, plate, rgba, width, height, kind.ToString());
@@ -65,21 +66,19 @@ internal sealed unsafe class NativeAtlas : IDisposable
 
     // Allocate only the glyphs actually requested by a visible native window.
     // Between draws, bound the upload cost and retain every cell until retirement.
-    internal void Request(ulong mask)
+    internal void Request(GlyphSet mask)
     {
-        if (Icons != null) pending |= mask & ~completed;
+        if (Icons != null) pending.Queue(mask, completed);
     }
 
     internal void Prepare(ITextureProvider textures)
     {
-        if (pending == 0 || Icons == null) return;
+        if (pending.Empty || Icons == null) return;
         cpuSymbols ??= IconArt.Render(appearance);
-        for (int i = 0; i < 5 && pending != 0; i++)
+        for (int i = 0; i < 5 && !pending.Empty; i++)
         {
-            int id = System.Numerics.BitOperations.TrailingZeroCount(pending);
-            ulong bit = 1UL << id;
-            completed |= bit;
-            pending &= ~bit;
+            int id = pending.Take();
+            completed.Add(id);
             if (id >= IconArt.Drawn) continue;
             IconArt.CopyCell(cpuSymbols, id, tile);
             var plate = Icons + id;

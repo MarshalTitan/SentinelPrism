@@ -36,7 +36,7 @@ internal sealed partial class Feature
                 for(int i=0;i<samples.Length;i++)
                 {
                     var surface=(GlassAtlas.Surface)i;
-                    if (surface is GlassAtlas.Surface.Button or GlassAtlas.Surface.Paper or GlassAtlas.Surface.Row) continue;
+                    if (surface is GlassAtlas.Surface.Button or GlassAtlas.Surface.Paper or GlassAtlas.Surface.Row || (int)surface >= (int)GlassAtlas.Surface.Clear) continue;
                     int w=surface switch { GlassAtlas.Surface.Window=>280, GlassAtlas.Surface.Panel=>176, _=>120 };
                     int h=surface switch { GlassAtlas.Surface.Window=>136, GlassAtlas.Surface.Panel=>72,
                         GlassAtlas.Surface.Tooltip=>60, _=>36 };

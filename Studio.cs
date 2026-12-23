@@ -148,6 +148,7 @@ internal sealed partial class Feature
             case 4: case 5: case 6: case 7: Design(c,ref r,page); break;
             case 8:
                 r.Value("Current build", build.Length==0?"Unavailable":Approved?"Approved locally":"Requires opt-in");
+                r.Value("HUD palette",paletteUnavailable ? "Unavailable" : Enabled ? "Available to linked bars" : "Prism off");
                 r.Value("Sentinel HUD",hud?"Overlapping categories reserved":"Independent");
                 r.Value("Sentinel Hub",ipcUnavailable?"Native controls unavailable":hub?"Connected locally":"Standalone");
                 r.Value("Penumbra or Aetherment",mods?"Loaded · check conflicts":"No manager detected",mods?Gold:Silver);
@@ -164,12 +165,24 @@ internal sealed partial class Feature
                 r.Value("Atlas pixel data",$"{v.TextureBytes:N0} bytes");
                 r.Value("Observed windows / surfaces",$"{v.Windows} / {v.Nodes}");
                 r.Value("Checks / conflicts",$"{v.Scans} / {v.Conflicts}");
-                if(r.Button("copyReport","Copy surface readings"))
+                var capture = native?.Capture;
+                bool running = capture?.Running == true;
+                r.Line(running ? "Coverage scan running" : "Local coverage report", Mint, true);
+                r.Paragraph(capture?.Summary ?? "No game client");
+                if (r.Button("scan", running ? "Stop scan" : "Start 15 min scan", 0, 2, Mint))
                 {
-                    try { ImGui.SetClipboardText(SurfaceReport()); note="Copied local counts. No account or character data is included."; }
+                    if (running) { capture?.Stop(); note = "Scan stopped. Results retained."; }
+                    else BeginScan();
+                }
+                if (r.Button("clearScan", "Clear scan", 1, 2)) { capture?.Clear(); note = "Local scan cleared."; }
+                if(r.Button("copyReport","Copy coverage report") || copyPending)
+                {
+                    copyPending = false;
+                    try { ImGui.SetClipboardText(SurfaceReport()); note="Coverage copied. Review before sharing."; }
                     catch { note="Clipboard unavailable."; }
                 }
-                r.Paragraph("Open a target in game and check its readings here. A matched surface does not prove visibility or correct compositing. GPU frame time is unavailable.");
+                r.Paragraph("/sprism scan starts a fresh sample. Close Prism and play normally. /sprism report copies window names, surface counts and layout details. No chat, names or screenshots. No uploads. Starting a new scan replaces the previous results.");
+                r.Paragraph("Only windows opened during sampling can appear. A matched surface may still look wrong. GPU frame time is unavailable.");
                 foreach (var g in NativeCatalog.Groups.Where(g=>settings.Groups.Contains(g.Id)))
                 {
                     var s = native?.GroupStats(g.Id) ?? new(0,0,0,0,"Idle");
@@ -203,7 +216,11 @@ internal sealed partial class Feature
             var group = native?.GroupStats(g.Id) ?? default;
             text.AppendLine($"{g.Id} | checks {group.Scans} | windows {group.Windows} | surfaces {group.Nodes} | skipped {group.Conflicts}");
         }
+        if (native != null && native.BuildKey.Length > 0)
+            text.AppendLine("Game " + native.BuildKey.Split('/')[0]);
+        text.AppendLine($"Theme {Effective.Theme} opacity {Effective.Opacity} | panels {settings.Panels} buttons {settings.Buttons} tabs {settings.Tabs} rails {settings.Rails} icons {settings.CrystalIcons} jobs {settings.CrystalJobIcons}");
         native?.AppendDetails(text);
+        native?.Capture.Append(text);
         return text.ToString();
     }
     private void Sync(ref Rows r)
@@ -220,10 +237,10 @@ internal sealed partial class Feature
             "Each switch enables checks for compatible native surfaces. Hover for addon names. See Diagnostics for matches.");
         if (!isHud)
         {
-            if (r.Button("windowSet","Add character, logs, menus and duties",colour:Mint))
+            if (r.Button("windowSet","Add windows and tooltips",colour:Mint))
             {
                 settings.AddWindowSet();
-                Changed("Selected 14 groups including Social, Popups, Gold Saucer, Mount Speed and Portraits.");
+                Changed("Selected 17 groups including action tooltips, Blue Mage and dialogs.");
             }
             if (r.Toggle("icons","Crystal job, crafting, menu and fishing icons",settings.CrystalIcons))
             {

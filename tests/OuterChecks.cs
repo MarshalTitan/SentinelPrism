@@ -78,7 +78,7 @@ internal static unsafe partial class SurfaceFixChecks
         var frame = new NativeDraw();
         frame.Begin(&unit, Group("Inventory"), Style, plates, 100, "Inventory");
         Check(main.PartsList == &plates[(int)Surface.Window].List, "Window background replaced");
-        Check(parts[1]->Color.A == 0 && parts[1]->Alpha_2 == 0, "Remove the inset native gradient even on an unsized owner");
+        Check(inset.PartsList == &plates[(int)Surface.Clear].List && parts[1]->Color.A == 0 && parts[1]->Alpha_2 == 0, "Remove the inset native gradient even on an unsized owner");
         Check(Same(&rootArt, &oldArt) && Same(&control, &oldControl), "Equal geometry root image and small window icon protected");
         frame.Restore();
         Check(!frame.Detached && Same(&main, &oldMain) && Same(&inset, &oldInset), "Window gradient and frame restored");

@@ -53,7 +53,8 @@ internal static unsafe class IconChecks
         foreach (uint family in new uint[] { 62000, 62100, 62800 })
         {
             for (int i = 1; i <= 42; i++) Require(IconArt.ClassJob(family + (uint)i) == i, "Job icon identity");
-            Require(IconArt.ClassJob(family) < 0 && IconArt.ClassJob(family + 43) < 0, "Unassigned icon IDs");
+            Require(IconArt.ClassJob(family + 43) == IconArt.Beastmaster, "Beastmaster uses its own slot");
+            Require(IconArt.ClassJob(family) < 0 && IconArt.ClassJob(family + 44) < 0, "Unassigned icon IDs");
         }
         uint[] glowing = [
             62301,62302,62303,62304,62305,62306,62307,62502,62503,62504,62505,62506,62507,62508,62509,
@@ -61,6 +62,8 @@ internal static unsafe class IconChecks
             62411,62412,62413,62414,62415,62416,62417,62418,62419,62420,62421,62422
         ];
         for (int i = 0; i < glowing.Length; i++) Require(IconArt.ClassJob(glowing[i]) == i + 1, "Illuminated variant");
+        Require(IconArt.ClassJob(62423) == IconArt.Beastmaster && IconArt.IsJob(IconArt.Beastmaster) &&
+            !IconArt.IsJob(43) && IconArt.ClassJob(62424) < 0, "Illuminated Beastmaster, not the Character menu");
         Require(IconArt.ClassJob(62501) < 0 && IconArt.ClassJob(62310) < 0 && IconArt.ClassJob(0) < 0, "Gaps preserved");
     }
 
@@ -97,6 +100,8 @@ internal static unsafe class IconChecks
         resource.TexPathHash = ~0xb5700d80u; // ui/icon/062000/062512_hr1.tex
         Require(IconArt.Match("FishingNote", &image) == 18, "Direct high-resolution Fisher texture");
         resource.TexPathHash = 0x35757ec5; // ui/icon/062000/062043_hr1.tex
+        Require(IconArt.Match("Character", &image) == IconArt.Beastmaster, "High resolution Beastmaster path");
+        resource.TexPathHash = IconArt.PathHash("ui/icon/062000/062844.tex");
         Require(IconArt.Match("Character", &image) < 0, "Unknown job path");
         resource.TexPathHash = 0;
         AddonRecipeNote recipe = default;
@@ -128,6 +133,12 @@ internal static unsafe class IconChecks
         part.Width = part.Height = 64;
         part.U = 0; part.V = 128;
         Require(IconArt.Match("_MainCross", &image) == 49, "Doubled category UVs");
+        for (int category = 0; category < 7; category++)
+        {
+            part.U = (ushort)(category % 3 * 64);
+            part.V = (ushort)(category / 3 * 64);
+            Require(IconArt.Match("ActionMenu", &image) == 43 + category, "Main Commands sidebar category");
+        }
         resource.TexPathHash = 0xd2f02197; // ui/uld/fishingnotebook_hr1.tex
         part.Width = part.Height = 28;
         part.V = 0; part.U = 60;
@@ -139,5 +150,52 @@ internal static unsafe class IconChecks
         Require(IconArt.Match("_MainCommand", &image) < 0, "No cross-addon sheet matches");
         resource.TexPathHash++;
         Require(IconArt.Match("FishGuide2", &image) < 0, "Identical UVs on unrelated textures excluded");
+
+        part.U = part.V = 0;
+        part.Width = part.Height = 40;
+        var commands = new HashSet<int>();
+        for (uint id = 1; id <= 97; ++id)
+        {
+            resource.IconId = id;
+            int symbol = IconArt.Match("ActionMenu", &image);
+            if (id is 12 or 14 or 15 or 34 or 40)
+            {
+                Require(symbol == -1, "Unassigned command ID");
+                continue;
+            }
+            Require(symbol >= 0 && symbol < IconArt.Drawn && !IconArt.IsJob(symbol) && commands.Add(symbol),
+                $"Unique, non-job command icon {id}");
+            Require(IconArt.Match("Character", &image) == -1 && IconArt.Match("MountNoteBook", &image) == -1,
+                "No numeric command matching on content panels");
+            resource.IconId = 0;
+            resource.TexPathHash = IconArt.PathHash(FormattableString.Invariant($"ui/icon/000000/{id:D6}_hr1.tex"));
+            Require(IconArt.Match("ActionMenu", &image) == symbol, "High resolution command by exact path");
+        }
+        Require(commands.Count == 92 && IconArt.Command(96) > 128 && IconArt.Command(96) != IconArt.Beastmaster,
+            "Bestiary and Beastmaster are distinct");
+        resource.IconId = 98;
+        Require(IconArt.Match("ActionMenu", &image) == -1, "Unknown command overrides known path");
+        resource.IconId = 2301;
+        Require(IconArt.Match("ActionMenu", &image) == -1, "Combat actions are not menu controls");
+        resource.IconId = 0;
+        resource.TexPathHash = IconArt.PathHash("ui/uld/CircleButtons.tex");
+        part.Width = part.Height = 28;
+        part.U = 56;
+        Require(IconArt.Match("CharacterTitle", &image) == IconArt.TitleSort &&
+            IconArt.Match("ContentsFinder", &image) == IconArt.TitleSort, "Shared sort button");
+        part.Width = part.Height = 56;
+        part.U = 112;
+        Require(IconArt.Match("CharacterTitleSelect", &image) == IconArt.TitleSort, "Doubled sort coordinates");
+        part.U++;
+        Require(IconArt.Match("CharacterTitleSelect", &image) < 0, "No partial cell matches");
+        part.U = 0; part.V = 168;
+        Require(IconArt.Match("Character", &image) < 0, "Leave the active state overlay intact");
+        part.Width = part.Height = 24;
+        part.U = 72; part.V = 112;
+        Require(IconArt.Match("Character", &image) == 63, "Headgear control");
+        part.U = 24; part.V = 136;
+        Require(IconArt.Match("Character", &image) == 62, "Preview eye");
+        resource.TexPathHash = IconArt.PathHash("ui/uld/Character.tex");
+        Require(IconArt.Match("Character", &image) < 0, "Do not repaint arbitrary equipment artwork");
     }
 }

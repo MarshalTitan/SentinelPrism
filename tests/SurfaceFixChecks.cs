@@ -121,7 +121,7 @@ internal static unsafe partial class SurfaceFixChecks
         frame.Begin(unit, Group("Inventory"), Style, plates, 100, "Inventory");
         Check(active.PartsList == &plates[(int)Surface.Selected].List && Same(&hidden, &beforeHidden),
             "Inventory must style the visible checked face and leave the hidden face alone");
-        Check(adjacent.PartsList == &plates[(int)Surface.Inactive].List && b->Flags == 0,
+        Check(adjacent.PartsList == &plates[(int)Surface.InactiveShine].List && b->Flags == 0,
             "Hover and focus must not select Key Items");
         var n = parts[1];
         Check(n->MultiplyRed == 100 && n->MultiplyGreen == 100 && n->MultiplyBlue == 100 &&
@@ -176,7 +176,7 @@ internal static unsafe partial class SurfaceFixChecks
         bool second = rear.PartsList == &plates[(int)Surface.Window].List;
         Check(first != second, "Exactly one full-size window face should borrow artwork");
         var under = first ? parts[1] : parts[0];
-        Check(under->Color.A == 0 && under->Alpha_2 == 0 && ((AtkNineGridNode*)under)->PartsList == list,
+        Check(under->Color.A == 0 && under->Alpha_2 == 0 && ((AtkNineGridNode*)under)->PartsList == &plates[(int)Surface.Clear].List,
             "Hide the redundant stock corners only for this draw");
         frame.Restore();
         Check(Same(&front, &beforeFront) && Same(&rear, &beforeRear), "Exact two-layer window restoration");
