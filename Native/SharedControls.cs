@@ -32,7 +32,7 @@ internal sealed unsafe partial class NativeDraw
     {
         if (!Framed || paper || sizeof(AtkTextNode)!=0x180 ||
             !(GroupId is "configuration" or "layout" or "confirm" or "glamour" or "workshop" or "auxiliary" or
-                "item" || name is "Character" or "CharacterClass" or "AchievementInfo" or "GearSetList")) return;
+                "item" || name is "Character" or "CharacterClass" or "AchievementInfo" or "AchievementSetting" or "RecommendList" or "GearSetList")) return;
         for (int i=0; i<m->NodeListCount && budget-- > 0; i++)
         {
             var n = m->NodeList[i];
@@ -46,7 +46,7 @@ internal sealed unsafe partial class NativeDraw
 
     // Several dialogs nest their fields inside group boxes and recycled list
     // rows. Keep the complete ownership chain for this transaction only.
-    private void Supplement(NativeStyle style,NativeAtlas.Plate* plates,long now)
+    private void Supplement(NativeStyle style,NativeAtlas.Plate* plates,long now,bool details=false)
     {
         if (plates == null || Canvas || shared || unit == null || !Visible(unit->RootNode) || style.PackOnly ||
             GroupId is "frames" or "adaptive" or "lobby" || name is "_MainCommand" or "_MainCross" or "ActionMenu") return;
@@ -54,13 +54,18 @@ internal sealed unsafe partial class NativeDraw
         if (!Valid(m) || m->LoadedState != AtkLoadState.Loaded || m->BaseType != AtkUldManagerBaseType.Widget) return;
         int budget = 2048;
         Captions(-1,m,ref budget);
-        bool deep = GroupId is "layout" or "configuration" or "shop" or "market" or "retainer" or
+        bool deep = details || !Notice && GroupId is "layout" or "configuration" or "shop" or "market" or "retainer" or
             "workshop" or "letters" or "auxiliary" or "repairs" or "glamour" or "equipment" or "character"
             or "activity" or "chat" or "social" or "supply" or "confirm";
         for (int i=0; i<m->NodeListCount && budget-- > 0 && Count < undo.Length; i++)
         {
             var n = m->NodeList[i];
-            if (!Visible(n) || !IsComponent(n)) continue;
+            if (!Visible(n)) continue;
+            if (!IsComponent(n))
+            {
+                if (details) DetailRoot(i,n,style,plates);
+                continue;
+            }
             var owner = (AtkComponentNode*)n;
             var cm = owner->Component;
             if (!Ready(cm,owner)) continue;
@@ -83,7 +88,11 @@ internal sealed unsafe partial class NativeDraw
         var role = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
         if (role is not (ComponentType.Base or ComponentType.Window or ComponentType.Button or ComponentType.CheckBox
             or ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer or ComponentType.NumericInput
-            or ComponentType.DropDownList or ComponentType.Slider or ComponentType.RadioButton or ComponentType.TextInput)) return;
+            or ComponentType.DropDownList or ComponentType.Slider or ComponentType.RadioButton or ComponentType.TextInput)
+            && !(Notice && role == ComponentType.ScrollBar || Toolbar && role == ComponentType.Tab)) return;
+        if (Toolbar && (role is ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer or
+            ComponentType.TextInput or ComponentType.NumericInput or ComponentType.Slider ||
+            DetachedChat != null && cm == DetachedChat->ChatComponent)) return;
         int depth = trail->Depth++;
         trail->Steps[depth] = new Hop { Owner=owner, Component=cm, Key=slot, Via=via, Type=role };
         var parent = depth==0 ? default : trail->Steps[depth-1];
@@ -100,6 +109,9 @@ internal sealed unsafe partial class NativeDraw
             if (n->Type is not (NodeType.Image or NodeType.NineGrid) || n->Color.A == 0) continue;
             var texture = Resource(n);
             if (texture==null || texture->IconId is not (0 or uint.MaxValue)) continue;
+            if ((Notice || Toolbar) && DetailPart(trail,i,n,texture->TexPathHash,style,plates,now))
+                continue;
+            if (Toolbar) continue;
             string? source = SharedSheets.GetValueOrDefault(texture->TexPathHash);
             bool grid = n->Type==NodeType.NineGrid;
             if (!grid && iconSheet!=null && role is ComponentType.Button or ComponentType.CheckBox or ComponentType.Window)

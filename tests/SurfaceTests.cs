@@ -55,6 +55,20 @@ internal static class SurfaceTests
                             count++;
                         }
                         options.Minimized=false;
+                        foreach (var section in new[] { "controls", "diagnostics", "chat" })
+                        {
+                            int previous = options.Page;
+                            ImGui.NewFrame();
+                            ImGui.Begin("Hub");
+                            var before = (ctx.StyleVarStack.Size, ctx.ColorStack.Size, ctx.FontStack.Size, ctx.CurrentWindowStack.Size);
+                            if (!feature.DrawHub(section) || feature.DrawHub("unknown") || options.Page != previous)
+                                throw new Exception("Prism Hub routing or local tab changed");
+                            if (before != (ctx.StyleVarStack.Size,ctx.ColorStack.Size,ctx.FontStack.Size,ctx.CurrentWindowStack.Size))
+                                throw new Exception("Embedded Prism left an open scope");
+                            ImGui.End();
+                            ImGui.Render();
+                            count++;
+                        }
                         feature.Command("themes");
                         ImGui.NewFrame();panel.Draw();ImGui.Render();
                         if(ImGui.GetDrawData().TotalVtxCount<100) throw new Exception("Empty gallery view");

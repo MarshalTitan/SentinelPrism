@@ -8,7 +8,7 @@ namespace SentinelPrism;
 // selection, event handlers, text, visibility flags or the game's resource objects.
 internal sealed unsafe partial class NativeDraw
 {
-    private enum TintOnly { No, CheckOn, CheckOff, Gauge, HideChrome, MapTrim }
+    private enum TintOnly { No, CheckOn, CheckOff, Gauge, HideChrome, MapTrim, Detail, CheckFace }
 
     private struct Undo
     {
@@ -128,7 +128,7 @@ internal sealed unsafe partial class NativeDraw
         string addonName = "", NativeAtlas.Plate* icons = null, Recognition? engine = null)
     {
         ApplyNative(addon, group, style, plates, now, addonName, icons, engine);
-        if (!group.Hud || group.Id == "chat") Supplement(style,plates,now);
+        if (!group.Hud) Supplement(style,plates,now);
     }
 
     private void ApplyNative(AtkUnitBase* addon, NativeGroup group, NativeStyle style, NativeAtlas.Plate* plates, long now,
@@ -143,7 +143,7 @@ internal sealed unsafe partial class NativeDraw
         shared = Withheld = Review = false;
         ShapeHash = Potential = Uncertain = Verified = Compatible = fixedCount = heldCount = 0;
         Configure(addonName, style, icons);
-        if (addon == null || !style.Enabled) return;
+        if (addon == null || !style.Enabled || group.Id == "chat" && !NativeCatalog.Eligible(style,group)) return;
         unit = addon;
         if (style.PackOnly) return;
         var manager = &unit->UldManager;
@@ -158,6 +158,7 @@ internal sealed unsafe partial class NativeDraw
             else Adaptive(group, style, plates, now);
             return;
         }
+        if (Notice || Toolbar) Supplement(style,plates,now,details:true);
         if (group.Id == "chat")
         {
             Chat(style, plates, now);
@@ -523,6 +524,8 @@ internal sealed unsafe partial class NativeDraw
         {
             addition = tint switch
             {
+                TintOnly.Detail => GlassAtlas.Color(style.Accent) * 105f + new Vector3(8),
+                TintOnly.CheckFace => GlassAtlas.Color(style.Tint) * 83f - new Vector3(18),
                 TintOnly.MapTrim => GlassAtlas.Color(style.Accent) * 133f - new Vector3(74,59,22),
                 TintOnly.CheckOn => new Vector3(5, 56, 24),
                 TintOnly.CheckOff => new Vector3(11),

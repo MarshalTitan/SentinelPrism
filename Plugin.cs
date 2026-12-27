@@ -96,6 +96,7 @@ internal sealed partial class Feature : IDisposable
         this.textures = textures;
         show = reveal;
         RegisterControl(pi,framework);
+        ConnectPanel(pi, framework);
         openHub = () => { if (!hub || !commands.ProcessCommand("/shub prism")) note = "Open Sentinel Hub 0.19.1 or later to use this shortcut."; };
         try
         {
@@ -119,7 +120,7 @@ internal sealed partial class Feature : IDisposable
             MonitorCoverage();
             long now = Environment.TickCount64;
             if (saveAt != 0 && now >= saveAt) Flush();
-            if (sampled != null && (recentlyOpen <= now || settings.Page is not (0 or 1 or 4 or 5 or 6))) ReleasePreview();
+            if (sampled != null && (recentlyOpen <= now || settings.Page is not (0 or 1 or 4 or 5 or 6) && !(now - lastHubDraw < 1200 && hubPage is 0 or 1 or 4 or 5 or 6))) ReleasePreview();
             try
             {
                 bool changingAreas = condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51];
@@ -305,6 +306,7 @@ internal sealed partial class Feature : IDisposable
     }
     private void Go(int page)
     {
+        if (embedded) { hubPage = page; return; }
         settings.Page = page;
         settings.Minimized = false;
         if (page == 1) { preview = Effective; previewIndex = Array.IndexOf(names, preview.Theme); }
@@ -373,6 +375,7 @@ internal sealed partial class Feature : IDisposable
         candidates?.Dispose();
         candidates = null;
         try { unregisterControl?.Invoke(); } catch {}
+        try { disconnectPanel?.Invoke(); } catch {}
         try { unregister?.Invoke(); } catch {}
         try { unregisterPalette?.Invoke(); } catch {}
         try { detach?.Invoke(); } finally

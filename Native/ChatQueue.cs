@@ -46,7 +46,7 @@ internal sealed unsafe partial class NativeDraw
             }
             var owner = (AtkComponentNode*)n;
             var cm = owner->Component;
-            if (!Ready(cm, owner)) continue;
+            if (!Ready(cm, owner) || DetachedChat != null && cm == DetachedChat->ChatComponent) continue;
             var sub = &cm->UldManager;
             var type = ((AtkUldComponentInfo*)sub->Objects)->ComponentType;
             if (type is ComponentType.Tab or ComponentType.RadioButton)
