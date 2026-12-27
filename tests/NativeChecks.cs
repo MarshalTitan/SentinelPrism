@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using SentinelPrism;
 using Surface = SentinelPrism.GlassAtlas.Surface;
 
@@ -34,10 +35,19 @@ internal static unsafe class NativeChecks
         Assert(!NativePrism.KnownHeaders(api, "8de5337-dirty"), "Modified headers");
         Assert(!NativePrism.KnownHeaders(api, "0012345"), "Foreign headers");
         Assert(!NativePrism.KnownHeaders(new(16, 0), "8de5337"), "Unknown API");
+        Assert(NativePrism.KnownHeaders(new(15,0,5,0), "1f97c64"), "Reviewed 15.0.5.0 headers");
+        Assert(!NativePrism.KnownHeaders(new(15,0,5,0), "1f97c64-dirty"), "Modified headers stay unsupported");
+        Assert(!NativePrism.KnownHeaders(new(15,0,5,1), null), "Unverified runtime rejected");
         (Type type, string name, int offset)[] fields =
         [
             (typeof(AtkUnitBase), "UldManager", 0x28),
             (typeof(AtkUnitBase), "RootNode", 0xC8),
+            (typeof(AddonChatLog), "SettingsComponentNode", 0x510),
+            (typeof(AddonChatLog), "AddTabComponentNode", 0x530),
+            (typeof(AddonChatLog), "TabBarEndImageNode", 0x538),
+            (typeof(AddonChatLog), "TabBarStartImageNode", 0x540),
+            (typeof(AddonChatLogPanel), "TabStartImageNode", 0x258),
+            (typeof(AddonChatLogPanel), "ChatComponent", 0x268),
             (typeof(AtkUldManager), "NodeList", 0x50),
             (typeof(AtkResNode), "Type", 0x40),
             (typeof(AtkResNode), "Alpha_2", 0x9E),

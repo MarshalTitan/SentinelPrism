@@ -6,6 +6,20 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
+## 0.2.1.0 · Recommendation and achievement controls, chat and Hub
+
+**Native Windows** uses the activity group for Recommendations and the progress group for achievement notices. Eligible dropdowns, open selections, list rows, dividers, scrollbar tracks, thumbs and notification checks now share Liquid Crystal faces or accents. The arrow keeps its original direction. Unidentified artwork, achievement emblems and medals stay native.
+
+**HUD Elements → Chat** is still opt-in. With buttons, tabs, icons and panels selected, Prism reuses live chat tab faces, narrow strip ends, the channel selector, plus and settings icons and adjacent control skins. Detached log windows use their own geometry. A combined icon and button retains its drawing and receives an accent when identified. The renderer leaves chat input state, links, message content, controller focus and click regions alone. It restores each borrowed part after drawing. The live treatment is independent of any installed texture pack.
+
+**Hub → Prism controls** and **Prism diagnostics** embed Prism's own pages. Choose a section from the dropdown. Both windows use the same build approval, consent, settings, preset and diagnostics state. Global appearance changes apply to plugin windows. Native colours remain independently configurable with **Match native colours to this window** off.
+
+The API 15.0.5.0 test fixture uses reviewed ClientStructs revision `1f97c64`. A changed game or native module can require renewed approval. Review the native UI settings again after an update. Do not assume a disabled native theme is a missing plugin.
+
+### Verification
+
+Synthetic fixtures exercise dropdown states, achievement selection, checkboxes, rails, toolbar identity, resizing, focus, reopening and byte-for-byte restoration of tested nodes. A 10,000-draw test reports elapsed time and thread allocations for a small synthetic toolbar. Neither figure measures a game frame. In FFXIV, compare chat opt-out and opt-in, selected tabs, channel changes, links, message entry, alternate scaling, gamepad focus and alt-tab. Verify medallions and native achievement text at low and high opacity. Use **Diagnostics** to check peak timing and atlas memory. Disable live styling to compare native appearance, with independent texture packs disabled separately.
+
 ## 0.2.0.0 · Adaptive controls and local coverage
 
 1. Open **/sprism → Native Windows**. Review selected groups or use **Add all supported windows**. This includes the new Company Workshop, delivery service, gear comparison, HUD layout and lobby groups. Chat and the minimap remain separate under **HUD Elements**. Check **Settings** for buttons, tabs, rails, icons, checks and inner panels. Keep **Pack only** off for live changes.

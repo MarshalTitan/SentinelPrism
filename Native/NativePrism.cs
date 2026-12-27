@@ -4,6 +4,7 @@ using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using GameFramework = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework;
 
 namespace SentinelPrism;
@@ -102,9 +103,10 @@ internal sealed unsafe class NativePrism : IDisposable
         if (key.Length > 0) framework.Update += Tick;
     }
 
-    // API and layout check against the pinned Dalamud 15.0.4.3 headers. BuildKey
+    // API and layout check against the reviewed Dalamud 15.0.4.3 and 15.0.5.0 headers. BuildKey
     // additionally invalidates saved consent after a game patch or module rebuild.
     internal static bool CompatibleLayout() => sizeof(nint) == 8 && sizeof(GameFramework) == 0x35D8 &&
+        sizeof(AddonChatLog) == 0x638 && sizeof(AddonChatLogPanel) == 0x3E8 &&
         sizeof(AtkUnitBase) == 0x238 && sizeof(AtkUldManager) == 0x90 && sizeof(AtkResNode) == 0xC0 &&
         sizeof(AtkComponentNode) == 0xD0 && sizeof(AtkComponentBase) == 0xC0 &&
         sizeof(AtkComponentIcon) == 0x138 && sizeof(AtkComponentDragDrop) == 0x110 &&
@@ -120,12 +122,15 @@ internal sealed unsafe class NativePrism : IDisposable
 
     internal static bool KnownHeaders(Version version, string? hash)
     {
-        const string expected = "8de5337fa4288a68ff049247619d52a4c92fbaaa";
+        const string prior = "8de5337fa4288a68ff049247619d52a4c92fbaaa";
+        const string current = "1f97c64bc2a89ffae4b64cb3eb19551c1b2a708e";
         if (version.Major != 15 || !CompatibleLayout()) return false;
-        if (string.IsNullOrWhiteSpace(hash)) return version == new Version(15, 0, 4, 3);
+        if (string.IsNullOrWhiteSpace(hash))
+            return version == new Version(15, 0, 4, 3) || version == new Version(15, 0, 5, 0);
         int suffix = hash.LastIndexOf("-g", StringComparison.Ordinal);
         if (suffix >= 0) hash = hash[(suffix + 2)..];
-        return hash.Length >= 7 && expected.StartsWith(hash, StringComparison.OrdinalIgnoreCase);
+        return hash.Length >= 7 && (current.StartsWith(hash, StringComparison.OrdinalIgnoreCase) ||
+            prior.StartsWith(hash, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string Identify(IDalamudPluginInterface pi)
