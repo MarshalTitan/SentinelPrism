@@ -7,6 +7,12 @@ internal sealed record NativeGroup(string Id, string Name, bool Hud, params stri
 // All colours and effect amounts are normalized, except for the quality index and interval.
 internal sealed record NativeStyle
 {
+    internal IReadOnlyDictionary<string, NativeStyle>? HudStyles { get; init; }
+    internal NativeStyle? HudOriginal { get; init; }
+    internal bool TintHudBorder { get; init; }
+    internal bool FadeHudBackground { get; init; }
+    internal NativeStyle ForGroup(string id) =>
+        HudStyles != null && HudStyles.TryGetValue(id, out var custom) ? custom : this;
     public bool Enabled { get; init; }
     public bool PackOnly { get; init; }
     public string[] Groups { get; init; } = [];

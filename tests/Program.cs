@@ -8,6 +8,7 @@ using System.Text.Json;
 DeepChecks.Run();
 AdaptiveChecks.Run();
 ControlChecks.Run();
+HudChecks.Run();
 int checks=0;
 void Require(bool condition,string reason)
 {
@@ -27,10 +28,10 @@ migration.AddWindowSet();
 Require(!migration.Enabled && migration.Groups.Count == 28 && migration.Groups.IsSupersetOf(["item","blu","confirm","market","retainer","shop","supply"]) && migration.Groups.Contains("social") && migration.Groups.Contains("context") && migration.Groups.Contains("chat") &&
     migration.Groups.Contains("progress") && migration.Groups.Contains("gather"), "Window set is additive and cannot activate Prism");
 migration.CrystalJobIcons=false;
-Require(JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false,false) is
+Require(JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false) is
     { JobIcons:false, Icons:true }, "Job icon opt-out is independent");
 migration.CrystalIcons=false;
-Require(!JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false,false).Icons,
+Require(!JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(migration))!.Style(migration.Base,false).Icons,
     "Icon opt-out persists");
 var recovered = new Settings { EnabledGroups = ["chat"], CrystalIcons=false, Tabs=false, CrystalJobIcons=false, PackOnly=true };
 recovered.MenuControls();
@@ -77,7 +78,7 @@ f.Command("performance");
 Require(s.Page==7,"Command");
 Require(f.Command("pack") && s.Page == 12 && f.Pages.Length > 12, "Pack command");
 var only = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(new Settings { PackOnly = true }))!;
-Require(only.Style(only.Base, false, false).PackOnly && !s.PackOnly, "Pack-only persists and defaults off");
+Require(only.Style(only.Base, false).PackOnly && !s.PackOnly, "Pack-only persists and defaults off");
 var key=Settings.Character(1);
 Require(key!="" && key!=Settings.Character(2) && Settings.Character(0)=="","Character separation");
 s.Presets["Gold"]=Finish.Find("Imperial")!;
@@ -98,10 +99,10 @@ f.ReadProfile("bad");
 f.SelectCharacter(2);
 Require(Call("status").Theme=="Liquid Crystal","Unavailable Profiles fallback");
 s.Groups.Add("casts");
-Require(!s.Style(s.Base,true,false).Groups.Contains("casts") && s.Style(s.Base,false,false).Groups.Contains("casts"),"HUD handoff");
-Require(s.Style(s.Base,false,true) is {ReducedMotion:true, IntervalMs:>=750} && s.Style(s.Base,false,true).Quality==s.Base.Quality,"Background budgets");
+Require(s.Style(s.Base,false).Groups.Contains("casts"),"Legacy native opt-in is retained");
+Require(s.Style(s.Base,true) is {ReducedMotion:true, IntervalMs:>=750} && s.Style(s.Base,true).Quality==s.Base.Quality,"Background budgets");
 s.Rails=s.Checks=false;
-Require(s.Style(s.Base,false,false) is { Rails:false, Checks:false },"Native rail and check opt-outs");
+Require(s.Style(s.Base,false) is { Rails:false, Checks:false },"Native rail and check opt-outs");
 Require(!f.SurfaceReport().Contains(key) && !f.SurfaceReport().Contains("Field 1"),"Anonymous local counts");
 s.Delete("Gold");
 var old=Newtonsoft.Json.JsonConvert.SerializeObject(s);
@@ -173,7 +174,7 @@ Parallel.For(0,4,i =>
     instance.Exchange("quality:"+i);
     for (int pass=0;pass<16;pass++)
     {
-        var style = local.Style(local.Base, false, i!=0);
+        var style = local.Style(local.Base, i!=0);
         var plate=GlassAtlas.Render(style,80,80,false);
         if(!style.Enabled || local.Base.Quality!=i || plate.Length!=80*80*4) throw new Exception("State crossed simulated instances");
     }

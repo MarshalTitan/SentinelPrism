@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using SentinelPrism;
+using SentinelCore.UI;
 using Surface = SentinelPrism.GlassAtlas.Surface;
 
 internal static unsafe class NativeChecks
@@ -343,5 +344,36 @@ internal static unsafe class NativeChecks
             grid.PartsList == &list && checkBackground.PartsList == &list, "HUD tint excludes fill and unrelated backgrounds");
         frame.Restore();
         Assert(checkNode->AddBlue == 0, "Gauge backdrop restored");
+
+        gauge.BorderNineGridNode = &progress;
+        var manual = new HudLook { Enabled = true, Background = 0xff0000ffu, Border = 0xff00ff00u, Opacity = .5f };
+        var custom = HudAppearance.Apply(selected, id => HudStudio.Resolve(manual, false, true, false));
+        var originalBackdrop = checkBackground;
+        var originalBorder = progress;
+        frame.Begin(&unit, hud, custom, plates, 11090);
+        Assert(frame.Count == 2 && checkNode->AddRed > 4 && checkNode->AddBlue == 0 && checkNode->Color.A == 111 &&
+            railNodes[1]->AddGreen > 0 && railNodes[1]->AddBlue == 0 &&
+            railNodes[1]->Color.A == 222 && progress.PartsList == &list, "Independent gauge tint, opacity and border");
+        frame.Restore();
+        Assert(new ReadOnlySpan<byte>(&checkBackground, sizeof(AtkImageNode)).SequenceEqual(
+            new ReadOnlySpan<byte>(&originalBackdrop, sizeof(AtkImageNode))) &&
+            new ReadOnlySpan<byte>(&progress, sizeof(AtkNineGridNode)).SequenceEqual(
+            new ReadOnlySpan<byte>(&originalBorder, sizeof(AtkNineGridNode))), "Exact native gauge restoration");
+        var rimOnly = HudAppearance.Apply(selected, id =>
+            HudStudio.Resolve(new HudLook { Enabled = true, Border = 0xffff0000u }, false, true, false));
+        frame.Begin(&unit, hud, rimOnly, plates, 11095);
+        Assert(checkNode->Color.A == 222 && railNodes[1]->AddBlue > 0 && railNodes[1]->AddGreen == 0,
+            "Changing the border alone preserves native backdrop alpha");
+        frame.Restore();
+        var replacement = HudAppearance.Apply(selected, id => HudStudio.Resolve(manual, true, true, false));
+        frame.Begin(&unit, hud, replacement, plates, 11100);
+        Assert(frame.Count == 0 && checkNode->Color.A == 222 && railNodes[1]->AddGreen == 0,
+            "Active HUD replacement suppresses native tint");
+        frame.Restore();
+        frame.Begin(&unit, NativeCatalog.Groups.Single(g => g.Id == "party"), custom, plates, 11110);
+        Assert(node->Color.A == 111 && node->AddRed > 4 && node->AddBlue == 0 && grid.PartsList == &list,
+            "Party backing changes in place without replacing art");
+        frame.Restore();
+        Assert(node->Color.A == 222 && node->AddRed == 4, "Party backing restored");
     }
 }

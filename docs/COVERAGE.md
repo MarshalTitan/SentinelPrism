@@ -57,17 +57,17 @@ The [264 observation-only identifiers](../Native/CoverageNames.cs) include title
 | --- | --- | --- |
 | Hotbar plates | `_ActionBar`, `_ActionBar01`, `_ActionBar02`, `_ActionBar03`, `_ActionBar04`, `_ActionBar05`, `_ActionBar06`, `_ActionBar07`, `_ActionBar08`, `_ActionBar09` | Broad plate or gauge tint |
 | Cross hotbar plates | `_ActionCross`, `_ActionDoubleCrossL`, `_ActionDoubleCrossR` | Broad plate or gauge tint |
-| HP, MP, CP and GP borders | `_ParameterWidget` | Gauge backdrop or border tint, reserved with Sentinel HUD |
-| Experience border | `_Exp` | Gauge backdrop or border tint, reserved with Sentinel HUD |
-| Cast bar borders | `_CastBar`, `CastBarEnemy` | Gauge backdrop or border tint, reserved with Sentinel HUD |
-| Target borders | `_TargetInfo`, `_TargetInfoMainTarget`, `_TargetInfoCastBar` | Gauge backdrop or border tint, reserved with Sentinel HUD |
-| Focus target borders | `_FocusTargetInfo` | Gauge backdrop or border tint, reserved with Sentinel HUD |
-| Party background | `_PartyList` | Broad plate or gauge tint, reserved with Sentinel HUD |
-| Alliance frames | `_AllianceList1`, `_AllianceList2` | Broad plate or gauge tint, reserved with Sentinel HUD |
+| HP, MP, CP and GP borders | `_ParameterWidget` | Gauge backdrop or border tint, per-component renderer |
+| Experience border | `_Exp` | Gauge backdrop or border tint, per-component renderer |
+| Cast bar borders | `_CastBar`, `CastBarEnemy` | Gauge backdrop or border tint, per-component renderer |
+| Target borders | `_TargetInfo`, `_TargetInfoMainTarget`, `_TargetInfoCastBar` | Gauge backdrop or border tint, per-component renderer |
+| Focus target borders | `_FocusTargetInfo` | Gauge backdrop or border tint, per-component renderer |
+| Party background | `_PartyList` | Broad plate or gauge tint, per-component renderer |
+| Alliance frames | `_AllianceList1`, `_AllianceList2` | Broad plate or gauge tint, per-component renderer |
 | Chat backgrounds, input and tabs | `ChatLog`, `ChatLogPanel_0`, `ChatLogPanel_1`, `ChatLogPanel_2`, `ChatLogPanel_3` | Log and input backgrounds, typed buttons and nested tab faces. Native text and links. |
 | Minimap trim and controls | `_NaviMap` | Only dial tint and confirmed zoom controls. No whole-map tint. |
-| Quest and duty tracker plates | `_ToDoList` | Broad plate or gauge tint, reserved with Sentinel HUD |
-| Limit Break border | `_LimitBreak` | Gauge backdrop or border tint, reserved with Sentinel HUD |
+| Quest and duty tracker plates | `_ToDoList` | Broad plate or gauge tint, per-component renderer |
+| Limit Break border | `_LimitBreak` | Gauge backdrop or border tint, per-component renderer |
 | Notification plates | `_Notification` | Broad plate or gauge tint |
 
 ## Shared textures
@@ -90,7 +90,7 @@ The optional `/sprism pack` export works by game resource path and dimensions. I
 | Tooltips | The background and border can change. Native font size, separators, rarity, label colour and icons remain original. |
 | Hotbars and cross hotbars | No icon cells, selection outlines or cooldowns. May have no broad plate to tint. |
 | Party and alliance frames | No job, enmity or health fill changes. |
-| HP, MP, CP, GP, experience, target, focus, cast bars and Limit Break | Prism handles explicit native gauge backdrops or borders. Optional colour linking and the extra XP strip are settings in Sentinel HUD. |
+| HP, MP, CP, GP, experience, target, focus, cast bars and Limit Break | Prism handles explicit native gauge backdrops or borders. Use HUD Elements for shared colours and ownership. Only components supported by Sentinel HUD offer replacement options. |
 | Maps and minimap | The world map frame can receive a rim with a transparent centre. Aethernet, Fishing Log, Strategy Board canvases and the minimap never get broad backgrounds. Map tiles, labels, masks and markers stay native. |
 | Status effect frames | Original icons, outlines and timers are retained. |
 | Job gauges | Unsupported. Job-specific artwork and geometry stay original. |

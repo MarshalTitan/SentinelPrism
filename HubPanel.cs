@@ -32,7 +32,7 @@ internal sealed partial class Feature
         int requested = section switch
         {
             "" or "controls" => 0, "diagnostics" => 10, "coverage" => 13,
-            "windows" => 2, "chat" => 3, "settings" => 11, "auto" => 14, _ => -1
+            "windows" => 2, "chat" or "hud" => 3, "settings" => 11, "auto" => 14, _ => -1
         };
         if (requested < 0) return false;
         var ctx = ImGui.GetCurrentContext();

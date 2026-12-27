@@ -60,6 +60,7 @@ internal static class ControlChecks
             Check(r.Length is >10 and <=60000 && !r.Contains("Test local") && !r.Contains("character/"),"report privacy");
         }
         Check(f.Control("emergencyauto")!="" && !s.Automatic && s.Groups.Contains("frames"),"stop only automatic path");
+        f.Command("hud"); Check(s.Page==3,"shared HUD editor routing");
         f.Command("coverage"); Check(s.Page==13,"coverage routing");
         f.Command("auto"); Check(s.Page==14,"automatic routing");
         Console.WriteLine($"Prism Control.v1 · {checks} checks passed");

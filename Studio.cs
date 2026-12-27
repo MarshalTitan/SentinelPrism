@@ -118,7 +118,7 @@ internal sealed partial class Feature
                 if (r.Button("apply","Apply theme",1,3,Mint)) { Edit(Effective); if (!Enabled) Enable(false); }
                 if (r.Button("save","Save preset",2,3)) Go(9);
                 r.Value("Rendering", Enabled ? Stats.Status : "Native textures · preview only");
-                r.Value("Interface groups",$"{settings.Groups.Count} selected / {NativeCatalog.Groups.Length} candidates");
+                r.Value("Interface groups",$"{NativeCatalog.Groups.Count(GroupEnabled)} selected / {NativeCatalog.Groups.Length} candidates");
                 r.Value("Observed surfaces",$"{Stats.Nodes} on {Stats.Windows} windows",Mint);
                 r.Value("Quality",economy==""?Finish.Qualities[Active.Quality]:"Performance · "+economy);
                 r.Value("Atlas pixel data",$"{Stats.TextureBytes/1024f:N0} KiB");
@@ -147,12 +147,13 @@ internal sealed partial class Feature
                 if (r.Toggle("light","Preview on a bright background",bright)) bright=!bright;
                 r.Paragraph("This is an appearance sample. The game keeps its own geometry, gameplay icons, fonts, controls and hitboxes. Applying a palette turns off colour sync.");
                 break;
-            case 2: case 3: Groups(ref r,page==3); break;
+            case 2: Windows(ref r); break;
+            case 3: HudElements(c, ref r); break;
             case 4: case 5: case 6: case 7: Design(c,ref r,page); break;
             case 8:
                 r.Value("Current build", build.Length==0?"Unavailable":Approved?"Approved locally":"Requires opt-in");
                 r.Value("HUD palette",paletteUnavailable ? "Unavailable" : Enabled ? "Available to linked bars" : "Prism off");
-                r.Value("Sentinel HUD",hud?"Overlapping categories reserved":"Independent");
+                r.Value("Sentinel HUD",hud?"Loaded · see HUD Elements":"Independent");
                 r.Value("Sentinel Hub",ipcUnavailable?"Native controls unavailable":hub?"Connected locally":"Standalone");
                 r.Value("Penumbra or Aetherment",mods?"Loaded · check conflicts":"No manager detected",mods?Gold:Silver);
                 r.Paragraph("Material UI, Frost UI, YoRHa UI and other mods can replace the same art. Prism cannot identify every loaded asset. Disable overlapping groups here. Prism never edits your mod collection.");
@@ -188,7 +189,7 @@ internal sealed partial class Feature
                 }
                 r.Paragraph("/sprism audit samples windows until stopped, Prism is disabled or the plugin unloads. /sprism scan lasts 15 minutes. Starting either clears the previous results. Close this window and play normally. /sprism report copies technical readings only. No chat text, player names, screenshots or uploads.");
                 r.Paragraph("Only windows opened during sampling can appear. A matched surface may still look wrong. GPU frame time is unavailable.");
-                foreach (var g in NativeCatalog.Groups.Where(g=>settings.Groups.Contains(g.Id)))
+                foreach (var g in NativeCatalog.Groups.Where(GroupEnabled))
                 {
                     var s = native?.GroupStats(g.Id) ?? new(0,0,0,0,"Idle");
                     r.Value(g.Name,$"{s.Nodes} surfaces · {s.Status}",s.Conflicts>0?Gold:s.Nodes>0?Mint:Muted);
@@ -220,7 +221,7 @@ internal sealed partial class Feature
         text.AppendLine($"Surfaces {s.Nodes} | CPU sample {s.ScanMs:F3} ms | peak {s.PeakMs:F3} ms | plate bytes {s.TextureBytes}");
         foreach (var g in NativeCatalog.Groups)
         {
-            if (!settings.Groups.Contains(g.Id)) continue;
+            if (!GroupEnabled(g)) continue;
             var group = native?.GroupStats(g.Id) ?? default;
             text.AppendLine($"{g.Id} | checks {group.Scans} | windows {group.Windows} | surfaces {group.Nodes} | skipped {group.Conflicts}");
         }
@@ -240,58 +241,87 @@ internal sealed partial class Feature
             Changed();
         }
     }
-    private void Groups(ref Rows r,bool isHud)
+    private void HudElements(ObsidianCanvas c, ref Rows r)
     {
-        r.Paragraph(isHud ? "HUD backgrounds are optional. Recast, job, selection and status icons keep their native graphics." :
-            "Each switch enables checks for compatible native surfaces. Hover for addon names. See Diagnostics for matches.");
-        if (!isHud)
+        if (!Enabled)
         {
-            if (settings.PackOnly) r.Paragraph("Pack only is on. Turn it off under Texture Pack to see live changes, including class labels.");
-            if (r.Button("menuControls","Enable Crystal menus and class tabs"))
-            {
-                settings.MenuControls();
-                Changed("Selected Character and Main menus, enabled icons and tab backgrounds.");
-            }
-            if (r.Button("windowSet","Add windows and tooltips",colour:Mint))
-            {
-                settings.AddWindowSet();
-                Changed("Selected 21 groups including shops, travel, tooltips and retainers.");
-            }
-            if (r.Button("allWindows","Add all supported windows"))
-            {
-                settings.Groups.UnionWith(NativeCatalog.Groups.Where(g => !g.Hud).Select(g => g.Id));
-                Changed("Added every window group. HUD settings are unchanged.");
-            }
-            if (r.Toggle("icons","Crystal job, crafting, menu and fishing icons",settings.CrystalIcons))
-            {
-                settings.CrystalIcons=!settings.CrystalIcons;
-                Changed();
-            }
-            if (settings.CrystalIcons && r.Toggle("jobIcons","Use Crystal class and job icons",settings.CrystalJobIcons))
-            {
-                settings.CrystalJobIcons=!settings.CrystalJobIcons;
-                Changed();
-            }
-            r.Paragraph("Additional standard frames uses verified backgrounds. Automatic theming can extend those windows to shared controls. Chat and minimap controls are separate in HUD Elements.");
+            r.Paragraph("You can edit shared settings now. To style native surfaces, enable Prism for this game build in Overview.");
+            if (r.Button("overview","Review native styling")) Go(0);
         }
-        if (r.Button("starter",isHud?"Disable all HUD":"First eight only",0,2))
+        else if (settings.PackOnly)
+            r.Paragraph("Pack only is on. Turn it off under Texture Pack for live native styling.");
+        else if (!settings.Panels)
+            r.Paragraph("Inner backgrounds are off under Settings. Enable them to tint native gauge borders and chat backgrounds.");
+        // The shared editor owns preview, commit and the disable-all action.
+        // Use the parent page's scroll region in both Prism and embedded Hub.
+        c.Cursor(4, r.Y);
+        ImGui.BeginGroup();
+        try
         {
-            foreach (var g in NativeCatalog.Groups.Where(g=>g.Hud==isHud)) settings.Groups.Remove(g.Id);
-            if (!isHud) foreach(var g in NativeCatalog.Groups.Take(8)) settings.Groups.Add(g.Id);
+            HudStudio.Draw();
+            if (ImGui.CollapsingHeader("Native addon lookup"))
+            {
+                ImGui.SetNextItemWidth(-1);
+                ImGui.InputTextWithHint("##addons","Find an addon or HUD component",ref search,48);
+                foreach (var g in NativeCatalog.Groups)
+                {
+                    if (!g.Hud || !g.Name.Contains(search,StringComparison.OrdinalIgnoreCase) &&
+                        !g.Addons.Any(a=>a.Contains(search,StringComparison.OrdinalIgnoreCase))) continue;
+                    ImGui.TextWrapped(g.Name + " · " + string.Join(", ",g.Addons));
+                }
+            }
+        }
+        finally { ImGui.EndGroup(); }
+        r.Y += ImGui.GetItemRectSize().Y / c.Scale + 12;
+        if (r.Button("reviewHud","Review compatibility")) Go(8);
+    }
+
+    private void Windows(ref Rows r)
+    {
+        r.Paragraph("Each switch enables checks for compatible native surfaces. Hover for addon names. See Diagnostics for matches.");
+        if (settings.PackOnly) r.Paragraph("Pack only is on. Turn it off under Texture Pack to see live changes, including class labels.");
+        if (r.Button("menuControls","Enable Crystal menus and class tabs"))
+        {
+            settings.MenuControls();
+            Changed("Selected Character and Main menus, enabled icons and tab backgrounds.");
+        }
+        if (r.Button("windowSet","Add windows and tooltips",colour:Mint))
+        {
+            settings.AddWindowSet();
+            Changed("Selected 21 groups including shops, travel, tooltips and retainers.");
+        }
+        if (r.Button("allWindows","Add all supported windows"))
+        {
+            settings.Groups.UnionWith(NativeCatalog.Groups.Where(g => !g.Hud).Select(g => g.Id));
+            Changed("Added every window group. HUD settings are unchanged.");
+        }
+        if (r.Toggle("icons","Crystal job, crafting, menu and fishing icons",settings.CrystalIcons))
+        {
+            settings.CrystalIcons=!settings.CrystalIcons;
             Changed();
         }
-        if (r.Button("none",isHud?"Review conflicts":"Disable all windows",1,2))
+        if (settings.CrystalIcons && r.Toggle("jobIcons","Use Crystal class and job icons",settings.CrystalJobIcons))
         {
-            if (isHud) Go(8);
-            else { foreach (var g in NativeCatalog.Groups.Where(g=>!g.Hud)) settings.Groups.Remove(g.Id); Changed(); }
+            settings.CrystalJobIcons=!settings.CrystalJobIcons;
+            Changed();
+        }
+        r.Paragraph("Additional standard frames uses verified backgrounds. Automatic theming can extend those windows to shared controls. Chat and minimap controls are separate in HUD Elements.");
+        if (r.Button("starter","First eight only",0,2))
+        {
+            foreach (var g in NativeCatalog.Groups.Where(g=>!g.Hud)) settings.Groups.Remove(g.Id);
+            foreach(var g in NativeCatalog.Groups.Take(8)) settings.Groups.Add(g.Id);
+            Changed();
+        }
+        if (r.Button("none","Disable all windows",1,2))
+        {
+            foreach (var g in NativeCatalog.Groups.Where(g=>!g.Hud)) settings.Groups.Remove(g.Id);
+            Changed();
         }
         r.Field("filter",ref search,"Filter components",48);
         foreach(var g in NativeCatalog.Groups)
         {
-            if (g.Hud!=isHud || !g.Name.Contains(search,StringComparison.OrdinalIgnoreCase) &&
+            if (g.Hud || !g.Name.Contains(search,StringComparison.OrdinalIgnoreCase) &&
                 !g.Addons.Any(a=>a.Contains(search,StringComparison.OrdinalIgnoreCase))) continue;
-            bool held = isHud && hud && Settings.Reserved(g.Id);
-            if (held) { r.Value(g.Name,"Reserved for Sentinel HUD",Gold); continue; }
             if (r.Toggle("group."+g.Id,g.Name,settings.Groups.Contains(g.Id),g.Id == "frames" ? "Extra windows use verified frames and optional automatic controls. Type an addon name in the filter to check a match." : string.Join(", ",g.Addons)))
             {
                 if (!settings.Groups.Remove(g.Id)) settings.Groups.Add(g.Id);

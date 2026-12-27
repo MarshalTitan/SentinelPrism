@@ -91,7 +91,7 @@ internal sealed partial class Coverage
         text.AppendLine($"Coverage v2 | {Summary} | running {Running} | limited {limited}");
         text.AppendLine($"Catalog {NativeCatalog.WindowCount} registered · {WatchOnlyCount} observation only");
         text.AppendLine("Observation only " + string.Join(" ", missing.Order(StringComparer.Ordinal)));
-        text.AppendLine("Disabled or reserved " + string.Join(" ", off.Order(StringComparer.Ordinal)));
+        text.AppendLine("Not styled by Prism " + string.Join(" ", off.Order(StringComparer.Ordinal)));
         text.AppendLine("Per-window peaks. Stock includes protected artwork. Parts are bounded samples.");
         foreach (var (name, s) in windows.OrderBy(x => x.Value.Swaps).ThenBy(x => x.Key, StringComparer.Ordinal))
         {

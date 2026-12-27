@@ -8,7 +8,7 @@ namespace SentinelPrism;
 // selection, event handlers, text, visibility flags or the game's resource objects.
 internal sealed unsafe partial class NativeDraw
 {
-    private enum TintOnly { No, CheckOn, CheckOff, Gauge, HideChrome, MapTrim, Detail, CheckFace }
+    private enum TintOnly { No, CheckOn, CheckOff, Gauge, GaugeBorder, HideChrome, MapTrim, Detail, CheckFace }
 
     private struct Undo
     {
@@ -127,6 +127,7 @@ internal sealed unsafe partial class NativeDraw
     public void Begin(AtkUnitBase* addon, NativeGroup group, NativeStyle style, NativeAtlas.Plate* plates, long now,
         string addonName = "", NativeAtlas.Plate* icons = null, Recognition? engine = null)
     {
+        if (group.Hud) style = style.ForGroup(group.Id);
         ApplyNative(addon, group, style, plates, now, addonName, icons, engine);
         if (!group.Hud) Supplement(style,plates,now);
     }
@@ -143,7 +144,8 @@ internal sealed unsafe partial class NativeDraw
         shared = Withheld = Review = false;
         ShapeHash = Potential = Uncertain = Verified = Compatible = fixedCount = heldCount = 0;
         Configure(addonName, style, icons);
-        if (addon == null || !style.Enabled || group.Id == "chat" && !NativeCatalog.Eligible(style,group)) return;
+        if (addon == null || !style.Enabled ||
+            group.Hud && (group.Id == "chat" || style.HudStyles != null) && !NativeCatalog.Eligible(style,group)) return;
         unit = addon;
         if (style.PackOnly) return;
         var manager = &unit->UldManager;
@@ -401,7 +403,11 @@ internal sealed unsafe partial class NativeDraw
             if (size > area) { area = size; background = j; }
         }
         if (background < 0) return;
-        PaintGrid(parent, background, Surface.Panel, style, border || group.Hud ? null : plates, 0);
+        // Changing the backdrop alone must leave the original rim and alpha intact.
+        bool customBorder = group.Hud && style.TintHudBorder;
+        var rim = customBorder ? style : style.HudOriginal ?? style;
+        PaintGrid(parent, background, Surface.Panel, rim, border || group.Hud ? null : plates, 0,
+            tint: customBorder ? TintOnly.GaugeBorder : TintOnly.No);
     }
 
     // Only direct, explicitly declared rail children. The ULD slider assigns
@@ -524,6 +530,7 @@ internal sealed unsafe partial class NativeDraw
         {
             addition = tint switch
             {
+                TintOnly.GaugeBorder => GlassAtlas.Color(style.Accent) * (69f - GlassAtlas.Clamp(style.Contrast) * 36f),
                 TintOnly.Detail => GlassAtlas.Color(style.Accent) * 105f + new Vector3(8),
                 TintOnly.CheckFace => GlassAtlas.Color(style.Tint) * 83f - new Vector3(18),
                 TintOnly.MapTrim => GlassAtlas.Color(style.Accent) * 133f - new Vector3(74,59,22),
@@ -531,6 +538,8 @@ internal sealed unsafe partial class NativeDraw
                 TintOnly.CheckOff => new Vector3(11),
                 _ => color * 32f,
             };
+            if (style.FadeHudBackground && tint == TintOnly.Gauge)
+                opacity = GlassAtlas.Clamp(style.Opacity);
         }
         else if (change.Borrowed == null)
         {
@@ -540,7 +549,16 @@ internal sealed unsafe partial class NativeDraw
                 Surface.Inactive => new Vector3(-35),
                 _ => color * (69f - GlassAtlas.Clamp(style.Contrast) * 36f)
             };
-            opacity = Math.Max(.5f, GlassAtlas.Clamp(style.Opacity, .85f));
+            opacity = style.FadeHudBackground ? GlassAtlas.Clamp(style.Opacity) : Math.Max(.5f, GlassAtlas.Clamp(style.Opacity, .85f));
+        }
+        else if (style.HudOriginal is { } atlasStyle && GroupId == "chat" && symbol < 0)
+        {
+            // Keep the shared atlas intact. Tint only the borrowed chat plate
+            // during this transaction and retain any native fade on the node.
+            bool selected = kind == Surface.Selected;
+            addition += (selected ? style.Accent - atlasStyle.Accent : style.Tint - atlasStyle.Tint) * 110f;
+            if (kind is Surface.Window or Surface.Inactive)
+                opacity = GlassAtlas.Clamp(style.Opacity / Math.Max(.01f, atlasStyle.Opacity));
         }
         change.Applied = change.Original;
         if (change.Borrowed != null)

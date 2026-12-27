@@ -1,5 +1,6 @@
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using SentinelPrism;
+using SentinelCore.UI;
 using Surface = SentinelPrism.GlassAtlas.Surface;
 
 internal static unsafe partial class SurfaceFixChecks
@@ -85,6 +86,13 @@ internal static unsafe partial class SurfaceFixChecks
         Check(Same(&input, &beforeInput) && Same(&label, &oldText), "Keep chat input state and text");
         frame.Restore();
         Check(!frame.Detached && Same(&backdrop, &previousBackdrop) && Same(&field, &previousField), "Chat exact restoration");
+        var tinted = HudAppearance.Apply(chat, id => HudStudio.Resolve(
+            new() { Background = 0xff0000ffu, Opacity = .3f, Enabled = id == "chat" }, false, true, false));
+        frame.Begin(&unit, chatGroup, tinted, plates, 22, "ChatLog");
+        Check(nodes[0]->AddRed > 0 && nodes[0]->AddBlue < 0 && nodes[0]->Color.A < ((AtkResNode*)&previousBackdrop)->Color.A &&
+            Same(&input, &beforeInput) && Same(&label, &oldText), "Chat tint and fade preserve input and text");
+        frame.Restore();
+        Check(Same(&backdrop, &previousBackdrop) && Same(&field, &previousField), "Custom chat exact restoration");
         frame.Begin(&unit, chatGroup, chat with { PackOnly = true }, plates, 25, "ChatLog");
         Check(frame.Count == 0 && Same(&backdrop, &previousBackdrop) && Same(&field, &previousField), "Pack-only chat");
         frame.Restore();

@@ -82,12 +82,10 @@ public sealed partial class Settings : SentinelPreferences
             "activity", "duties", "craft", "gather", "travel", "progress", "social", "context", "item", "blu", "confirm", "retainer", "market", "shop", "supply", "letters", "workshop", "auxiliary", "layout", "glamour", "repairs"]);
     }
 
-    internal static bool Reserved(string id) =>
-        id is "parameters" or "casts" or "target" or "focus" or "experience" or "party" or "alliance" or "limit" or "tracker";
-    internal NativeStyle Style(Finish f, bool hud, bool economize) => f.Style() with
+    internal NativeStyle Style(Finish f, bool economize) => f.Style() with
     {
         Enabled = Enabled, PackOnly = PackOnly, Buttons = Buttons, Tabs = Tabs, Icons = CrystalIcons, JobIcons = CrystalJobIcons, Panels = Panels, Rails = Rails, Checks = Checks,
-        Groups = NativeCatalog.Groups.Where(g => Groups.Contains(g.Id) && !(hud && Reserved(g.Id))).Select(g=>g.Id).ToArray(),
+        Groups = NativeCatalog.Groups.Where(g => Groups.Contains(g.Id)).Select(g=>g.Id).ToArray(),
         IntervalMs = economize ? Math.Max(750, Interval) : Interval,
         ReducedMotion = economize || f.ReducedMotion, Quality = f.Quality
     };

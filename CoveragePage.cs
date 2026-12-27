@@ -81,8 +81,7 @@ internal sealed partial class Feature
         if (now<listAt) return;
         listAt=now+1250;
         var source=Deep?.Layouts.GroupBy(x=>x.Name).ToDictionary(g=>g.Key,g=>g.First())??new();
-        var states=NativeCatalog.Groups.SelectMany(g=>g.Addons.Select(n=>(n,s:!settings.Groups.Contains(g.Id)?"Disabled":
-            hud && Settings.Reserved(g.Id)?"Reserved by HUD":"Structural only"))).ToDictionary(x=>x.n,x=>x.s);
+        var states=NativeCatalog.Groups.SelectMany(g=>g.Addons.Select(n=>(n,s:GroupEnabled(g)?"Structural only":"Not styled by Prism"))).ToDictionary(x=>x.n,x=>x.s);
         entries=states.Keys.Concat(Watch).Concat(source.Keys).Concat(Data?.Windows.Keys.AsEnumerable()??[])
             .Distinct(StringComparer.Ordinal).Select(n=>
             {
@@ -99,7 +98,7 @@ internal sealed partial class Feature
         {
             "auto"=>row.Live?.Potential>0,
             "conflicts"=>row.Live?.Conflicts>0,
-            "review" or "missing"=>row.Gaps>0 && row.State is not ("Excluded" or "Disabled or reserved" or "Awaiting approval"),
+            "review" or "missing"=>row.Gaps>0 && row.State is not ("Excluded" or "Not styled by Prism" or "Awaiting approval"),
             "changes"=>row.Stock?.Changed==true || row.Stock?.Added==true || row.Live?.Changes>0,
             "new"=>row.Stock?.Added==true || row.Live?.New==true,
             _=>true

@@ -24,7 +24,7 @@ internal static class SurfaceTests
             feature.SelectCharacter(7);
             using var panel = new SentinelPanel(options, "Sentinel Prism", feature.Pages, () => { }, feature.Draw) { Open = true };
             foreach (var (width, height, scale) in new[] { (1920, 1080, 1f), (2560, 1440, 1.25f), (3840, 2160, 2f) })
-                foreach (var target in ThemeSpec.BuiltIns.Take(5).Append(ThemeSpec.LiquidCrystal)
+                foreach (var target in ThemeSpec.BuiltIns
                     .Append(ThemeSpec.BuiltIns[3] with { Name="Local custom", Accent=0x8aeacc, Radius=13 }))
                     foreach (var size in new[] { .85f, 1f, 1.35f })
                     {
@@ -55,7 +55,7 @@ internal static class SurfaceTests
                             count++;
                         }
                         options.Minimized=false;
-                        foreach (var section in new[] { "controls", "diagnostics", "chat" })
+                        foreach (var section in new[] { "controls", "diagnostics", "chat", "hud" })
                         {
                             int previous = options.Page;
                             ImGui.NewFrame();

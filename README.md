@@ -6,6 +6,18 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
+## 0.2.2.0 · Shared HUD appearance
+
+Use **/sprism hud** to search and open any of the 14 HUD groups. Prism, Sentinel HUD and Sentinel Hub share these controls for the current character. A change to the shared appearance updates the other open editors. Hub remains optional. Back up the current appearance or save a named preset before making broad changes.
+
+**Automatic** follows an active HUD replacement for that component. Otherwise Prism can tint its selected native surfaces when native styling is approved and enabled. **Native FFXIV** leaves that component to the game. **Prism** selects native styling. Where HUD supports replacements, **Sentinel HUD** and **Combined** use the HUD renderer. Combined also inherits Prism's palette with explicit overrides taking priority. Select a Prism fallback if the group should retain native styling when its replacement is unavailable.
+
+Prism tints identified backgrounds, gauge backdrops, typed borders and minimap trim. Chat uses the shared atlas and can be tinted or faded further. Native artwork, bar fills, labels, positions, hitboxes and gameplay visibility remain under game control. Replacement geometry, text and other HUD-only settings require Sentinel HUD. Support varies by component. The HP, MP, CP and GP group corresponds to one native parameter widget.
+
+Under **Themes, presets and backups**, choose **Disable Prism styling on all**, then **Apply preview** to stop native HUD styling for this character. You can still use replacement bars. **/sprism off** stops all Prism live styling, including native windows. Neither command uninstalls independently activated texture packs. Pack-only mode, build approval, per-window exclusions and control switches continue to apply.
+
+Existing Prism group choices are the starting point until you explicitly override them. Shared changes are saved separately by SentinelCore. Switching renderer, loading a plugin or selecting a character does not rewrite the old choices. A reset to inherited settings can therefore restore a previously selected group. The older two-colour palette and Control v1 endpoints remain available to existing clients. See [the test matrix](docs/TESTING.md#shared-hud-appearance) for checks still requiring a running client.
+
 ## 0.2.1.0 · Recommendation and achievement controls, chat and Hub
 
 **Native Windows** uses the activity group for Recommendations and the progress group for achievement notices. Eligible dropdowns, open selections, list rows, dividers, scrollbar tracks, thumbs and notification checks now share Liquid Crystal faces or accents. The arrow keeps its original direction. Unidentified artwork, achievement emblems and medals stay native.
@@ -70,7 +82,7 @@ After updating, open **/sprism → Native Windows → Add all supported windows*
 - The renderer replaces the texture on recognized controls during the native draw and restores it afterward. Matched redundant inset layers borrow a fully transparent texture to prevent a second square background. No screen-sized painted layer or replacement input handling is involved. Individually drawn controls, unique backgrounds, custom skins and unsupported panels can still look native.
 - The action tooltip group targets hover cards in the collection guides, Facewear, Fashion Accessories, Blue Magic, Bestiary, PvP and Verminion. Additional groups cover the hotbar editor, Company Profile, Search Info, Custom Location, Blacklist, Strategy Board, Signs, Countdown, retainer sorting and Markets. Numbers, signs, disabled states and editing remain under the original controls.
 - NPC shops and exchange dialogs, Teleport Settings, Timers details, Duty Recorder, Trust and Duty Support have separate checks. Duty Finder details can receive pale glass under dark text. Aethernet, world maps and Strategy Board drawings are excluded from broad panels. Map tiles, labels, markers, weather and party portraits stay native.
-- For optional linked bars install **Sentinel HUD 0.8.12.0** or later. In **/shud → Appearance → Sentinel Prism** select HP, MP or XP individually. For the extra XP strip, turn on **HUD Elements → Player → Show XP bar**. HUD keeps the original manual colours and can use them again if Prism disconnects. The game's own XP bar remains in place.
+- For optional linked bars use the current **Sentinel HUD** and choose an available replacement under **HUD Elements**. The original manual HUD colours are preserved.
 
 ### Collect missed windows during normal play
 
@@ -130,7 +142,7 @@ The previous window selection added Social and Popups. Existing selections stay 
 - **Hub** supplies a dashboard card, Quick Launch and **Appearance → Native FFXIV Appearance** through `/shub prism`. It can request preview, activation, restore, palette, preset, quality, opacity and sync. The first activation on each recognized build requires confirmation inside Prism. Unrecognized headers block native styling.
 - **Appearance** in Prism changes the Sentinel settings window. Native palettes are independent unless colour synchronization is selected. Sync follows Prism's effective Sentinel palette and reduced motion. Choosing a specific native finish turns colour sync off.
 - **Profiles** links saved finishes to the last applied Sentinel Profile, current activity or local character, in that order. An applied profile takes priority over the others. Job categories cover crafting and gathering. Duty, field and PvP use client conditions. Changes over a linked finish are temporary until saved. Clipboard exports contain only validated cosmetic settings.
-- **Sentinel HUD** reserves overlapping gauge, target, tracker and party groups whenever loaded. Minimap controls can opt into Prism separately. The optional local HUD palette channel returns only two hexadecimal colours and a quality level. No input, actions or overlay controls are injected.
+- **Sentinel HUD** advertises active replacement components to the shared editor. Party, alliance, tracker and Limit Break styling remains available even when HUD is loaded.
 - **Diagnostics → Copy coverage report** is a local, manual operation. No automatic reports, screenshots, character names, chat, account numbers, profile names or credentials are included.
 
 ## What the effects do

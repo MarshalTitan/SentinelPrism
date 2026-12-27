@@ -221,7 +221,7 @@ internal sealed unsafe class NativePrism : IDisposable
             bool wantsTextures = false;
             foreach (var p in byGroup.Values)
                 if (!next.PackOnly && p.Enabled && (!p.Group.Hud || p.Group.Id == "chat" || p.Group.Id == "map" && next.Icons)) { wantsTextures = true; break; }
-            if (old == null || hadWindows != wantsTextures || wantsTextures && atlas == null || (old with { Groups = next.Groups, IntervalMs = next.IntervalMs,
+            if (old == null || hadWindows != wantsTextures || wantsTextures && atlas == null || (old with { Groups = next.Groups, HudStyles = next.HudStyles, IntervalMs = next.IntervalMs,
                     ReducedMotion = next.ReducedMotion, Speed = next.Speed }) != next)
             {
                 hadWindows = wantsTextures;
@@ -311,7 +311,7 @@ internal sealed unsafe class NativePrism : IDisposable
                 Ledger.Login && probe.Group.Id != "lobby" && name is not ("SelectYesno" or "SelectOk" or "SelectOkTitle" or "SelectYesNoTextScroll"))
             {
                 if (sample) Capture.Disabled(name);
-                Ledger.Observe(name,probe.Group.Id,excluded ? "Excluded" : "Disabled or reserved");
+                Ledger.Observe(name,probe.Group.Id,excluded ? "Excluded" : "Not styled by Prism");
                 return;
             }
         }

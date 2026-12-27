@@ -202,7 +202,7 @@ internal sealed partial class Feature
         var resources=Deep?.Layouts ?? [];
         return JsonSerializer.Serialize(new
         {
-            Options=Snapshot(),Groups=NativeCatalog.Groups.Select(g=>new {g.Id,g.Name,g.Hud,Reserved=hud && Settings.Reserved(g.Id)}),
+            Options=Snapshot(),Groups=NativeCatalog.Groups.Select(g=>new {g.Id,g.Name,g.Hud,Reserved=false}),
             Known=KnownCount(),Observed=records.Length,AutoWindows=records.Count(r=>r.Auto>0),
             AutoParts=records.Sum(r=>r.Auto),Partial=records.Count(r=>r.State=="Partial"),
             Outstanding=records.Count(r=>r.Unsupported>0 || r.Unresolved.Count>0)+resources.Count(x=>x.Missing>0 || x.Issues>0),

@@ -44,7 +44,7 @@ internal sealed partial class Feature
             {
                 if(!Find(name) && !Find(r.Group)) continue;
                 if(kind is "review" or "missing" && (r.Conflicts==0 && (r.Unsupported==0 && r.Unresolved.Count==0 || !settings.ReportUnsupported) ||
-                    r.State is "Excluded" or "Disabled or reserved" or "Awaiting approval")) continue;
+                    r.State is "Excluded" or "Not styled by Prism" or "Awaiting approval")) continue;
                 if(kind=="auto" && r.Auto==0 && r.Potential==0 || kind=="conflicts" && r.Conflicts==0 ||
                    kind=="changes" && r.Changes==0 || kind=="new" && !r.New) continue;
                 if(b.Length>320000) { b.AppendLine("Live sample limited. Filter by layout.");break; }
@@ -65,7 +65,7 @@ internal sealed partial class Feature
         {
             if(filter=="") native?.Capture.Append(b);
             foreach(var group in NativeCatalog.Groups)
-                b.AppendLine($"{group.Name} · {(settings.Groups.Contains(group.Id)?hud && Settings.Reserved(group.Id)?"reserved":"structural":"off")} · {string.Join(" ",group.Addons.Where(Find))}");
+                b.AppendLine($"{group.Name} · {(GroupEnabled(group)?"structural":"off")} · {string.Join(" ",group.Addons.Where(Find))}");
             b.AppendLine("Observation only · "+string.Join(" ",Watch.Where(Find)));
         }
         if(kind!="auto" && (settings.ReportUnsupported || kind is not ("review" or "missing"))) b.Append(Deep?.Report(kind,filter));

@@ -2,6 +2,16 @@
 
 Prism is an opt-in experimental native interface plugin. This page separates tests on Windows build hosts from checks requiring a logged-in game client. Refer to [the exact workflows](https://github.com/MarshalTitan/SentinelPrism/actions/workflows/release.yml) for each version.
 
+## Shared HUD appearance
+
+Windows CI includes the shared component list, legacy selection and palette round trips, renderer decisions, no automatic enablement, synthetic native tint and restoration, and the embedded HUD Elements route. In a logged-in client, verify each step below on a backed-up character. These checks are pending until run against FFXIV.
+
+1. With Prism alone, start with existing opt-ins and opt-outs. Open **/sprism hud** and filter the 14 groups. Test a known gauge border, party plate, quest plate and inactive chat tab. Verify opacity, labels, gameplay colours, clicks, fades and original art after switching back to Native FFXIV.
+2. With HUD alone, verify existing replacement controls and manual palettes. Add Prism. Apply one colour override from each editor. Change modes while casting, when switching targets and with the native HUD hidden. Check for unintended duplicates and for restoration when the replacement is stopped.
+3. Open Hub alongside both plugins. Compare status and colour changes from all three editors. Test inherited colours with Liquid Crystal and a custom palette. Check preview, cancel, reset, copy, save, restore, and restart. Load and unload Hub, HUD and Prism in both orders.
+4. With Profiles enabled, apply different profiles and log into a second character. Confirm appearance, visibility, and native build approval remain independent. Restore an appearance backup. Verify no extra config writes with all editors idle.
+5. Try Prism off, unapproved builds, pack-only mode, native exclusions, disabled panels and transitions between areas. Shared changes must never grant build approval, inject native changes when blocked, or change the player's gameplay visibility preferences.
+
 ## Automated checks
 
 - Validate the pinned API archive before compilation, pass the actual Dalamud assembly version and embedded ClientStructs source metadata through the compatibility check, and verify expected sizes and offsets.

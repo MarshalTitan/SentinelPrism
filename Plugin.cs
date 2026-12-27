@@ -85,8 +85,7 @@ internal sealed partial class Feature : IDisposable
         build.Length == 0 ? "Native styling locked. Game build unavailable." :
         !Approved ? "Experimental. Review and enable this build in Prism." :
         Stats.Conflicts > 0 ? "Some surfaces were skipped. See Diagnostics." :
-        mods ? "UI mod manager loaded. Check for texture conflicts." :
-        hud ? "Overlapping Sentinel HUD groups reserved." : "";
+        mods ? "UI mod manager loaded. Check for texture conflicts." : "";
     public string Summary() => !Enabled ? "Native styling off" : settings.PackOnly ? "Pack only · live styling off" :
         $"{Effective.Theme} · {Stats.Nodes} surfaces" + (economy.Length > 0 ? " · Performance" : "");
     internal void Connect(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework,
@@ -95,6 +94,9 @@ internal sealed partial class Feature : IDisposable
     {
         this.textures = textures;
         show = reveal;
+        hudSession = HudStudio.Connect(pi, "SentinelPrism", framework, client, player);
+        HudStudio.Changed += HudChanged;
+        ReportPrism();
         RegisterControl(pi,framework);
         ConnectPanel(pi, framework);
         openHub = () => { if (!hub || !commands.ProcessCommand("/shub prism")) note = "Open Sentinel Hub 0.19.1 or later to use this shortcut."; };
@@ -133,9 +135,7 @@ internal sealed partial class Feature : IDisposable
                     nextBackground = now + 2200;
                     CheckBuild(native!.BuildKey);
                     bool Loaded(string name) => pi.InstalledPlugins.Any(p => p.InternalName == name && p.IsLoaded);
-                    bool oldHud = hud;
                     hud = Loaded("SentinelHUD");
-                    dirty |= oldHud != hud;
                     hub = Loaded("SentinelHub");
                     mods = Loaded("Penumbra") || Loaded("Aetherment");
                     if ((settings.Links.Count > 0 || recentlyOpen > now) && Loaded("SentinelProfiles"))
@@ -152,6 +152,7 @@ internal sealed partial class Feature : IDisposable
                     job is >= 16 and <= 18 ? "Gathering" : condition[ConditionFlag.BoundByDuty] ||
                     condition[ConditionFlag.BoundByDuty56] ? "Duty" : "Field";
                 SelectCharacter(id, area);
+                if (dirty || settings.Sync && palette != Shell) ReportPrism();
                 if (!Enabled) { dirty = false; return; }
                 if (settings.Crowded && now >= nextCrowd && id != 0)
                 {
@@ -177,7 +178,9 @@ internal sealed partial class Feature : IDisposable
                 {
                     palette = Shell;
                     native.Ledger.Login = id == 0;
-                    var style = settings.Style(Effective, hud, economy.Length > 0);
+                    var style = settings.Style(Effective, economy.Length > 0);
+                    if (id != 0 && !style.PackOnly && hudSession != null)
+                        style = HudAppearance.Apply(style, HudStudio.For);
                     if (id == 0)
                         style = style with { Groups = style.Groups.Where(g=>g is "confirm" or "auxiliary").Append("lobby").Distinct().ToArray() };
                     native.Apply(style);
@@ -321,6 +324,7 @@ internal sealed partial class Feature : IDisposable
             case "restore": Disable(true); break;
             case "on": Enable(false); break;
             case "themes": case "preview": Go(1); break;
+            case "hud": Go(3); break;
             case "performance": Go(7); break;
             case "settings": Go(11); break;
             case "presets": Go(9); break;
@@ -344,7 +348,7 @@ internal sealed partial class Feature : IDisposable
     {
         if (!Enabled || native == null) { note = "Enable Prism before starting a scan."; return; }
         if (native.Capture.Running) { note = "Scan already running."; return; }
-        if (!settings.PackOnly && !NativeCatalog.Groups.Any(g => settings.Groups.Contains(g.Id) && !(hud && Settings.Reserved(g.Id))))
+        if (!settings.PackOnly && !NativeCatalog.Groups.Any(GroupEnabled))
         {
             note = "Select a window or HUD group before scanning.";
             return;
@@ -372,6 +376,8 @@ internal sealed partial class Feature : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        HudStudio.Changed -= HudChanged;
+        try { hudSession?.Dispose(); } catch {}
         candidates?.Dispose();
         candidates = null;
         try { unregisterControl?.Invoke(); } catch {}
