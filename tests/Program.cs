@@ -159,6 +159,7 @@ SurfaceFixChecks.CrystalControls();
 SurfaceFixChecks.TestSteppers();
 SurfaceFixChecks.MapsAndWindows();
 SurfaceFixChecks.ChatAndQueue();
+SurfaceFixChecks.NoticeControls();
 SurfaceFixChecks.CommandPaths();
 SurfaceFixChecks.Catalog();
 SurfaceFixChecks.Readability();
