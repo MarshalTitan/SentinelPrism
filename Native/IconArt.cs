@@ -137,9 +137,12 @@ internal static unsafe partial class IconArt
     private static byte[] Rasterize()
     {
         var mask = new byte[Size * Size * Paths.Length];
-        const float scale = Size / 24f, radius = 1.04f * scale, pad = radius + 1;
+        const float scale = Size / 24f;
         for (int id = 0; id < Paths.Length; id++)
         {
+            // Keep a solid 16-pixel stroke on the shorter numeric signs after
+            // antialiasing, without changing the zoom or chat symbols.
+            float radius = (id is StepUp or StepDown ? 1.16f : 1.04f) * scale, pad = radius + 1;
             var p = Paths[id];
             for (int j = 2; j < p.Length; j += 2)
             {
