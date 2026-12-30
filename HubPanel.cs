@@ -37,9 +37,9 @@ internal sealed partial class Feature
             try
             {
                 var on=settings.ReadableText;
-                if (ObsidianStyle.Checkbox("Automatic text contrast",ref on)) { settings.ReadableText=on; Changed(); }
+                if (ImGui.Checkbox("Automatic text contrast",ref on)) { settings.ReadableText=on; Changed(); }
                 var strong=settings.StrongText;
-                if (on && ObsidianStyle.Checkbox("Stronger lettering",ref strong)) { settings.StrongText=strong; Changed(); }
+                if (on && ImGui.Checkbox("Stronger lettering",ref strong)) { settings.StrongText=strong; Changed(); }
                 int amount=Active.Contrast;
                 ImGui.TextUnformatted("Glass contrast");
                 ImGui.SetNextItemWidth(-1);
