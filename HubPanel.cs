@@ -29,6 +29,27 @@ internal sealed partial class Feature
     internal unsafe bool DrawHub(string section)
     {
         if (disposed || embedded) return false;
+        if (section=="contrast")
+        {
+            var currentContext=ImGui.GetCurrentContext();
+            if (currentContext.Handle==null || currentContext.CurrentWindowStack.Size<2) return false;
+            embedded=true;
+            try
+            {
+                var on=settings.ReadableText;
+                if (ObsidianStyle.Checkbox("Automatic text contrast",ref on)) { settings.ReadableText=on; Changed(); }
+                var strong=settings.StrongText;
+                if (on && ObsidianStyle.Checkbox("Stronger lettering",ref strong)) { settings.StrongText=strong; Changed(); }
+                int amount=Active.Contrast;
+                ImGui.TextUnformatted("Glass contrast");
+                ImGui.SetNextItemWidth(-1);
+                if (ImGui.SliderInt("##glassContrast",ref amount,0,100,"%d%%",ImGuiSliderFlags.AlwaysClamp)
+                    && amount!=Active.Contrast) Edit(Active with {Contrast=amount});
+                ImGui.TextWrapped("Applies to supported neutral labels and controls. Item and warning colours stay native.");
+                return true;
+            }
+            finally { embedded=false; }
+        }
         int requested = section switch
         {
             "" or "controls" => 0, "diagnostics" => 10, "coverage" => 13,

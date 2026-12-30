@@ -75,8 +75,8 @@ internal static unsafe partial class SurfaceFixChecks
         draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
         Check(thumb.PartsList == &plates[(int)Surface.Selected].List && track.PartsList == &plates[(int)Surface.Inactive].List,
             "The selected and idle faces of the discipline switch remain distinct");
-        Check(draw.Headings == 2 && caption->AddGreen >= 200 && second->AddGreen >= 200 &&
-            caption->MultiplyRed_2 == 100 && caption->Alpha_2 == 205 && text.TextColor.RGBA == original.TextColor.RGBA,
+        Check(draw.Headings == 2 && text.TextColor.G==255 && other.TextColor.G==255 && (text.TextFlags&TextFlags.Edge)!=0 &&
+            caption->MultiplyRed_2 == 100 && caption->Alpha_2 == 205 && text.TextColor.A == original.TextColor.A,
             "Light ink for component and widget-owned discipline headings");
         Check(Same(&baked, &oldBaked) && Same(&unrelated, &beforeRow), "Preserve combined images and class rows");
         draw.Restore();
@@ -134,7 +134,7 @@ internal static unsafe partial class SurfaceFixChecks
         foreach (var name in new[] { "ContentsReplaySetting", "ContentsFinder", "ShopExchangeCurrency" })
         {
             draw.Begin(unit, Group(name), Style, plates, 20, name);
-            Check((name == "ShopExchangeCurrency" ? Same(&text, &original) : caption->AddBlue >= 200) &&
+            Check((text.TextColor.B >= 240) &&
                 Same(&baked, &oldBaked), "Nested switch contrast scope " + name);
             draw.Restore();
             Check(Same(&text, &original) && !draw.Detached && draw.Conflicts == 0, "Nested switch rollback " + name);

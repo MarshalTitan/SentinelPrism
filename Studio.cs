@@ -375,8 +375,12 @@ internal sealed partial class Feature
         }
         else if (page==6)
         {
-            f=f with { Contrast=r.Slider("contrast","Text contrast",f.Contrast) };
-            r.Paragraph("Contrast darkens the glass behind native text. The original fonts, item rarity and status colours stay intact. Check your game colour scheme before relying on this setting.");
+            if (r.Toggle("ink","Automatic text contrast",settings.ReadableText))
+            { settings.ReadableText=!settings.ReadableText; Changed(); }
+            if (settings.ReadableText && r.Toggle("strongInk","Stronger lettering",settings.StrongText))
+            { settings.StrongText=!settings.StrongText; Changed(); }
+            f=f with { Contrast=r.Slider("contrast","Glass contrast",f.Contrast) };
+            r.Paragraph("Automatic contrast adjusts neutral captions on supported controls. Stronger lettering adds a contrasting edge. Glass contrast darkens the background. Game warnings and item colours retain their meaning.");
         }
         else
         {

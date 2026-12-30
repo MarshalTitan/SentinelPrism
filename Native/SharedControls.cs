@@ -30,17 +30,17 @@ internal sealed unsafe partial class NativeDraw
     // buffer. Keep disabled alpha, rarity, warnings, and preview artwork.
     private void Captions(int parent, AtkUldManager* m, ref int budget)
     {
-        if (!Framed || paper || sizeof(AtkTextNode)!=0x180 ||
+        if (!readable || !(Framed || CompactTip && PopupFrames>0 || Bindings && Replaced>0) || paper ||
             !(GroupId is "configuration" or "layout" or "confirm" or "glamour" or "workshop" or "auxiliary" or
                 "item" || name is "Character" or "CharacterClass" or "AchievementInfo" or "AchievementSetting" or "RecommendList" or "GearSetList")) return;
         for (int i=0; i<m->NodeListCount && budget-- > 0; i++)
         {
             var n = m->NodeList[i];
-            if (!Visible(n) || n->Type!=NodeType.Text || n->Width<20 || n->Height is < 8 or > 64 || n->Color.A<96) continue;
-            var ink = ((AtkTextNode*)n)->TextColor;
-            if (ink.A==0 || ink.R > 165 || ink.G > 150 || ink.B > 158 ||
-                Math.Abs(ink.R-ink.G)>44 || Math.Abs(ink.G-ink.B)>70) continue;
-            HeadingInk(parent,-1,i,n);
+            if (!PlainLabel(n) || n->Color.A<96 || n->Height>64) continue;
+            bool priority=Bindings || CompactTip || SupportDesk;
+            var ink=((AtkTextNode*)n)->TextColor;
+            if (!priority && (n->Width<20 || ink.R>165 || ink.G>150 || ink.B>158)) continue;
+            HeadingInk(parent,-1,i,n,pale:brightWindow && !priority && Framed);
         }
     }
 
@@ -54,7 +54,7 @@ internal sealed unsafe partial class NativeDraw
         if (!Valid(m) || m->LoadedState != AtkLoadState.Loaded || m->BaseType != AtkUldManagerBaseType.Widget) return;
         int budget = 2048;
         Captions(-1,m,ref budget);
-        bool deep = details || !Notice && GroupId is "layout" or "configuration" or "shop" or "market" or "retainer" or
+        bool deep = CompactTip || details || !Notice && GroupId is "layout" or "configuration" or "shop" or "market" or "retainer" or
             "workshop" or "letters" or "auxiliary" or "repairs" or "glamour" or "equipment" or "character"
             or "activity" or "chat" or "social" or "supply" or "confirm";
         for (int i=0; i<m->NodeListCount && budget-- > 0 && Count < undo.Length; i++)
@@ -88,8 +88,8 @@ internal sealed unsafe partial class NativeDraw
         var role = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
         if (role is not (ComponentType.Base or ComponentType.Window or ComponentType.Button or ComponentType.CheckBox
             or ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer or ComponentType.NumericInput
-            or ComponentType.DropDownList or ComponentType.Slider or ComponentType.RadioButton or ComponentType.TextInput)
-            && !(Notice && role == ComponentType.ScrollBar || Toolbar && role == ComponentType.Tab)) return;
+            or ComponentType.DropDownList or ComponentType.Slider or ComponentType.RadioButton or ComponentType.Tab or ComponentType.TextInput)
+            && !((Notice || SupportDesk) && role == ComponentType.ScrollBar)) return;
         if (Toolbar && (role is ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer or
             ComponentType.TextInput or ComponentType.NumericInput or ComponentType.Slider ||
             DetachedChat != null && cm == DetachedChat->ChatComponent)) return;
@@ -100,15 +100,18 @@ internal sealed unsafe partial class NativeDraw
         var button = role==ComponentType.Button ? (AtkComponentButton*)cm : null;
         int sign = -1;
         if (field!=null && button!=null && field->PlusButtonComponent != field->MinusButtonComponent)
-            sign = button==field->PlusButtonComponent ? IconArt.Plus : button==field->MinusButtonComponent ? IconArt.Minus : -1;
+            sign = button==field->PlusButtonComponent ? IconArt.StepUp : button==field->MinusButtonComponent ? IconArt.StepDown : -1;
         for (int i=0; i<m->NodeListCount && budget-- > 0 && Count < undo.Length; i++)
         {
             var n = m->NodeList[i];
             if (!Visible(n)) continue;
+            if (n->Type==NodeType.Text) { RowCaption(trail,i,n,style); continue; }
             if (IsComponent(n)) { Branch(trail,(AtkComponentNode*)n,Link.Slot,i,style,plates,now,ref budget); continue; }
             if (n->Type is not (NodeType.Image or NodeType.NineGrid) || n->Color.A == 0) continue;
             var texture = Resource(n);
             if (texture==null || texture->IconId is not (0 or uint.MaxValue)) continue;
+            if (SupportDesk && SupportPart(trail,i,n,texture->TexPathHash,style,plates,now))
+                continue;
             if ((Notice || Toolbar) && DetailPart(trail,i,n,texture->TexPathHash,style,plates,now))
                 continue;
             if (Toolbar) continue;
@@ -133,6 +136,16 @@ internal sealed unsafe partial class NativeDraw
                 continue;
             }
             if (!grid) continue;
+            if (sign >= 0 && button->ButtonBGNode == n && n->Width is >= 12 and <= 48 &&
+                Math.Abs(n->Width - n->Height) <= 4)
+            {
+                if (style.Buttons && (((AtkResNode*)parent.Owner)->NodeFlags & NodeFlags.Enabled) != 0 &&
+                    (((AtkResNode*)owner)->NodeFlags & NodeFlags.Enabled) != 0)
+                    PaintGrid(-1,i,Surface.Stepper,style,plates,
+                        n == unit->FocusNode || (AtkResNode*)owner == unit->CursorTarget ? style.Hover : 0,
+                        path:trail,leaf:n);
+                continue;
+            }
             if (style.Buttons && role is ComponentType.CheckBox or ComponentType.DropDownList &&
                 n->Width >= 32 && n->Height is >= 10 and <= 56 && DropDownAsset(n,Surface.Button))
                 PaintGrid(-1,i,Surface.Button,style,plates,0,path:trail,leaf:n);
@@ -152,6 +165,9 @@ internal sealed unsafe partial class NativeDraw
             int end=Math.Min(Math.Min(list->ListLength,list->AllocatedItemRendererListLength),Math.Min(65536,start+32));
             for (int i=start;i<end && budget-->0;i++)
                 Branch(trail,(AtkComponentNode*)Renderer(cm,-2-i),Link.Row,-2-i,style,plates,now,ref budget);
+            if (SupportDesk)
+                for (int i=0; i<list->NumCategoryRenderers && i<32 && budget-->0; i++)
+                    Branch(trail,(AtkComponentNode*)Renderer(cm,CategoryBase-i),Link.Row,CategoryBase-i,style,plates,now,ref budget);
         }
         trail->Steps[depth]=default;
         trail->Depth--;

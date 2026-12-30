@@ -27,6 +27,7 @@ internal sealed unsafe partial class NativeDraw
         public byte Wrap;
         public AtkUldPartsList* Borrowed;
         public Paint Original, Applied;
+        public InkChange Ink;
         public Surface Kind;
         public bool Symbol, Cleared;
         public uint SourcePart, SourceSheet;
@@ -129,7 +130,11 @@ internal sealed unsafe partial class NativeDraw
     {
         if (group.Hud) style = style.ForGroup(group.Id);
         ApplyNative(addon, group, style, plates, now, addonName, icons, engine);
-        if (!group.Hud) Supplement(style,plates,now);
+        if (!group.Hud)
+        {
+            Supplement(style,plates,now);
+            ControlLabels(style);
+        }
     }
 
     private void ApplyNative(AtkUnitBase* addon, NativeGroup group, NativeStyle style, NativeAtlas.Plate* plates, long now,
@@ -143,6 +148,7 @@ internal sealed unsafe partial class NativeDraw
         recognition = engine;
         shared = Withheld = Review = false;
         ShapeHash = Potential = Uncertain = Verified = Compatible = fixedCount = heldCount = 0;
+        PrepareInk(style);
         Configure(addonName, style, icons);
         if (addon == null || !style.Enabled ||
             group.Hud && (group.Id == "chat" || style.HudStyles != null) && !NativeCatalog.Eligible(style,group)) return;
@@ -160,6 +166,7 @@ internal sealed unsafe partial class NativeDraw
             else Adaptive(group, style, plates, now);
             return;
         }
+        if (name is "Achievement" or "AchievementInfo") AchievementMeters(style,plates);
         if (Notice || Toolbar) Supplement(style,plates,now,details:true);
         if (group.Id == "chat")
         {
@@ -197,7 +204,8 @@ internal sealed unsafe partial class NativeDraw
             if (SpecialPanel(-1, i, n, style, plates)) continue;
             if (popup)
             {
-                if ((style.Panels || group.Id == "item") && n->Width >= 48 && n->Height >= 12 &&
+                if (CompactTip ? SlotBacking(n) :
+                    (style.Panels || group.Id == "item") && n->Width >= 48 && n->Height >= 12 &&
                     (Sheet(n) == Asset.List || TipBacking(n) || n->Type == NodeType.NineGrid &&
                         (n->Height >= 32 || name is "ContextMenuTitle" or "AddonContextMenuTitle" ||
                          n->Height >= unit->RootNode->Height * .78f)))
@@ -657,7 +665,9 @@ internal sealed unsafe partial class NativeDraw
                     Detached = true;
                 }
             }
-            if (!change.Original.Replace(change.Node, change.Applied)) Conflicts++;
+            bool restored=change.Original.Replace(change.Node, change.Applied);
+            if (change.Type==NodeType.Text) restored &= change.Ink.Restore(change.Node);
+            if (!restored) Conflicts++;
             change = default;
         }
     }

@@ -1,5 +1,11 @@
 # Sentinel Prism changes
 
+## 0.2.3.0 · Readability and native controls
+
+**Typography** has separate controls for automatic caption contrast, stronger lettering and glass contrast. These settings are also available under **Hub → Appearance → Native FFXIV Appearance → Text contrast**. The foreground pass targets neutral labels, including both Keybind columns, while preserving warning, requirement and item colours. It neither reads nor stores key assignments. Use **Native Windows** to enable the configuration group for Support Desk and Keybind, the item tooltip group for slot labels, and the progress group for achievements. Existing opt-outs remain in effect.
+
+Support Desk covers the main window plus list, editor and detail dialogs. Short equipment slot labels use the same tooltip surface as long labels. Numeric controls use inset faces and centred symbols without moving the native hit targets. Achievement gauges use a dark track and a contrasting fill whose width belongs to the game. No game progress data is changed.
+
 ## 0.2.2.0 · Shared HUD appearance
 
 - Added **/sprism hud** and the shared per-character editor in **HUD Elements**, including the embedded Hub route.

@@ -33,6 +33,8 @@ internal sealed record NativeStyle
     public bool Buttons { get; init; } = true;
     public bool JobIcons { get; init; } = true;
     public bool Icons { get; init; } = true;
+    public bool ReadableText { get; init; } = true;
+    public bool StrongText { get; init; }
     public bool Tabs { get; init; } = true;
     public bool Rails { get; init; } = true;
     public bool Checks { get; init; } = true;

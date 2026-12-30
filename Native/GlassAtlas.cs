@@ -6,7 +6,8 @@ namespace SentinelPrism;
 // reads the back buffer. The live scene is visible through native alpha blending.
 internal static class GlassAtlas
 {
-    internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Clear, ButtonShine, SelectedShine, InactiveShine, MapEdge, Count }
+    internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Clear, ButtonShine, SelectedShine, InactiveShine, MapEdge,
+        Stepper, StepperShine, AchievementTrack, AchievementFill, Count }
 
     public static byte[] Render(NativeStyle style, int width, int height, bool button) =>
         Render(style, width, height, button ? Surface.Button : Surface.Window);
@@ -18,12 +19,13 @@ internal static class GlassAtlas
 
     internal static bool IsControl(Surface kind) =>
         kind is Surface.Button or Surface.Selected or Surface.Inactive or Surface.Row
-            or Surface.ButtonShine or Surface.SelectedShine or Surface.InactiveShine;
+            or Surface.ButtonShine or Surface.SelectedShine or Surface.InactiveShine or Surface.Stepper or Surface.StepperShine;
 
     internal static Surface Highlight(Surface kind, float glow, NativeStyle style)
         => glow < .045f || style.Reflection <= 0 || style.Hover <= 0 ? kind : kind switch
         {
             Surface.Button => Surface.ButtonShine,
+            Surface.Stepper => Surface.StepperShine,
             Surface.Selected => Surface.SelectedShine,
             Surface.Inactive => Surface.InactiveShine,
             _ => kind,
@@ -38,6 +40,40 @@ internal static class GlassAtlas
             throw new ArgumentOutOfRangeException(nameof(width));
         var pixels = new byte[width * height * 4];
         if (surface == Surface.Clear) return pixels;
+        if (surface is Surface.Stepper or Surface.StepperShine)
+        {
+            // Transparent pixels supply the gutter. Hitboxes, ULD offsets,
+            // scaling and labels remain entirely under the game's control.
+            int pad = Math.Min(width,height) >= 32 ? 4 : 2;
+            if (Math.Min(width,height) < 12) pad = 0;
+            int w = width - 2 * pad, h = height - 2 * pad;
+            var face = Render(style with { Rounding = .23f }, w, h,
+                surface == Surface.Stepper ? Surface.Button : Surface.ButtonShine);
+            for (int y = 0; y < h; y++)
+                Buffer.BlockCopy(face, y*w*4, pixels, ((y+pad)*width+pad)*4, w*4);
+            return pixels;
+        }
+        if (surface is Surface.AchievementTrack or Surface.AchievementFill)
+        {
+            // An opaque, dark channel is legible on both parchment and glass.
+            // Bound both extremes of a custom accent independently of window alpha.
+            bool active = surface == Surface.AchievementFill;
+            var tone = active ? Vector3.Lerp(new(.29f,.74f,.79f), Color(style.Accent), .26f)
+                : new Vector3(.07f,.11f,.15f) + Color(style.Tint)*.045f;
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int edge = Math.Min(Math.Min(x, width-1-x), Math.Min(y, height-1-y));
+                float factor = edge==0 ? .84f : y==1 ? 1.06f : 1f;
+                int i = (y*width+x)*4;
+                pixels[i]=Byte(tone.X*factor);
+                pixels[i+1]=Byte(tone.Y*factor);
+                pixels[i+2]=Byte(tone.Z*factor);
+                int corner = Math.Min(x,width-1-x)+Math.Min(y,height-1-y);
+                pixels[i+3] = (byte)(corner<2 ? 0 : corner==2 ? 148 : 255);
+            }
+            return pixels;
+        }
         bool hot = surface is Surface.ButtonShine or Surface.SelectedShine or Surface.InactiveShine;
         surface = surface switch
         {

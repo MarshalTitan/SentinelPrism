@@ -6,6 +6,7 @@ internal static unsafe partial class SurfaceFixChecks
 {
     internal static void Readability()
     {
+        ContrastChecks();
         int first = checks;
         AtkTextureResource resource = new(){TexPathHash=IconArt.PathHash("ui/uld/WindowA_BgNormal_Corner.tex")};
         AtkUldAsset asset=default;
@@ -38,7 +39,7 @@ internal static unsafe partial class SurfaceFixChecks
             "HudLayoutCurrentWindow","SelectYesno","RecommendEquip","AirShipExplorationDetail"})
         {
             draw.Begin(&unit,Group(name),Style,plates,1,name);
-            Check(text->AddGreen>=190 && text->Alpha_2==174 && text->Color.A==188 &&
+            Check(title.TextColor.G>=240 && text->Alpha_2==174 && text->Color.A==188 &&
                 frame.PartsList==&plates[(int)Surface.Window].List,"Dark caption contrast "+name);
             draw.Restore();
             Check(Same(&title,&original) && frame.PartsList==&list,"Caption restored "+name);

@@ -5,7 +5,7 @@ namespace SentinelPrism;
 
 internal sealed unsafe partial class NativeDraw
 {
-    private bool HeadingWindow => name is "CharacterClass" or "Character" or "MiragePrismMiragePlate" or "ConfigCharacter" or "ContentsFinder" or "ContentsReplaySetting";
+    private bool HeadingWindow => name is "CharacterClass" or "ConfigKeybind" or "Character" or "MiragePrismMiragePlate" or "ConfigCharacter" or "ContentsFinder" or "ContentsReplaySetting";
 
     // ToggleButton also contains the discipline emblems. Match the source
     // crop, not just a stretched image's destination rectangle. Unknown or
@@ -38,6 +38,7 @@ internal sealed unsafe partial class NativeDraw
     {
         var owner = (AtkResNode*)cm->OwnerNode;
         if (owner->Width < 60 || owner->Height is < 12 or > 64 || (owner->NodeFlags & NodeFlags.Enabled) == 0) return false;
+        if (!readable && !probe) return false;
         int before = Headings;
         var m = &cm->UldManager;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; ++j)
@@ -67,29 +68,28 @@ internal sealed unsafe partial class NativeDraw
         return Headings != before;
     }
 
-    private void HeadingInk(int parent, int child, int index, AtkResNode* n)
+    private void HeadingInk(int parent,int child,int index,AtkResNode* n,MenuPath* path=null,bool pale=false)
     {
-        if (Count >= undo.Length) return;
-        for (int i = 0; i < Count; ++i) if (undo[i].Node == n) return;
-
-        var container = parent < 0 ? null : (AtkComponentNode*)unit->UldManager.NodeList[parent];
-        var button = child < 0 ? null : (AtkComponentNode*)container->Component->UldManager.NodeList[child];
-        ref var entry = ref undo[Count];
-        entry = new Undo
+        if (!readable || Count>=undo.Length || !PlainLabel(n)) return;
+        for (int i=0;i<Count;i++) if (undo[i].Node==n) return;
+        var container=parent<0 ? null : (AtkComponentNode*)unit->UldManager.NodeList[parent];
+        var button=child< -1 ? (AtkComponentNode*)Renderer(container->Component,child) :
+            child<0 ? null : (AtkComponentNode*)container->Component->UldManager.NodeList[child];
+        if (child!=-1 && button==null) return;
+        ref var entry=ref undo[Count];
+        entry=new Undo
         {
-            Owner = (AtkResNode*)container, OwnerIndex = parent, Component = container == null ? null : container->Component,
-            Child = (AtkResNode*)button, ChildIndex = child, NestedButton = button == null ? null : button->Component,
-            Node = n, Type = n->Type, NodeId = n->NodeId, NodeIndex = index, Original = new Paint(n)
+            Owner=(AtkResNode*)container, OwnerIndex=parent, Component=container==null ? null : container->Component,
+            Child=(AtkResNode*)button, ChildIndex=child, NestedButton=button==null ? null : button->Component,
+            Node=n, Type=n->Type, NodeId=n->NodeId, NodeIndex=index, Original=new Paint(n)
         };
-        entry.Applied = entry.Original;
+        if (path!=null) entry.Menu=*path;
+        entry.Applied=entry.Original;
         entry.Applied.ClearNativeTint();
-        // Lift only the missing channels. A fixed addition clips existing
-        // pale labels to white and washes out the selected state.
-        var ink = ((AtkTextNode*)n)->TextColor;
-        var lift = new Vector3(212, 227, 246) - new Vector3(ink.R, ink.G, ink.B);
-        entry.Applied.Tint(Vector3.Max(Vector3.Zero, lift), 1f);
+        bool important=Bindings || CompactTip || name=="CharacterClass" || name=="Character";
         Count++;
-        entry.Applied.Replace(n, entry.Original);
+        entry.Ink.Apply(n,pale,important || translucent || strong,important || strong);
+        entry.Applied.Replace(n,entry.Original);
         Headings++;
     }
 }

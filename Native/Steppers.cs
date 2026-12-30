@@ -57,10 +57,10 @@ internal sealed unsafe partial class NativeDraw
                 now, focus, style);
             int before = Count;
             if (grid >= 0)
-                PaintGrid(parent, grid, Surface.Button, style, plates, glow, j);
+                PaintGrid(parent, grid, Surface.Stepper, style, plates, glow, j);
             if (count == 1 && image >= 0 && button->ButtonTextNode == null && iconSheet != null && style.Icons)
             {
-                int cell = button == add ? IconArt.Plus : IconArt.Minus;
+                int cell = button == add ? IconArt.StepUp : IconArt.StepDown;
                 if ((uint)cell < IconArt.Drawn && (uint)cell < IconArt.Count)
                 {
                     if (iconSheet[cell].List.PartCount == 0) requestedIcons.Add(cell);

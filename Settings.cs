@@ -20,6 +20,8 @@ public sealed partial class Settings : SentinelPreferences
     public bool Buttons { get; set; } = true;
     public bool CrystalJobIcons { get; set; } = true;
     public bool CrystalIcons { get; set; } = true;
+    public bool ReadableText { get; set; } = true;
+    public bool StrongText { get; set; }
     public bool Tabs { get; set; } = true;
     public bool Rails { get; set; } = true;
     public bool Checks { get; set; } = true;
@@ -84,6 +86,7 @@ public sealed partial class Settings : SentinelPreferences
 
     internal NativeStyle Style(Finish f, bool economize) => f.Style() with
     {
+        ReadableText = ReadableText, StrongText = StrongText,
         Enabled = Enabled, PackOnly = PackOnly, Buttons = Buttons, Tabs = Tabs, Icons = CrystalIcons, JobIcons = CrystalJobIcons, Panels = Panels, Rails = Rails, Checks = Checks,
         Groups = NativeCatalog.Groups.Where(g => Groups.Contains(g.Id)).Select(g=>g.Id).ToArray(),
         IntervalMs = economize ? Math.Max(750, Interval) : Interval,

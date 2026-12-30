@@ -19,7 +19,7 @@ Use **Native Windows** to select families. Existing standard-frame users inherit
 
 ## What counts as evidence
 
-There are 799 curated addon routes, including 374 standard frame routes. There are 264 observation-only identifiers. The local resource index can contribute more. An addon name, ULD definition and current component layout can have different identities. Counts describe identifiers. A detected or partially styled window always needs visual checking.
+There are 803 curated addon routes, including 374 standard frame routes. There are 260 observation-only identifiers. The local resource index can contribute more. An addon name, ULD definition and current component layout can have different identities. Counts describe identifiers. A detected or partially styled window always needs visual checking.
 
 A new route requires a name that matches the live addon and a local stock ULD, compatible game and client headers, live ownership, ready component managers and a known resource and role. Protected names and unrelated or ambiguous artwork are excluded. The typed draw path checks the current part, crop, role and bounds again before borrowing a texture or changing colour. It never installs input handlers or changes the click region. The transaction restores modified fields at PostDraw or PreFinalize. A detached borrowed resource stops styling and quarantines the atlas until restart.
 

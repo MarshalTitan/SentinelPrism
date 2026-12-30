@@ -77,6 +77,8 @@ internal sealed partial class Feature
         public bool Buttons { get; set; }
         public bool CrystalIcons { get; set; }
         public bool CrystalJobIcons { get; set; }
+        public bool ReadableText { get; set; }
+        public bool StrongText { get; set; }
         public bool Tabs { get; set; }
         public bool Rails { get; set; }
         public bool Checks { get; set; }
@@ -114,6 +116,8 @@ internal sealed partial class Feature
         Buttons=settings.Buttons,
         CrystalIcons=settings.CrystalIcons,
         CrystalJobIcons=settings.CrystalJobIcons,
+        ReadableText=settings.ReadableText,
+        StrongText=settings.StrongText,
         Tabs=settings.Tabs,
         Rails=settings.Rails,
         Checks=settings.Checks,
@@ -177,6 +181,8 @@ internal sealed partial class Feature
         settings.Buttons=o.Buttons;
         settings.CrystalIcons=o.CrystalIcons;
         settings.CrystalJobIcons=o.CrystalJobIcons;
+        settings.ReadableText=o.ReadableText;
+        settings.StrongText=o.StrongText;
         settings.Tabs=o.Tabs;
         settings.Rails=o.Rails;
         settings.Checks=o.Checks;

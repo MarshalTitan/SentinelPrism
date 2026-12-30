@@ -8,6 +8,23 @@ internal static unsafe partial class SurfaceFixChecks
     internal static void TestSteppers()
     {
         int start = checks;
+        Check(IconArt.Drawn == IconArt.Count && IconArt.StepUp != IconArt.Plus && IconArt.StepDown != IconArt.Minus,
+            "Dedicated numeric signs preserve chat and map controls");
+        var sheet = IconArt.Render(Style);
+        var tile = new byte[IconArt.Size*IconArt.Size*4];
+        foreach (var id in new[]{IconArt.StepUp,IconArt.StepDown})
+        {
+            IconArt.CopyCell(sheet,id,tile);
+            var body = Enumerable.Range(0,32*32).Where(i=>tile[4*i+3]>0).ToArray();
+            var white = body.Where(i=>tile[4*i]>210 && tile[4*i+1]>210 && tile[4*i+2]>210).ToArray();
+            Check(body.Min(i=>i%32)==4 && body.Max(i=>i%32)==27 &&
+                body.Min(i=>i/32)==4 && body.Max(i=>i/32)==27, "Equal gutters around the stepper face");
+            Check(white.Length>=30 && white.Min(i=>i%32)+white.Max(i=>i%32)==31 &&
+                white.Min(i=>i/32)+white.Max(i=>i/32)==31,"Symmetric signs on the native centre");
+            // The price and quantity node art spans 21 pixels at 18 pixel centres.
+            foreach (float factor in new[]{.8f,1f,1.25f,1.5f,2f})
+                Check(MathF.Round(21*factor*.75f)<MathF.Round(18*factor), "Separate visible faces at scaled centres");
+        }
         Check(sizeof(AtkComponentNumericInput) == 0x338 &&
             Marshal.OffsetOf<AtkComponentNumericInput>(nameof(AtkComponentNumericInput.PlusButtonComponent)) == 0x1E8 &&
             Marshal.OffsetOf<AtkComponentNumericInput>(nameof(AtkComponentNumericInput.MinusButtonComponent)) == 0x1F0,
@@ -55,17 +72,20 @@ internal static unsafe partial class SurfaceFixChecks
         frame.Begin(&unit, group, Style, plates, 10, "RetainerSell", icons);
         var pending = frame.RequestedIcons;
         int one = pending.Take(), two = pending.Take();
-        Check(one == Math.Min(IconArt.Plus, IconArt.Minus) && two == Math.Max(IconArt.Plus, IconArt.Minus) &&
+        Check(one == Math.Min(IconArt.StepUp, IconArt.StepDown) && two == Math.Max(IconArt.StepUp, IconArt.StepDown) &&
             pending.Empty && frame.Count == 0, "Defer the two distinct signs without changing native fields");
         frame.Restore();
-        icons[IconArt.Plus].List = icons[IconArt.Minus].List = list;
+        icons[IconArt.StepUp].List = icons[IconArt.StepDown].List = list;
         var original = input;
+        var savedUp = upNode;
+        var savedDown = downNode;
         foreach (string name in new[] { "RetainerSell", "InputNumeric", "ConfigSystem", "CountDownSettingDialog", "PcSearchDetail", "TeleportSetting", "ShopExchangeCurrencyDialog" })
         {
             frame.Begin(&unit, Group(name), Style, plates, 15, name, icons);
-            Check(plus.PartsList == &icons[IconArt.Plus].List && minus.PartsList == &icons[IconArt.Minus].List &&
+            Check(plus.PartsList == &icons[IconArt.StepUp].List && minus.PartsList == &icons[IconArt.StepDown].List &&
                 frame.ButtonsDrawn == 2 && frame.SymbolsDrawn == 2 && Same(&input, &original) &&
-                Same(&unrelated, &oldUnrelated), "Numeric buttons by role only on " + name);
+                Same(&unrelated, &oldUnrelated) && Same(&savedUp,&upNode) && Same(&savedDown,&downNode),
+                "Numeric buttons leave click targets and native fields unchanged on " + name);
             frame.Restore();
             Check(Same(&plus,&oldPlus) && Same(&minus,&oldMinus) && !frame.Detached, "Exact numeric rollback on " + name);
         }
@@ -79,8 +99,8 @@ internal static unsafe partial class SurfaceFixChecks
         foreach (string name in new[]{"RetainerSell","Bank","ShopExchangeCurrency","ItemSearchResult"})
         {
             frame.Begin(&unit,Group(name),Style,plates,19,name,icons);
-            Check(frame.SymbolsDrawn==2 && plus.PartsList==&icons[IconArt.Plus].List &&
-                minus.PartsList==&icons[IconArt.Minus].List && Same(&input,&original),"Nested amount signs "+name);
+            Check(frame.SymbolsDrawn==2 && plus.PartsList==&icons[IconArt.StepUp].List &&
+                minus.PartsList==&icons[IconArt.StepDown].List && Same(&input,&original),"Nested amount signs "+name);
             frame.Restore();
             Check(Same(&plus,&oldPlus) && Same(&minus,&oldMinus) && !frame.Detached,"Nested amount rollback");
         }
@@ -111,10 +131,11 @@ internal static unsafe partial class SurfaceFixChecks
         up.ButtonBGNode = nodes[6] = (AtkResNode*)&backing;
         unit.CursorTarget = nodes[6];
         frame.Begin(&unit, group, Style, plates, 60, "RetainerSell", icons);
-        Check(backing.PartsList == &plates[(int)Surface.ButtonShine].List && input.Value == 955,
+        Check(backing.PartsList == &plates[(int)Surface.StepperShine].List && input.Value == 955,
             "Glossy focus for a separate button background");
         frame.Restore();
         Check(Same(&backing, &oldGrid) && Same(&input, &original), "Stock grid and numeric input restored");
         Console.WriteLine($"Prism numeric control checks: {checks-start} passed");
+        TestAchievementMeters();
     }
 }

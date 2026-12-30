@@ -109,11 +109,18 @@ internal sealed unsafe partial class NativeDraw
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
         {
             var n = m->NodeList[j];
-            if (!Visible(n) || n->Width < 48 || n->Height < 14 ||
-                n->Type is not (NodeType.NineGrid or NodeType.Image)) continue;
-            bool known = Sheet(n) == Asset.List || TipBacking(n);
-            if (!known && (n->Type != NodeType.NineGrid || n->Height < 32 ||
-                n->Width < owner->Width * .78f || n->Height < owner->Height * .78f)) continue;
+            if (!Visible(n) || n->Type is not (NodeType.NineGrid or NodeType.Image)) continue;
+            if (CompactTip)
+            {
+                if (!SlotBacking(n)) continue;
+            }
+            else
+            {
+                if (n->Width < 48 || n->Height < 14) continue;
+                bool known = Sheet(n) == Asset.List || TipBacking(n);
+                if (!known && (n->Type != NodeType.NineGrid || n->Height < 32 ||
+                    n->Width < owner->Width * .78f || n->Height < owner->Height * .78f)) continue;
+            }
             long area = (long)n->Width * n->Height;
             if (area > best) { found = j; best = area; }
         }

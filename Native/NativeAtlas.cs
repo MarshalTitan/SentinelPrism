@@ -46,6 +46,17 @@ internal sealed unsafe class NativeAtlas : IDisposable
                 if (button && !style.Tabs && !style.Buttons && !style.Rails && !style.Panels) continue;
                 if (kind == GlassAtlas.Surface.Panel && !style.Panels && !style.Rails) continue;
                 int width = button ? 64 : side, height = button ? 32 : side;
+                if (kind is GlassAtlas.Surface.Stepper or GlassAtlas.Surface.StepperShine)
+                {
+                    if (!style.Buttons) continue;
+                    width = height = 22;
+                }
+                if (kind is GlassAtlas.Surface.AchievementTrack or GlassAtlas.Surface.AchievementFill)
+                {
+                    if (!style.Panels) continue;
+                    width = 32;
+                    height = 14;
+                }
                 if (kind == GlassAtlas.Surface.Clear) width = height = 8;
                 var rgba = GlassAtlas.Render(style, width, height, kind);
                 var plate = Plates + i;
@@ -56,6 +67,8 @@ internal sealed unsafe class NativeAtlas : IDisposable
                 plate->List.Parts = &plate->Part;
                 plate->List.PartCount = 1;
                 plate->Slice = (short)Math.Ceiling(GlassAtlas.Radius(style, width, height, button) + 2);
+                if (kind is GlassAtlas.Surface.Stepper or GlassAtlas.Surface.StepperShine) plate->Slice = 6;
+                if (kind is GlassAtlas.Surface.AchievementTrack or GlassAtlas.Surface.AchievementFill) plate->Slice = 3;
             }
             if (style.Icons) Icons = Plates + (int)GlassAtlas.Surface.Count;
         }
@@ -77,7 +90,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
     {
         if (Icons == null) return;
         GlyphSet warm = default;
-        foreach (int id in new[] { 0,48,53,55,56,58,59,60,61,62,63,64,65,66,67,68,71,77,85,86,87,90 })
+        foreach (int id in new[] { 0,48,53,55,56,58,59,60,61,62,63,64,65,66,67,68,71,77,85,86,87,90,IconArt.StepUp,IconArt.StepDown })
             warm.Add(id);
         Request(warm);
     }

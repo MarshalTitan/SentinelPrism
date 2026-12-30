@@ -24,7 +24,7 @@ internal static unsafe partial class IconArt
             [62] = 80, // Gold Saucer
             [94] = 53, // Term Filter
         };
-        int offset = Paths.Length - Commands.Length;
+        int offset = PetOrders + 1;
         for (int i = 0; i < Commands.Length; i++) cells.Add(Commands[i].Icon, offset + i);
         return cells;
     }

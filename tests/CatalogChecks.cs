@@ -6,11 +6,12 @@ internal static unsafe partial class SurfaceFixChecks
 {
     internal static void Catalog()
     {
+        DeskAndSlotLabels();
         int first = checks;
         var groups = NativeCatalog.Groups;
         var styled = groups.SelectMany(g => g.Addons).ToHashSet(StringComparer.Ordinal);
-        Check(styled.Count == groups.Sum(g => g.Addons.Length) && styled.Count == 799, "All catalog routes distinct");
-        Check(!styled.Overlaps(Coverage.WatchOnly) && Coverage.WatchOnlyCount == 264, "Watch-only names never activate drawing");
+        Check(styled.Count == groups.Sum(g => g.Addons.Length) && styled.Count == 803, "All catalog routes distinct");
+        Check(!styled.Overlaps(Coverage.WatchOnly) && Coverage.WatchOnlyCount == 260, "Watch-only names never activate drawing");
         foreach (string name in new[]{"Logo","NowLoading","MovieSubtitleOpening","JobHudMCH","_TargetInfoBuffDebuff","PvPMap","CharaMakeDataImport"})
             Check(Coverage.WatchOnly.Contains(name), "Unstyled game surface " + name);
         var extra = groups.Single(g=>g.Id=="frames");

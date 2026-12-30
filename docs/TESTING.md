@@ -31,7 +31,7 @@ The 0.1.3.0 suite decodes generated TEX samples with Lumina, reopens version 4 p
 
 ### Catalog and menu regression coverage in 0.1.4.0
 
-The Windows tests exercise all 799 registered addon names with a shared synthetic frame and validate isolation of the 264 observation-only names. Each route checks selection, pack-only bypass, artwork preservation and restoration. The 374 standard frame candidates also reject unknown shapes. These tests check rules against controlled layouts. They cannot establish the actual contents of a client window.
+The Windows tests exercise all 803 registered addon names with a shared synthetic frame and validate isolation of the 260 observation-only names. Each route checks selection, pack-only bypass, artwork preservation and restoration. The 374 standard frame candidates also reject unknown shapes. These tests check rules against controlled layouts. They cannot establish the actual contents of a client window.
 
 Additional fixtures cover the discipline and duty labels, a resource identifier regression, the two menu sheets, recycled command lists, the native drag and icon fields, all 92 command identifiers, client locale paths and menu export opt-outs. The scanner limits stored shapes to 720 in total and 18 per sampled window. Peak counts continue after the shape budget is reached.
 
@@ -76,3 +76,7 @@ Use one test character and no other UI mods for the baseline. Keep the game wind
 
 **Stop on any unexpected input changes, missing important text or unsafe overlap.** Use `/sprism off` or disable the plugin. Disable any imported pack in Penumbra separately. If Prism reports a detached background or missing draw completion, restart the client. **Copy surface readings** only places a small technical summary on the clipboard. Review it before sharing.
 
+
+### Readability and native control checks
+
+The Windows tests exercise synthetic native layouts, exact restoration, semantic colour preservation, narrow tooltips, Support Desk panels, nested key assignments, compact steppers, gauge widths and the Hub typography panel. For live testing, change the interface scale, switch between an opaque and translucent theme, and try keyboard, gamepad and mouse focus. Inspect both bindings in each category, class sub-tabs, each equipment label and the surrounding item detail text. Check the four Support Desk pages, FAQ search, reply history, dialogs and selection without submitting a ticket. Inspect both price and quantity rows without confirming a listing. Compare the game counters to the visible fill for partially complete and completed achievements. Turn Prism off, reopen each window and verify the original visuals and hit targets. No live client verification is inferred from the fixtures.

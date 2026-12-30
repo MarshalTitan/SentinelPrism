@@ -20,6 +20,14 @@ internal static class ControlChecks
         s.Links[Settings.Character(123)]="Test local";
         using var f=new Feature(s,()=>{});
         string original=f.Control("capture");
+        Check(s.ReadableText && !s.StrongText && s.Style(s.Base,false).ReadableText,"contrast migration");
+        Check(f.Control("""set:{"ReadableText":false,"StrongText":true}""")!="" && !s.ReadableText && s.StrongText,
+            "Hub contrast preferences");
+        var old=System.Text.Json.Nodes.JsonNode.Parse(original)!.AsObject();
+        old.Remove("ReadableText"); old.Remove("StrongText");
+        Check(f.Control("restore:"+old.ToJsonString())!="" && !s.ReadableText && s.StrongText,"older profile preserves preferences");
+        Check(f.Control("restore:"+original)!="" && s.ReadableText && !s.StrongText,"contrast restore");
+        Check(f.Control("""set:{"StrongText":2}""")=="" && !s.StrongText,"invalid contrast type");
         Check(!original.Contains("Test local") && !original.Contains("Enabled\"") && !original.Contains("Approved") &&
             !original.Contains("character/") && !original.Contains("Links"),"portable capture boundaries");
         Check(f.Control("set:{\"Automatic\":false,\"Mode\":2,\"Finish\":{\"Tint\":1234,\"Speed\":300}}")!="" &&

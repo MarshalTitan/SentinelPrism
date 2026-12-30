@@ -9,6 +9,8 @@ internal static unsafe partial class IconArt
 
     internal const int Beastmaster = 54, TitleSort = 55, Plus = 67, Minus = 85;
 
+    internal const int StepUp = Count - 2, StepDown = Count - 1;
+
     internal const int GearSetList = 77, UpdateGear = 56, RecommendedGear = 86, GlamourPlates = 87;
 
     internal const int RecipeLevels = 88, TrialCraft = 89, Cog = 90;
@@ -117,7 +119,10 @@ internal static unsafe partial class IconArt
         [4,18,7,12,6,6,10,8,11,3,14,6,17,6,20,10,16,11,14,16,17,20, -1,-1, 6,14,10,16,14,16, -1,-1, 14,9,14,9], // companion orders
         [4,6,12,3,20,6,19,14,12,21,5,14,4,6, -1,-1, 8,9,12,7,16,9, -1,-1, 8,14,12,12,16,14], // squadron orders
         [5,17,8,13,12,10,16,13,19,17,17,20,12,18,7,20,5,17, -1,-1, 4,9,5,11, -1,-1, 9,4,9,7, -1,-1, 15,4,15,7, -1,-1, 20,9,19,11], // pet orders
-        .. Commands.Select(c => c.Art)
+        .. Commands.Select(c => c.Art),
+        // Numeric inputs have tighter spacing than map zoom and chat controls.
+        [7,12,17,12, -1,-1, 12,7,12,17],
+        [7,12,17,12]
     ];
 
     private static readonly Dictionary<uint, int> CommandCells = BuildCommandCells();
@@ -171,8 +176,9 @@ internal static unsafe partial class IconArt
     internal static byte[] Render(NativeStyle style)
     {
         var result = new byte[Width * Height * 4];
-        var tile = GlassAtlas.Render(style with { Opacity = Math.Max(.9f, GlassAtlas.Clamp(style.Opacity)) },
+        var standard = GlassAtlas.Render(style with { Opacity = Math.Max(.9f, GlassAtlas.Clamp(style.Opacity)) },
             Size, Size, GlassAtlas.Surface.Button);
+        var stepper = GlassAtlas.Render(style, Size, Size, GlassAtlas.Surface.Stepper);
         var accent = GlassAtlas.Color(style.Accent);
         var ink = Vector3.Lerp(Vector3.One, accent, .075f);
         for (int id = 0; id < Paths.Length; id++)
@@ -180,6 +186,7 @@ internal static unsafe partial class IconArt
         for (int x = 0; x < Size; x++)
         {
             int pixel = y * Size + x, src = pixel * 4;
+            var tile = id is StepUp or StepDown ? stepper : standard;
             int dst = ((id / Columns * Size + y) * Width + id % Columns * Size + x) * 4;
             int index = id * Size * Size + pixel;
             float body = Coverage[index] / 255f;

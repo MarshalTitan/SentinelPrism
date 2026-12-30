@@ -53,7 +53,7 @@ internal sealed unsafe partial class NativeDraw
         {
             if (!image || f.W is < 8 or > 64 || f.H is < 8 or > 64 || Math.Abs(f.W-f.H)>4) return Confidence.Uncertain;
             if (IconArt.SharedGlyph(f.Sheet,f.U,f.V,f.Width,f.Height) == f.Symbol ||
-                sheet == "stepper" && role == ComponentType.NumericInput && f.Symbol is IconArt.Plus or IconArt.Minus &&
+                sheet == "stepper" && role == ComponentType.NumericInput && f.Symbol is IconArt.StepUp or IconArt.StepDown &&
                 f.Width == f.Height && f.Width is >= 8 and <= 64) return Confidence.Verified;
             return Confidence.Unknown;
         }

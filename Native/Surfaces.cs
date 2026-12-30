@@ -45,7 +45,7 @@ internal sealed unsafe partial class NativeDraw
 
     private string name = "";
     private bool rows, paper;
-    private bool LogSection => name is "MonsterNote" or "GSInfoCardDeck" or "GSInfoCardList" or
+    private bool LogSection => SupportDesk || name is "MonsterNote" or "GSInfoCardDeck" or "GSInfoCardList" or
         "GSInfoEditDeck" or "ContentsNote" or "GatheringNote" or "ActionMenu" or "LovmPaletteEdit"
         or "ContentsFinder" or "ContentsFinderSetting" or "RaidFinder" or "AOZNotebook" or "CharacterTitle"
         or "AchievementInfo" or "RecommendEquip" or "HudLayoutCurrentWindow" or "AirShipExplorationResult"
@@ -68,6 +68,7 @@ internal sealed unsafe partial class NativeDraw
     private void Configure(string addonName, NativeStyle style, NativeAtlas.Plate* icons)
     {
         name = addonName;
+        SupportDesk = name is "SupportDesk" or "SupportDeskEdit" or "SupportDeskList" or "SupportDeskView";
         Replaced = Hidden = SymbolsDrawn = TabsDrawn = ActiveTabs = Headings = 0;
         requestedIcons = default;
         Framed = false;
@@ -106,6 +107,11 @@ internal sealed unsafe partial class NativeDraw
 
     private void Frame(int parent, AtkComponentBase* component, NativeStyle style, NativeAtlas.Plate* plates, ref int budget)
     {
+        if (CompactTip)
+        {
+            Menu(parent,-1,component,style,plates,ref budget);
+            return;
+        }
         var m = &component->UldManager;
         int best = -1;
         long area = 0;
@@ -244,7 +250,7 @@ internal sealed unsafe partial class NativeDraw
             else if (popup && style.Panels && childType is ComponentType.List or ComponentType.TreeList or ComponentType.Base)
                 Menu(parent, j, child, style, plates, ref budget);
             else if (extended && !popup && style.Panels &&
-                (childType == ComponentType.ListItemRenderer || childType == ComponentType.Base && LogSection))
+                (childType == ComponentType.ListItemRenderer && !SupportDesk || childType == ComponentType.Base && LogSection))
             {
                 for (int k=0; k<sub->NodeListCount && budget-- > 0; k++)
                     Row(parent, k, sub->NodeList[k], style, plates, j);
@@ -259,16 +265,25 @@ internal sealed unsafe partial class NativeDraw
     }
 
     private bool Strip(AtkResNode* n) => Visible(n) && n->Color.A > 0 &&
-        n->Width is >= 72 and <= 1280 && n->Height >= 14 && n->Height <= (name == "ActionMenu" ? 60 : 44) && n->Width >= n->Height * 3 &&
-        (n->Type == NodeType.NineGrid || n->Type == NodeType.Image && Sheet(n) == Asset.Strip);
+        (name != "Achievement" || n->Height > 28) &&
+        (SupportDesk ? DeskStrip(n) :
+            n->Width is >= 72 and <= 1280 && n->Height >= 14 && n->Height <= (name == "ActionMenu" ? 60 : 44) && n->Width >= n->Height * 3 &&
+            (n->Type == NodeType.NineGrid || n->Type == NodeType.Image && Sheet(n) == Asset.Strip));
 
     private void Row(int parent, int index, AtkResNode* n, NativeStyle style, NativeAtlas.Plate* plates,
-        int child = -1, bool selected = false)
+        int child = -1, bool selected = false, bool hovered = false)
     {
         if (!Strip(n)) return;
         int before = Count;
         bool heading = name is "ContentsFinder" or "RaidFinder" && parent >= 0 && child <= CategoryBase;
-        PaintGrid(parent, index, paper || heading ? Surface.Paper : selected ? Surface.Selected : Surface.Row,
+        if (SupportDesk && child == -1)
+        {
+            var owner = parent < 0 ? null : unit->UldManager.NodeList[parent];
+            hovered |= unit->CursorTarget == n || unit->FocusNode == n || owner != null &&
+                (owner->NodeFlags & NodeFlags.Enabled) != 0 &&
+                (unit->CursorTarget == owner || unit->ComponentFocusNode == owner || unit->FocusNode == owner);
+        }
+        PaintGrid(parent, index, paper || heading ? Surface.Paper : selected ? Surface.Selected : hovered ? Surface.Button : Surface.Row,
             style, plates, 0, child);
         if (Count > before) Headings++;
     }
@@ -347,7 +362,12 @@ internal sealed unsafe partial class NativeDraw
             var part = m->NodeList[j];
             if (hasSymbols && Visible(part) && part->Type == NodeType.Image)
                 Symbol(parent, j, cm, part, style, child);
-            Row(parent, j, part, style, plates, child, selected);
+            bool hovered = SupportDesk && (n->NodeFlags & NodeFlags.Enabled) != 0 &&
+                (unit->CursorTarget == n || unit->FocusNode == n || unit->ComponentFocusNode == n ||
+                 part != null && unit->CursorTarget == part ||
+                 type == ComponentType.ListItemRenderer && list->HoveredItemIndex >= 0 &&
+                 ((AtkComponentListItemRenderer*)cm)->ListItemIndex == list->HoveredItemIndex);
+            Row(parent, j, part, style, plates, child, selected, hovered);
         }
     }
 }

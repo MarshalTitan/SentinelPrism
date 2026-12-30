@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.2.0</Version>
+    <Version>0.2.3.0</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Use /sprism hud to edit shared HUD appearance, renderer choices and presets in Prism, Sentinel HUD or Hub. Liquid Crystal supports native controls, notifications and opt-in chat styling. Includes adaptive controls, UI Coverage, a local Deep UI Scan, optional pre-login styling and Hub controls. Focus changes keep native textures warm. Use /sprism auto, /sprism coverage and /sprism review. Native styling is opt-in and requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. Visual checks in FFXIV remain pending.</Description>
+    <Description>Use /sprism hud to edit shared HUD appearance, renderer choices and presets in Prism, Sentinel HUD or Hub. Typography improves Keybind and class tab contrast. Adds Support Desk and compact slot labels, smaller numeric controls and clearer achievement progress bars. Includes adaptive controls, UI Coverage, a local Deep UI Scan, optional pre-login styling and Hub controls. Focus changes keep native textures warm. Use /sprism auto, /sprism coverage and /sprism review. Native styling is opt-in and requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. Visual checks in FFXIV remain pending.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>
