@@ -6,6 +6,14 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
+## 0.2.3.1 · Mogpendium, text contrast and chat controls
+
+Compact chat controls now use centred, inset artwork in normal and highlighted states. The settings, tab, pin and close controls keep their native click targets. Other menu and job icons retain their existing sizes.
+
+**/sprism contrast** opens **UI Coverage → Text contrast risks**. It starts a local Deep UI Scan if this session has no detailed results for the current panel colour. Use **Deep UI Scan** to refresh manually. The report compares available stock text colours with the estimated panel colour at scan time. It flags ratios below 4.5 to 1. Actual backgrounds, transparency, selected rows and dynamic text may differ. This scan works with styling off and requires no screenshots or manual opening of every page.
+
+For the Mogpendium, enable **Native Windows → Vendors and exchanges**, **Inner backgrounds** and **Typography → Automatic text contrast**. Live styling must be active. Check the objective list, explanation and detail text against the dark panels. The upper parchment retains dark lettering. Prism also checks neutral labels inside eligible themed panels and rows during normal use. Scan findings alone never authorise a change. These controls and the coverage page are available through Hub's embedded Prism editor.
+
 ## 0.2.3.0 · Readability and native controls
 
 **Typography** has separate controls for automatic caption contrast, stronger lettering and glass contrast. These settings are also available under **Hub → Appearance → Native FFXIV Appearance → Text contrast**. The foreground pass targets neutral labels, including both Keybind columns, while preserving warning, requirement and item colours. It neither reads nor stores key assignments. Use **Native Windows** to enable the configuration group for Support Desk and Keybind, the item tooltip group for slot labels, and the progress group for achievements. Existing opt-outs remain in effect.
@@ -139,6 +147,7 @@ The previous window selection added Social and Popups. Existing selections stay 
 | `/sprism auto` | Automatic rules, client economy and login options |
 | `/sprism coverage`, `missing`, `changes`, `review` | Open the dashboard or a filtered report |
 | `/sprism deepscan` | Start the stock resource scan |
+| `/sprism contrast` | Review text contrast risks and scan if the current panel colour has no results |
 | `/sprism pause`, `resume` | Pause or resume discovery and scans |
 | `/sprism clearscan` | Clear saved summaries, runtime results and recognition cache |
 | `/sprism report`, `export` | Copy the selected report or write it to the local Reports folder |

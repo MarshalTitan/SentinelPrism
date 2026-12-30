@@ -380,7 +380,7 @@ internal sealed partial class Feature
             if (settings.ReadableText && r.Toggle("strongInk","Stronger lettering",settings.StrongText))
             { settings.StrongText=!settings.StrongText; Changed(); }
             f=f with { Contrast=r.Slider("contrast","Glass contrast",f.Contrast) };
-            r.Paragraph("Automatic contrast adjusts neutral captions on supported controls. Stronger lettering adds a contrasting edge. Glass contrast darkens the background. Game warnings and item colours retain their meaning.");
+            r.Paragraph("Automatic contrast adjusts supported controls, neutral panel labels and Mogpendium objectives. Stronger lettering adds an edge. Glass contrast darkens the background. Use /sprism contrast to find possible issues in installed layouts.");
         }
         else
         {

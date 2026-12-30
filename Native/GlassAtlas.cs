@@ -7,7 +7,7 @@ namespace SentinelPrism;
 internal static class GlassAtlas
 {
     internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Clear, ButtonShine, SelectedShine, InactiveShine, MapEdge,
-        Stepper, StepperShine, AchievementTrack, AchievementFill, Count }
+        Stepper, StepperShine, AchievementTrack, AchievementFill, ChatButton, ChatButtonShine, Count }
 
     public static byte[] Render(NativeStyle style, int width, int height, bool button) =>
         Render(style, width, height, button ? Surface.Button : Surface.Window);
@@ -19,13 +19,15 @@ internal static class GlassAtlas
 
     internal static bool IsControl(Surface kind) =>
         kind is Surface.Button or Surface.Selected or Surface.Inactive or Surface.Row
-            or Surface.ButtonShine or Surface.SelectedShine or Surface.InactiveShine or Surface.Stepper or Surface.StepperShine;
+            or Surface.ButtonShine or Surface.SelectedShine or Surface.InactiveShine or Surface.Stepper or Surface.StepperShine
+            or Surface.ChatButton or Surface.ChatButtonShine;
 
     internal static Surface Highlight(Surface kind, float glow, NativeStyle style)
         => glow < .045f || style.Reflection <= 0 || style.Hover <= 0 ? kind : kind switch
         {
             Surface.Button => Surface.ButtonShine,
             Surface.Stepper => Surface.StepperShine,
+            Surface.ChatButton => Surface.ChatButtonShine,
             Surface.Selected => Surface.SelectedShine,
             Surface.Inactive => Surface.InactiveShine,
             _ => kind,
@@ -34,21 +36,36 @@ internal static class GlassAtlas
     internal static float Radius(NativeStyle style, int width, int height, bool button)
         => Math.Min(Math.Min(width, height) * .5f - 1, (button ? 15 : 19) * Clamp(style.Rounding));
 
+    // Shared with the bounded caption check. This is a material estimate,
+    // before reflections, native transparency and the scene behind the window.
+    internal static Vector3 BaseTint(NativeStyle style, Surface surface)
+    {
+        var color = Vector3.Lerp(Color(style.Tint), Color(style.Accent),
+            surface == Surface.Selected ? .92f : IsControl(surface) ? .26f : .04f);
+        var gray = new Vector3(Vector3.Dot(color, new Vector3(.213f, .715f, .072f)));
+        color = Vector3.Lerp(gray, color, Clamp(style.Saturation) * 1.22f);
+        return color * ((1 - Clamp(style.Contrast) * .49f) * (surface switch
+        {
+            Surface.Tooltip => .54f, Surface.Panel => .82f, Surface.Selected => 1.25f, _ => 1f
+        }));
+    }
+
     internal static byte[] Render(NativeStyle style, int width, int height, Surface surface)
     {
         if (width is < 8 or > 2048 || height is < 8 or > 2048)
             throw new ArgumentOutOfRangeException(nameof(width));
         var pixels = new byte[width * height * 4];
         if (surface == Surface.Clear) return pixels;
-        if (surface is Surface.Stepper or Surface.StepperShine)
+        if (surface is Surface.Stepper or Surface.StepperShine or Surface.ChatButton or Surface.ChatButtonShine)
         {
             // Transparent pixels supply the gutter. Hitboxes, ULD offsets,
             // scaling and labels remain entirely under the game's control.
             int pad = Math.Min(width,height) >= 32 ? 4 : 2;
+            if (surface is Surface.ChatButton or Surface.ChatButtonShine && Math.Min(width,height) >= 32) pad = 5;
             if (Math.Min(width,height) < 12) pad = 0;
             int w = width - 2 * pad, h = height - 2 * pad;
             var face = Render(style with { Rounding = .23f }, w, h,
-                surface == Surface.Stepper ? Surface.Button : Surface.ButtonShine);
+                surface is Surface.Stepper or Surface.ChatButton ? Surface.Button : Surface.ButtonShine);
             for (int y = 0; y < h; y++)
                 Buffer.BlockCopy(face, y*w*4, pixels, ((y+pad)*width+pad)*4, w*4);
             return pixels;
@@ -84,20 +101,13 @@ internal static class GlassAtlas
         var button = IsControl(surface);
         var quality = Math.Clamp(style.Quality, 0, 3);
         var frost = Clamp(style.Frost);
-        var contrast = Clamp(style.Contrast);
         var opacity = Math.Clamp(Clamp(style.Opacity, .85f), .35f, 1);
         var shadow = Clamp(style.Shadow);
         var rim = Clamp(style.Border);
         var shine = Clamp(style.Reflection);
         var hue = Color(style.Tint);
         var accent = Color(style.Accent);
-        var color = Vector3.Lerp(hue, accent, selected ? .92f : button ? .26f : .04f);
-        var gray = new Vector3(Vector3.Dot(color, new Vector3(.213f, .715f, .072f)));
-        color = Vector3.Lerp(gray, color, Clamp(style.Saturation) * 1.22f);
-        color *= (1 - contrast * .49f) * (surface switch
-        {
-            Surface.Tooltip => .54f, Surface.Panel => .82f, Surface.Selected => 1.25f, _ => 1f
-        });
+        var color = BaseTint(style, surface);
         if (surface == Surface.Tooltip)
         {
             opacity = Math.Max(opacity, .97f);

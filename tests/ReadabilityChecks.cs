@@ -7,7 +7,6 @@ internal static unsafe partial class SurfaceFixChecks
     internal static void Readability()
     {
         ContrastChecks();
-        int first = checks;
         AtkTextureResource resource = new(){TexPathHash=IconArt.PathHash("ui/uld/WindowA_BgNormal_Corner.tex")};
         AtkUldAsset asset=default;
         asset.AtkTexture.TextureType=TextureType.Resource;
@@ -16,6 +15,8 @@ internal static unsafe partial class SurfaceFixChecks
         AtkUldPartsList list=new(){Parts=&part,PartCount=1};
         NativeAtlas.Plate* plates=stackalloc NativeAtlas.Plate[(int)Surface.Count];
         for (int i=0; i<(int)Surface.Count; i++) plates[i]=new(){List=list,Slice=8};
+        CheckBookAndPanels(&list,plates);
+        int first=checks;
         var frame=Grid(&list,2);
         AtkTextNode title=default;
         title.TextColor.RGBA=0xff1a1824;

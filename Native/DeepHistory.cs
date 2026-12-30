@@ -48,6 +48,7 @@ internal sealed partial class DeepScan
                 });
             }
             Layouts = baseline = rows;
+            ContrastBackground = null;
             Changes = [];
             pendingSave = false;
             done = total = failures = limited = textures = 0;
@@ -109,6 +110,25 @@ internal sealed partial class DeepScan
         b.AppendLine("Stock ULD candidates only. Runtime eligibility, visual contrast and conflicts require live verification.");
         if (kind=="conflicts") return b.ToString();
         bool Include(string value) => string.IsNullOrWhiteSpace(filter) || value.Contains(filter,StringComparison.OrdinalIgnoreCase);
+        if (kind == "contrast")
+        {
+            if (!HasContrastData)
+            {
+                b.AppendLine(Running ? "Scan in progress." : "Run Deep UI Scan for current contrast data.");
+                return b.ToString();
+            }
+            var risks = Layouts.Where(x => x.ContrastRisks > 0 && Include(x.Name))
+                .OrderByDescending(x => x.ContrastRisks).ThenBy(x => x.Name,StringComparer.Ordinal).ToArray();
+            b.AppendLine($"Potential text contrast risks · {risks.Sum(x => x.ContrastRisks)} labels in {risks.Length} layouts");
+            b.AppendLine($"Estimated panel #{ContrastBackground:X6} at scan time. Actual backgrounds, alpha and dynamic text can differ.");
+            foreach (var row in risks)
+            {
+                if (b.Length > 240000) { b.AppendLine("Report limited. Filter by layout."); break; }
+                b.AppendLine($"{row.Name} · {row.ContrastRisks} candidates");
+                foreach (var example in row.ContrastExamples) b.AppendLine("  "+example);
+            }
+            return b.ToString();
+        }
         if (kind is "changes" or "all")
         {
             b.AppendLine("Changes compared with prior complete resource scan");

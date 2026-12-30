@@ -334,7 +334,7 @@ internal sealed partial class Feature : IDisposable
             case "audit": ResumeCoverage(); BeginScan(session:true); Go(10); break;
             case "stopscan": case "clearscan": case "pause": case "resume": case "deepscan":
                 Control(args.ToLowerInvariant()); Go(13); break;
-            case "coverage": case "changes": case "missing": Control(args.ToLowerInvariant()); break;
+            case "coverage": case "changes": case "missing": case "contrast": Control(args.ToLowerInvariant()); break;
             case "auto": Go(14); break;
             case "emergencyauto": Control("emergencyauto"); break;
             case "export": Control("export:"+reportKind); Go(13); break;

@@ -25,7 +25,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
     internal int Glyphs { get; private set; }
     internal Plate* Plates { get; private set; }
     internal Plate* Icons { get; private set; }
-    private const int Total = (int)GlassAtlas.Surface.Count + IconArt.Count;
+    private const int Total = (int)GlassAtlas.Surface.Count + IconArt.LiveCount;
     private readonly NativeStyle appearance;
     private byte[]? cpuSymbols;
     private readonly byte[] tile = new byte[IconArt.Size * IconArt.Size * 4];
@@ -51,6 +51,11 @@ internal sealed unsafe class NativeAtlas : IDisposable
                     if (!style.Buttons) continue;
                     width = height = 22;
                 }
+                if (kind is GlassAtlas.Surface.ChatButton or GlassAtlas.Surface.ChatButtonShine)
+                {
+                    if (!style.Buttons) continue;
+                    width = height = 32;
+                }
                 if (kind is GlassAtlas.Surface.AchievementTrack or GlassAtlas.Surface.AchievementFill)
                 {
                     if (!style.Panels) continue;
@@ -68,6 +73,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
                 plate->List.PartCount = 1;
                 plate->Slice = (short)Math.Ceiling(GlassAtlas.Radius(style, width, height, button) + 2);
                 if (kind is GlassAtlas.Surface.Stepper or GlassAtlas.Surface.StepperShine) plate->Slice = 6;
+                if (kind is GlassAtlas.Surface.ChatButton or GlassAtlas.Surface.ChatButtonShine) plate->Slice = 9;
                 if (kind is GlassAtlas.Surface.AchievementTrack or GlassAtlas.Surface.AchievementFill) plate->Slice = 3;
             }
             if (style.Icons) Icons = Plates + (int)GlassAtlas.Surface.Count;
@@ -102,8 +108,8 @@ internal sealed unsafe class NativeAtlas : IDisposable
         for (int i = 0; i < limit && !pending.Empty; i++)
         {
             int id = pending.Take();
-            if (id >= IconArt.Drawn) continue;
-            IconArt.CopyCell(cpuSymbols, id, tile);
+            if (id >= IconArt.LiveCount) continue;
+            IconArt.CopyLiveCell(cpuSymbols, id, tile);
             var plate = Icons + id;
             // A failed upload can own a partial AtkTexture. Leave the cell
             // unbound and retire it with this atlas, never initialize it twice.

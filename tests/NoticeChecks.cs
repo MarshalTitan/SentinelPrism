@@ -7,6 +7,7 @@ internal static unsafe partial class SurfaceFixChecks
 {
     internal static void NoticeControls()
     {
+        ChatArtworkChecks();
         int first = checks;
         AtkTextureResource source = default;
         AtkUldAsset stock = default;
@@ -135,8 +136,10 @@ internal static unsafe partial class SurfaceFixChecks
         source.TexPathHash = IconArt.PathHash("ui/uld/chatlog_hr1.tex");
         var group = Group("ChatLog");
         var style = Style with { Groups=["chat"], Opacity=.8f };
-        var icons = stackalloc NativeAtlas.Plate[IconArt.Count];
-        icons[IconArt.Plus] = new() { List=list };
+        var icons = stackalloc NativeAtlas.Plate[IconArt.LiveCount];
+        new Span<NativeAtlas.Plate>(icons, IconArt.LiveCount).Clear();
+        int compactPlus = IconArt.ChatCell(IconArt.Plus,18);
+        icons[compactPlus] = new() { List=list };
         frame.Begin(log,group,Style,plates,41,"ChatLog",icons);
         Check(frame.Count==0 && Same(&end,&oldEnd) && Same(&plus,&oldPlus),"Unselected chat group stays native");
         frame.Restore();
@@ -145,7 +148,7 @@ internal static unsafe partial class SurfaceFixChecks
             root.Width=(ushort)(300 + i * 60);
             log->CursorTarget = i==1 ? nodes[1] : null;
             frame.Begin(log,group,style,plates,60 + i * 100,"ChatLog",icons);
-            Check(end.PartsList==&plates[(int)Surface.Inactive].List && plus.PartsList==&icons[IconArt.Plus].List &&
+            Check(end.PartsList==&plates[(int)Surface.Inactive].List && plus.PartsList==&icons[compactPlus].List &&
                 square.PartsList!=&list && nodes[3]->Width==18 && nodes[3]->Height==18, "Typed chat toolbar at resized width");
             frame.Restore();
             Check(!frame.Detached && Same(&plus,&oldPlus) && Same(&end,&oldEnd) && Same(&square,&oldSquare),

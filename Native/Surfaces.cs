@@ -198,6 +198,9 @@ internal sealed unsafe partial class NativeDraw
     {
         int cell = shared ? CommonGlyph(n) : IconArt.Match(name, (AtkImageNode*)n, cm, unit);
         if (cell < 0 || cell >= IconArt.Drawn || cell >= IconArt.Count || iconSheet == null) return;
+        // Includes exact ButtonBGNode images handled by the shallow chat pass.
+        if (Toolbar && Math.Abs(n->Width-n->Height)<=4)
+            cell = IconArt.ChatCell(cell,Math.Max(n->Width,n->Height));
         if (!style.JobIcons && IconArt.IsJob(cell) && name is not ("RecipeNote" or "FishingNote" or "FishGuide2")) return;
         if (iconSheet[cell].List.PartCount == 0)
         {

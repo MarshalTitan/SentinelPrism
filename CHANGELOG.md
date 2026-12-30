@@ -1,5 +1,13 @@
 # Sentinel Prism changes
 
+## 0.2.3.1 · Mogpendium, text contrast and chat controls
+
+Compact chat controls now use centred, inset artwork in normal and highlighted states. The settings, tab, pin and close controls keep their native click targets. Other menu and job icons retain their existing sizes.
+
+- Added contrast and outlines for Mogpendium objectives on glass, with a separate rule for the light event header.
+- Added contrast checks for neutral labels on supported panels and rows. The checks use the existing Automatic text contrast option in Prism and Hub.
+- Added **/sprism contrast** and **UI Coverage → Text contrast risks**. The local report compares available stock text colours with the chosen finish. It lists likely problems for review. [In-game checks](docs/TESTING.md#mogpendium-and-text-contrast) are pending.
+
 ## 0.2.3.0 · Readability and native controls
 
 **Typography** has separate controls for automatic caption contrast, stronger lettering and glass contrast. These settings are also available under **Hub → Appearance → Native FFXIV Appearance → Text contrast**. The foreground pass targets neutral labels, including both Keybind columns, while preserving warning, requirement and item colours. It neither reads nor stores key assignments. Use **Native Windows** to enable the configuration group for Support Desk and Keybind, the item tooltip group for slot labels, and the progress group for achievements. Existing opt-outs remain in effect.

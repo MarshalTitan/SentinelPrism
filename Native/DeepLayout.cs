@@ -14,6 +14,10 @@ internal sealed record DeepLayout(string Name, string Path, int Nodes, int Compo
 {
     internal ulong LayoutHash, GeometryHash, AssetHash, ControlHash;
     internal int MissingTextures;
+    // Diagnostics for this scan only. Keep counts independent of the ten
+    // general examples and of the compact, versioned baseline on disk.
+    internal int ContrastRisks;
+    internal string[] ContrastExamples = [];
     internal uint Identity;
     internal bool Incomplete;
 }
@@ -43,7 +47,7 @@ internal readonly record struct DeepTexture(ulong Hash, int W, int H, bool Missi
 // Bounds are checked before allocating arrays or walking a count/offset. Never
 // walk timelines or decode labels, text IDs, message bodies or editable values.
 internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDictionary<uint, uint> colours,
-    CancellationToken token = default)
+    CancellationToken token = default, uint? panel = null)
 {
     private readonly record struct Asset(string Name, string Rule, DeepTexture File);
     private readonly record struct Part(uint Asset, int X, int Y, int W, int H);
@@ -53,12 +57,13 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
     private readonly Dictionary<uint, Asset> assets = [];
     private readonly Dictionary<uint, Part[]> parts = [];
     private readonly HashSet<uint> controls = [];
-    private readonly List<string> examples = [], problems = [];
+    private readonly List<string> examples = [], problems = [], contrastExamples = [];
+    private int contrastRisks;
     private readonly HashSet<string> sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Box> siblings = [];
     private ulong geometry, materials, structure;
     private int matched, missing, preserved, issues, absent, nodes;
-    private static readonly uint Card = ThemeSpec.LiquidCrystal.Card;
+    private readonly uint background = panel ?? ThemeSpec.LiquidCrystal.Card;
 
     internal static ulong Digest(ReadOnlySpan<byte> bytes)
     {
@@ -209,7 +214,7 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
             sheets.Order(StringComparer.Ordinal).ToArray(), [.. problems, .. examples])
         {
             LayoutHash = Digest(data), GeometryHash = geometry, ControlHash = structure, AssetHash = materials,
-            MissingTextures = absent
+            MissingTextures = absent, ContrastRisks = contrastRisks, ContrastExamples = [.. contrastExamples]
         };
     }
 
@@ -271,8 +276,17 @@ internal sealed class DeepReader(Func<string, DeepTexture> texture, IReadOnlyDic
                     var ink = U32(node, 92);
                     bool fromSheet = (node[108] & 2) != 0;
                     if ((!fromSheet || colours.TryGetValue(ink, out ink)) && (ink & 255) > 0 &&
-                        ThemeSpec.Contrast(ink >> 8, Card) < 4.5)
-                        Problem($"owner {owner} text {id} {w}x{h} potential low contrast against Crystal before runtime adjustments");
+                        ThemeSpec.Contrast(ink >> 8, background) < 4.5)
+                    {
+                        contrastRisks++;
+                        if (problems.Count<10 || contrastExamples.Count<4)
+                        {
+                            string detail = $"owner {owner} text {id} {w}x{h} potential low contrast · #{ink>>8:X6} on #{background:X6} before runtime adjustments";
+                            if (contrastExamples.Count < 4) contrastExamples.Add(detail);
+                            Problem(detail);
+                        }
+                        else issues++;
+                    }
                     if (siblings.TryGetValue(parent, out var last) && Overlaps(last, x, y, w, h))
                         Problem($"owner {owner} text {last.Node}/{id} possible overlap, verify active state");
                     siblings[parent] = new(id, x, y, w, h);

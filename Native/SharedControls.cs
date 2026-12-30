@@ -53,6 +53,7 @@ internal sealed unsafe partial class NativeDraw
         var m = &unit->UldManager;
         if (!Valid(m) || m->LoadedState != AtkLoadState.Loaded || m->BaseType != AtkUldManagerBaseType.Widget) return;
         int budget = 2048;
+        bookInk=(Mogpendium || RewardBook) && readable && style.Panels && !Withheld && !Review && BookSurface();
         Captions(-1,m,ref budget);
         bool deep = CompactTip || details || !Notice && GroupId is "layout" or "configuration" or "shop" or "market" or "retainer" or
             "workshop" or "letters" or "auxiliary" or "repairs" or "glamour" or "equipment" or "character"
@@ -63,6 +64,7 @@ internal sealed unsafe partial class NativeDraw
             if (!Visible(n)) continue;
             if (!IsComponent(n))
             {
+                if (bookInk && n->Type==NodeType.Text) ObjectiveLabel(i,n,style,null);
                 if (details) DetailRoot(i,n,style,plates);
                 continue;
             }
@@ -165,7 +167,7 @@ internal sealed unsafe partial class NativeDraw
             int end=Math.Min(Math.Min(list->ListLength,list->AllocatedItemRendererListLength),Math.Min(65536,start+32));
             for (int i=start;i<end && budget-->0;i++)
                 Branch(trail,(AtkComponentNode*)Renderer(cm,-2-i),Link.Row,-2-i,style,plates,now,ref budget);
-            if (SupportDesk)
+            if (SupportDesk || bookInk)
                 for (int i=0; i<list->NumCategoryRenderers && i<32 && budget-->0; i++)
                     Branch(trail,(AtkComponentNode*)Renderer(cm,CategoryBase-i),Link.Row,CategoryBase-i,style,plates,now,ref budget);
         }

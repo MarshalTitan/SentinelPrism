@@ -14,7 +14,7 @@ internal sealed partial class DeepScan : IDisposable
     private readonly HashSet<string> known = new(StringComparer.Ordinal);
     private readonly HashSet<int> unknown = [];
     private sealed record Result(DeepLayout[] Rows, string[] Difference, int Limited, int Failures,
-        int Textures, long Elapsed, bool Complete);
+        int Textures, long Elapsed, bool Complete, uint Panel);
     private Task<Result>? task;
     private CancellationTokenSource? cancel;
     private volatile bool suspended, slow;
@@ -36,6 +36,8 @@ internal sealed partial class DeepScan : IDisposable
     internal DateTime? LastScan { get; private set; }
     internal TimeSpan Duration { get; private set; }
     internal IReadOnlyList<DeepLayout> Layouts { get; private set; } = [];
+    internal uint? ContrastBackground { get; private set; }
+    internal bool HasContrastData => ContrastBackground.HasValue;
     internal IReadOnlyList<string> Changes { get; private set; } = [];
     internal string Summary => Running ? $"{(Paused ? "Paused" : "Scanning")} · {Done}/{Total} resources" :
         $"{Layouts.Count} layouts · {Changes.Count} changes · {Status}";
@@ -69,7 +71,7 @@ internal sealed partial class DeepScan : IDisposable
 
     private static ulong Build(string build) => DeepReader.Digest(Encoding.UTF8.GetBytes("ULD-1/" + build));
     internal bool NeedsUpdate(string build) => !Running && saved != 0 && !string.IsNullOrEmpty(build) && Build(build) != saved;
-    internal void Start(string build, bool remember = true, bool ifOutdated = false)
+    internal void Start(string build, bool remember = true, bool ifOutdated = false, uint? panel = null)
     {
         if (disposed || task != null) return;
         this.remember = remember && file.Length > 0;
@@ -103,7 +105,8 @@ internal sealed partial class DeepScan : IDisposable
         var snapshot = baseline;
         bool compare = snapshot.Count != 0;
         var token = cancel.Token;
-        task = Task.Run(() => Run(snapshot,compare,token),token);
+        uint background = panel ?? SentinelCore.UI.ThemeSpec.LiquidCrystal.Card;
+        task = Task.Run(() => Run(snapshot,compare,token,background),token);
     }
 
     internal void Pause(bool paused) { if (Running) suspended = paused; }
@@ -137,6 +140,7 @@ internal sealed partial class DeepScan : IDisposable
                 return;
             }
             Layouts = result.Rows;
+            ContrastBackground = result.Rows.Any(row => !row.Incomplete) ? result.Panel : null;
             Changes = result.Difference;
             limited = result.Limited;
             failures = result.Failures;
@@ -182,7 +186,7 @@ internal sealed partial class DeepScan : IDisposable
         lease = null;
     }
 
-    private async Task<Result> Run(IReadOnlyList<DeepLayout> baseline, bool compare, CancellationToken token)
+    private async Task<Result> Run(IReadOnlyList<DeepLayout> baseline, bool compare, CancellationToken token, uint panel)
     {
         var elapsed = Stopwatch.StartNew();
         var cost = Stopwatch.StartNew();
@@ -228,7 +232,7 @@ internal sealed partial class DeepScan : IDisposable
                     if (item.Named) throw new InvalidDataException();
                     continue;
                 }
-                row = new DeepReader(Resolve, colours, token).Read(item.Name,item.Path,bytes);
+                row = new DeepReader(Resolve, colours, token, panel).Read(item.Name,item.Path,bytes);
             }
             catch (OperationCanceledException) { throw; }
             catch
@@ -261,7 +265,7 @@ internal sealed partial class DeepScan : IDisposable
                 changes.Add($"{missing.Name} · previously indexed layout now unavailable");
         Interlocked.Add(ref ticks,cost.ElapsedTicks);
         return new(output.OrderBy(x=>x.Name,StringComparer.Ordinal).ToArray(),changes.ToArray(),
-            skipped,errors,cache.Count,elapsed.ElapsedMilliseconds,complete);
+            skipped,errors,cache.Count,elapsed.ElapsedMilliseconds,complete,panel);
     }
 
     private static string Difference(DeepLayout old, DeepLayout current)
@@ -282,6 +286,7 @@ internal sealed partial class DeepScan : IDisposable
     {
         Stop();
         Layouts = baseline = [];
+        ContrastBackground = null;
         Changes = [];
         LastScan = null;
         Duration = TimeSpan.Zero;
@@ -310,6 +315,7 @@ internal sealed partial class DeepScan : IDisposable
         known.Clear();
         unknown.Clear();
         Layouts = baseline = [];
+        ContrastBackground = null;
         Changes = [];
     }
 }

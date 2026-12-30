@@ -55,7 +55,7 @@ internal static class SurfaceTests
                             count++;
                         }
                         options.Minimized=false;
-                        foreach (var section in new[] { "controls", "diagnostics", "chat", "hud", "contrast" })
+                        foreach (var section in new[] { "controls", "diagnostics", "chat", "hud", "contrast", "coverage" })
                         {
                             int previous = options.Page;
                             ImGui.NewFrame();

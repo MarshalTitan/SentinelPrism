@@ -45,7 +45,7 @@ internal sealed partial class Feature
                 ImGui.SetNextItemWidth(-1);
                 if (ImGui.SliderInt("##glassContrast",ref amount,0,100,"%d%%",ImGuiSliderFlags.AlwaysClamp)
                     && amount!=Active.Contrast) Edit(Active with {Contrast=amount});
-                ImGui.TextWrapped("Applies to supported neutral labels and controls. Item and warning colours stay native.");
+                ImGui.TextWrapped("Covers supported controls, panel labels and Mogpendium objectives. Run /sprism contrast to check for other hard-to-read labels.");
                 return true;
             }
             finally { embedded=false; }

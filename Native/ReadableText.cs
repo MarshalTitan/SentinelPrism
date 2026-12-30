@@ -29,13 +29,21 @@ internal sealed unsafe partial class NativeDraw
 
     // Neutral captions only. Ignore coloured values even when the surrounding
     // control is themed. No localized strings, bindings or input buffers are read.
-    private static bool PlainLabel(AtkResNode* n)
+    private static bool PlainLabel(AtkResNode* n, bool objective = false)
     {
         if (!Visible(n) || n->Type!=NodeType.Text || n->Color.A==0 ||
-            n->Width is 0 or >4096 || n->Height is <6 or >128) return false;
+            n->Width is 0 or >4096 || n->Height < 6 || n->Height > (objective ? 384 : 128)) return false;
         var c=((AtkTextNode*)n)->TextColor;
         if(c.A==0) return false;
-        int spread=Math.Max(c.R,Math.Max(c.G,c.B))-Math.Min(c.R,Math.Min(c.G,c.B));
+        // Some status, rarity and requirement labels have white glyphs and
+        // a coloured node tint. Check both before replacing either channel.
+        static int Spread(byte r,byte g,byte b) => Math.Max(r,Math.Max(g,b))-Math.Min(r,Math.Min(g,b));
+        static bool Ochre(byte r,byte g,byte b) =>
+            r<=184 && r>=g && g>=b && r-g<=52 && g-b<=106;
+        var tint=n->Color;
+        if (Spread(tint.R,tint.G,tint.B)>42 && !(objective && Ochre(tint.R,tint.G,tint.B))) return false;
+        int spread=Spread(c.R,c.G,c.B);
+        if (objective) return spread<=42 || Ochre(c.R,c.G,c.B);
         return spread<=42 || c.R>=c.G && c.G>=c.B && c.R-c.G<=40 && c.G-c.B<=60 && spread<=80;
     }
 
@@ -111,6 +119,11 @@ internal sealed unsafe partial class NativeDraw
     // children. Empty slots and modifier chords have the same ownership chain.
     private void RowCaption(MenuPath* path,int slot,AtkResNode* node,NativeStyle style)
     {
+        if (bookInk)
+        {
+            ObjectiveLabel(slot,node,style,path);
+            return;
+        }
         if (!readable || (!Bindings && !SupportDesk && !CompactTip && name!="CharacterClass")) return;
         if(!PlainLabel(node))return;
         var hop=path->Steps[path->Depth-1];

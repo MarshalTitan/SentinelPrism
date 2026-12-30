@@ -68,9 +68,10 @@ internal sealed unsafe partial class NativeDraw
         return Headings != before;
     }
 
-    private void HeadingInk(int parent,int child,int index,AtkResNode* n,MenuPath* path=null,bool pale=false)
+    private void HeadingInk(int parent,int child,int index,AtkResNode* n,MenuPath* path=null,bool pale=false,
+        bool objective=false, bool contrastEdge=false)
     {
-        if (!readable || Count>=undo.Length || !PlainLabel(n)) return;
+        if (!readable || Count>=undo.Length || !PlainLabel(n,objective)) return;
         for (int i=0;i<Count;i++) if (undo[i].Node==n) return;
         var container=parent<0 ? null : (AtkComponentNode*)unit->UldManager.NodeList[parent];
         var button=child< -1 ? (AtkComponentNode*)Renderer(container->Component,child) :
@@ -86,7 +87,7 @@ internal sealed unsafe partial class NativeDraw
         if (path!=null) entry.Menu=*path;
         entry.Applied=entry.Original;
         entry.Applied.ClearNativeTint();
-        bool important=Bindings || CompactTip || name=="CharacterClass" || name=="Character";
+        bool important=objective || contrastEdge || Bindings || CompactTip || name=="CharacterClass" || name=="Character";
         Count++;
         entry.Ink.Apply(n,pale,important || translucent || strong,important || strong);
         entry.Applied.Replace(n,entry.Original);

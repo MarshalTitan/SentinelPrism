@@ -106,16 +106,19 @@ internal sealed unsafe partial class NativeDraw
                 log != null && here.Owner == log->SettingsComponentNode ? IconArt.Cog : -1;
             if (grid && (exact || sheet is Asset.Chat or Asset.Button))
             {
-                PaintGrid(-1,index,Surface.Button,style,plates,glow,path:route,leaf:n);
+                PaintGrid(-1,index,ChatFaceKind(n,here.Component),style,plates,glow,path:route,leaf:n);
                 return true;
             }
             if (grid || !style.Icons || role == ComponentType.Base && cell < 0) return false;
-            if (cell < 0) cell = CommonGlyph(n);
-            // Combined background + glyph art is never emptied out or stretched.
-            if (!exact && cell >= 0 && iconSheet != null && cell < IconArt.Drawn && Math.Abs(n->Width-n->Height) <= 4)
+            // A whole CircleButtons cell can itself be the button background.
+            // Require a known source crop before replacing such combined art.
+            if (cell < 0 || exact) cell = CommonGlyph(n);
+            if (cell >= 0 && iconSheet != null && cell < IconArt.Drawn && Math.Abs(n->Width-n->Height) <= 4)
             {
+                cell = IconArt.ChatCell(cell,Math.Max(n->Width,n->Height));
+                if (exact && cell < IconArt.Count) return false;
                 if (iconSheet[cell].List.PartCount > 0)
-                    PaintGrid(-1,index,Surface.Button,style,null,0,symbol:cell,path:route,leaf:n);
+                    PaintGrid(-1,index,Surface.Button,style,null,cell >= IconArt.Count ? glow : 0,symbol:cell,path:route,leaf:n);
                 else requestedIcons.Add(cell);
                 return true;
             }

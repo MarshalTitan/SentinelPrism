@@ -17,6 +17,7 @@ internal sealed partial class Feature
     private long reportBytes;
     private Recognition? Data => native?.Ledger;
     private DeepScan? Deep => native?.Deep;
+    private uint ScanPanel => NativeDraw.FaceColour(Effective.Style());
     private static readonly JsonSerializerOptions Strict = new()
     {
         AllowDuplicateProperties=false, MaxDepth=5, UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow
@@ -46,7 +47,7 @@ internal sealed partial class Feature
         if (!checkedUpdate && settings.AfterUpdate && deep.NeedsUpdate(build))
         {
             checkedUpdate=true;
-            deep.Start(build,settings.Remember,ifOutdated:true);
+            deep.Start(build,settings.Remember,ifOutdated:true,panel:ScanPanel);
         }
     }
 
@@ -201,7 +202,7 @@ internal sealed partial class Feature
         return true;
     }
 
-    private static readonly string[] Reports = ["all","missing","new","conflicts","changes","performance","review","auto"];
+    private static readonly string[] Reports = ["all","missing","new","conflicts","changes","performance","review","auto","contrast"];
     private string StatusJson()
     {
         var records=Data?.Windows.Values.ToArray() ?? [];
@@ -237,13 +238,22 @@ internal sealed partial class Feature
                 case "capture": return JsonSerializer.Serialize(Snapshot(),Strict);
                 case "restore": case "set": if (!SetOptions(value,fields[0]=="restore")) return ""; break;
                 case "scan": case "audit": ResumeCoverage(); BeginScan(fields[0]=="audit"); break;
-                case "deepscan": if (Deep==null) return ""; ResumeCoverage(); Deep.Start(build,settings.Remember); note=Deep.Status; break;
+                case "deepscan": if (Deep==null) return ""; ResumeCoverage(); Deep.Start(build,settings.Remember,panel:ScanPanel); note=Deep.Status; break;
                 case "pause": PauseCoverage(true); break;
                 case "resume": ResumeCoverage(); break;
                 case "stopscan": native?.Capture.Stop(); Deep?.Stop(); ResumeCoverage(); note="Scan stopped."; break;
                 case "clearscan": native?.ResetCache(true); ResumeCoverage(); note="Local scan results and cache cleared."; break;
                 case "clearcache": native?.ResetCache(false); note="Component cache cleared."; break;
-                case "revalidate": native?.ResetCache(false); ResumeCoverage(); Deep?.Start(build,settings.Remember); note="Rechecking stock layouts and live components."; break;
+                case "revalidate": native?.ResetCache(false); ResumeCoverage(); Deep?.Start(build,settings.Remember,panel:ScanPanel); note="Rechecking stock layouts and live components."; break;
+                case "contrast":
+                    coverageSearch="";
+                    SelectReport("contrast");
+                    if (Deep is { Running:false } scan && (scan.ContrastBackground!=ScanPanel || scan.NeedsUpdate(build)))
+                    {
+                        scan.Start(build,settings.Remember,panel:ScanPanel);
+                        note=scan.Status;
+                    }
+                    Go(13); break;
                 case "coverage": case "changes": case "missing": SelectReport(fields[0]=="coverage"?"all":fields[0]); Go(13); break;
                 case "emergencyauto": settings.Automatic=false; Changed("Automatic changes disabled. Curated windows keep their styles."); Flush(); break;
                 case "exclude": case "restorewindow": case "include": case "approve": case "revoke":

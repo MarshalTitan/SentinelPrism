@@ -79,6 +79,18 @@ internal static class DeepChecks
         var reader = new DeepReader(_=>new(1,256,256,false),new Dictionary<uint,uint>());
         Check(reader.Read("Shop","ui/uld/Shop.uld",legacy) is { Nodes:5, Matched:1, Missing:1 },
             "original asset stride, part sources and widget payload");
+        // Two UIColor indices, one unavailable. A missing index must
+        // not be interpreted as an RGBA value or manufacture a warning.
+        var palette=Fixture();
+        palette[744+108]=2;
+        palette[856+108]=2;
+        BinaryPrimitives.WriteUInt32LittleEndian(palette.AsSpan(744+92),61);
+        BinaryPrimitives.WriteUInt32LittleEndian(palette.AsSpan(856+92),62);
+        var paletteReader=new DeepReader(_=>new(1,256,256,false),
+            new Dictionary<uint,uint>{{61,0x171717ff}},panel:0x131313);
+        var paletteResult=paletteReader.Read("Shop","ui/uld/Shop.uld",palette);
+        Check(paletteResult.ContrastRisks==1 && paletteResult.ContrastExamples.Single().Contains("text 8"),
+            "resolve stock UI colour references and skip unknown keys");
         byte[] crossed = Fixture();
         crossed[60]=3;
         bool rejected=false;
@@ -106,12 +118,24 @@ internal static class DeepChecks
                 Check(scan.Writes == 1 && scan.Bytes < 256 && !scan.NeedsUpdate("a") && scan.NeedsUpdate("b"),"one compact baseline");
                 Check(scan.Report("review").Contains("unseen.tex") && !scan.Report("review").Contains("candidate, destination") &&
                     scan.Report("all").Contains("buttona.tex"),"review filters resolved nodes");
+                string risks=scan.Report("contrast");
+                Check(scan.HasContrastData && scan.Layouts.Single().ContrastRisks==2 &&
+                    risks.Contains("Shop · 2 candidates") && risks.Contains("text 9") &&
+                    !risks.Contains("unseen.tex") && !risks.Contains("overlap") &&
+                    !scan.Report("contrast","Other").Contains("Shop"),"contrast report stays focused and filterable");
                 scan.Start("a"); Complete(scan);
                 Check(scan.Writes==1 && scan.Changes.Count==0,"unchanged summary does not write again");
+                scan.Start("a",panel:0xffffff); Complete(scan);
+                Check(scan.HasContrastData && scan.ContrastBackground==0xffffff &&
+                    scan.Report("contrast").Contains("0 labels in 0 layouts") &&
+                    scan.Layouts.Single().ContrastRisks==0 && scan.Writes==1 && scan.Changes.Count==0,
+                    "white panel leaves black labels alone without invalidating a stock baseline");
             }
             using (var scan = new DeepScan(input,root))
             {
                 Check(scan.NeedsUpdate("b") && scan.Layouts.Count==1 && !scan.Known("ULD_00000001"),"versioned anonymous cache");
+                Check(!scan.HasContrastData && scan.Report("contrast").Contains("Run Deep UI Scan"),
+                    "anonymous cache never reports a false zero");
                 using var watcher = new DeepScan(input,root);
                 input.Data = Fixture(19); input.Copies = 2; input.Hash = 2;
                 scan.Start("b"); Complete(scan);

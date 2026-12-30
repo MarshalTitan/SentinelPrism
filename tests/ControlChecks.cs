@@ -62,7 +62,7 @@ internal static class ControlChecks
         Check(f.Control("capture").Contains("Eclipse"),"last appearance at login");
         f.SelectCharacter(123);
         Check(f.Control("unlink")!="" && !s.Links.Any() && f.Control("link:Test local")!="" && s.Links.Count==1,"link");
-        foreach(string kind in new[]{"all","missing","new","conflicts","changes","performance","review","auto"})
+        foreach(string kind in new[]{"all","missing","new","conflicts","changes","performance","review","auto","contrast"})
         {
             var r=f.Control("report:"+kind);
             Check(r.Length is >10 and <=60000 && !r.Contains("Test local") && !r.Contains("character/"),"report privacy");
@@ -70,6 +70,7 @@ internal static class ControlChecks
         Check(f.Control("emergencyauto")!="" && !s.Automatic && s.Groups.Contains("frames"),"stop only automatic path");
         f.Command("hud"); Check(s.Page==3,"shared HUD editor routing");
         f.Command("coverage"); Check(s.Page==13,"coverage routing");
+        f.Command("contrast"); Check(s.Page==13 && f.Control("contrast")!="","contrast report and Hub routing");
         f.Command("auto"); Check(s.Page==14,"automatic routing");
         Console.WriteLine($"Prism Control.v1 · {checks} checks passed");
     }

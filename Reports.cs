@@ -11,7 +11,7 @@ internal sealed partial class Feature
     {
         reportKind = kind;
         coveragePage=0;
-        expanded=section="";
+        expanded=section=detailName="";
     }
     private static readonly Dictionary<string,string> Routes = NativeCatalog.Groups
         .SelectMany(g=>g.Addons.Select(a=>(Addon:a,Group:g.Name))).ToDictionary(k=>k.Addon,k=>k.Group);
@@ -38,7 +38,7 @@ internal sealed partial class Feature
             b.AppendLine("Texture bytes are allocated image payloads. Driver overhead and GPU timing unavailable.");
         }
         bool Find(string name)=>name.Contains(filter,StringComparison.OrdinalIgnoreCase);
-        if (ledger!=null && kind!="performance")
+        if (ledger!=null && kind is not ("performance" or "contrast"))
         {
             foreach (var (name,r) in ledger.Windows.OrderByDescending(p=>p.Value.Conflicts+p.Value.Unsupported))
             {

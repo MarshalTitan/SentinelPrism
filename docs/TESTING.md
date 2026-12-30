@@ -2,6 +2,17 @@
 
 Prism is an opt-in experimental native interface plugin. This page separates tests on Windows build hosts from checks requiring a logged-in game client. Refer to [the exact workflows](https://github.com/MarshalTitan/SentinelPrism/actions/workflows/release.yml) for each version.
 
+## Mogpendium and text contrast
+
+- Check the chat control strip at several UI scales with the pointer over each icon and while pressing it. Verify spacing, tooltips, tab management and settings. Compare the same symbols in other windows.
+
+The automated fixtures exercise mixed backgrounds, recycled rows, protected colours, opt-outs, recovery, and contrast report filtering. They use a synthetic layout. Live checks are pending.
+
+1. Open **/sprism contrast** with styling off. Verify that the scan completes and the local report contains only technical references. Repeat after changing to a light finish. Confirm that opening a current report does not start another scan.
+2. Enable native styling on an approved build with **Vendors and exchanges**, **Inner backgrounds** and **Automatic text contrast** on. Check both Mogpendium hunts, every category, selected and unselected rows, scrolled duties and the right-hand duty details. Keep the event artwork, upper parchment text, currency quantities, icons, status colours and disabled states intact.
+3. Try 40%, 80% and 100% background opacity at different UI scales, light and dark environments, and controller focus. Check a shop, the market board and inventory. Confirm no change to click targets, scrolling or the Open Duty Finder action.
+4. Toggle Automatic text contrast in Prism and the embedded Hub editor. Verify immediate restoration with the option off, pack-only mode, an excluded window, and Prism disabled. Confirm that the same appearance returns after re-enabling, reopening and changing zones.
+
 ## Shared HUD appearance
 
 Windows CI includes the shared component list, legacy selection and palette round trips, renderer decisions, no automatic enablement, synthetic native tint and restoration, and the embedded HUD Elements route. In a logged-in client, verify each step below on a backed-up character. These checks are pending until run against FFXIV.

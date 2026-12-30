@@ -104,6 +104,31 @@ internal sealed unsafe partial class NativeDraw
         Framed = Replaced > previous;
     }
 
+    // Compact button backplates must not fill the transparent margin on the
+    // icon. Input, tabs, tab bookends and wide buttons retain their own skins.
+    private Surface ChatFaceKind(AtkResNode* n, AtkComponentBase* cm)
+    {
+        if (n->Width is < 10 or > 40 || Math.Abs(n->Width-n->Height)>4) return Surface.Button;
+        var log = ChatLayout;
+        if (log != null && (log->SettingsComponentNode == cm->OwnerNode || log->AddTabComponentNode == cm->OwnerNode))
+            return Surface.ChatButton;
+        // The resize handle and unrelated buttons can be just as small. Require
+        // a recognized toolbar glyph in this control, in either ULD draw order.
+        var m = &cm->UldManager;
+        for (int i=0; i<m->NodeListCount && i<16; ++i)
+        {
+            var part = m->NodeList[i];
+            if (!Visible(part) || part->Type != NodeType.Image || Math.Abs(part->Width-part->Height)>4) continue;
+            var list = ((AtkImageNode*)part)->PartsList;
+            if (iconSheet != null && list != null)
+                for (int k=IconArt.Count; k<IconArt.LiveCount; ++k)
+                    if (list == &iconSheet[k].List) return Surface.ChatButton;
+            if (IconArt.ChatCell(CommonGlyph(part),Math.Max(part->Width,part->Height)) >= IconArt.Count)
+                return Surface.ChatButton;
+        }
+        return Surface.Button;
+    }
+
     private void ChatButton(int parent, int child, AtkComponentBase* cm, NativeStyle style, NativeAtlas.Plate* plates, ref int budget)
     {
         var m = &cm->UldManager;
@@ -118,7 +143,7 @@ internal sealed unsafe partial class NativeDraw
             if (!Backing(n, 14, 12) || n->Height > 44 || n != ((AtkComponentButton*)cm)->ButtonBGNode) continue;
             var source = Resource(n);
             if (source == null || source->IconId is not (0 or uint.MaxValue)) continue;
-            PaintGrid(parent, i, Surface.Button, style, plates, 0, child);
+            PaintGrid(parent, i, ChatFaceKind(n, cm), style, plates, 0, child);
             return;
         }
     }

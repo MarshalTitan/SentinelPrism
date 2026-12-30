@@ -97,6 +97,7 @@ internal sealed partial class Feature
         row.State.Contains(coverageSearch,StringComparison.OrdinalIgnoreCase)) && (reportKind switch
         {
             "auto"=>row.Live?.Potential>0,
+            "contrast"=>row.Stock?.ContrastRisks>0,
             "conflicts"=>row.Live?.Conflicts>0,
             "review" or "missing"=>row.Gaps>0 && row.State is not ("Excluded" or "Not styled by Prism" or "Awaiting approval"),
             "changes"=>row.Stock?.Changed==true || row.Stock?.Added==true || row.Live?.Changes>0,
@@ -132,9 +133,24 @@ internal sealed partial class Feature
         }
         if(r.Button("configure","Automatic Theming and exclusions"))Go(14);
         r.Line("Reports",Ink,true);
-        string[] titles=["All definitions","Missing UI","New windows","Conflicts","Changes","Performance","Requires developer review","Automatic matches"];
+        string[] titles=["All definitions","Missing UI","New windows","Conflicts","Changes","Performance","Requires developer review","Automatic matches","Text contrast risks"];
         for(int i=0;i<Reports.Length;i++)
-            if(r.Button("report."+i,titles[i],i%2,2,reportKind==Reports[i]?Mint:Silver)) SelectReport(Reports[i]);
+            if(r.Button("report."+i,titles[i],i%2,i==Reports.Length-1?1:2,reportKind==Reports[i]?Mint:Silver))
+            {
+                if (Reports[i]=="contrast") Control("contrast");
+                else SelectReport(Reports[i]);
+            }
+        if(reportKind=="contrast")
+        {
+            if(Deep?.Running==true) r.Paragraph(Deep.Paused?"Scan paused. Use Resume to continue.":"Scanning installed layouts. Results update on completion.");
+            if(Deep?.HasContrastData==true)
+            {
+                r.Paragraph($"{stock.Sum(x=>x.ContrastRisks)} potential low-contrast labels in {stock.Count(x=>x.ContrastRisks>0)} layouts. Estimated panel #{Deep.ContrastBackground:X6} at scan time. Live backgrounds may differ.");
+                if(!Deep.Running && Deep.ContrastBackground!=ScanPanel)
+                    r.Paragraph("Your appearance has changed. Select Text contrast risks to refresh the estimate.");
+            }
+            else if(Deep?.Running!=true) r.Paragraph("Run Deep UI Scan to check installed layouts.");
+        }
         string before=coverageSearch;
         r.Field("coverage.filter",ref coverageSearch,"Filter",64);
         if(before!=coverageSearch) { coveragePage=0; section=""; }
@@ -150,14 +166,17 @@ internal sealed partial class Feature
         foreach(var p in (Data?.Windows??new()).Where(p=>p.Value.Pending).Take(12))
             if(r.Button("approve."+p.Key,"Approve · "+p.Key))Control("approve:"+p.Key);
         r.Paragraph("Percentages show observed matches among listed identifiers. A match can be partial. All entries await visual checks.");
-        if(r.Toggle("sort","Sort by most gaps",byGaps))byGaps=!byGaps;
+        if(r.Toggle("sort",reportKind=="contrast"?"Sort by most contrast risks":"Sort by most gaps",byGaps))byGaps=!byGaps;
         var visible=entries.Where(ShowEntry).ToArray();
         if(section=="")
         {
             foreach(var g in visible.GroupBy(x=>x.Category).OrderBy(g=>g.Key))
             {
                 int applied=g.Count(x=>x.Live?.Applied>0),total=g.Count();
-                if(r.Button("cat."+g.Key,$"{g.Key} · {applied}/{total} ({100d*applied/total:F0}%)"))
+                string summary=reportKind=="contrast"
+                    ? $"{g.Key} · {g.Sum(x=>x.Stock?.ContrastRisks??0)} potential labels in {total} layouts"
+                    : $"{g.Key} · {applied}/{total} ({100d*applied/total:F0}%)";
+                if(r.Button("cat."+g.Key,summary))
                 {section=g.Key;coveragePage=0;}
             }
             if(visible.Length==0)r.Line("No results in this view.");
@@ -165,7 +184,7 @@ internal sealed partial class Feature
         }
         if(r.Button("back","All categories · "+section)) {section="";return;}
         var matches=visible.Where(x=>x.Category==section);
-        var list=(byGaps?matches.OrderByDescending(x=>x.Gaps):matches.OrderBy(x=>x.Name)).ToArray();
+        var list=(byGaps?matches.OrderByDescending(x=>reportKind=="contrast"?x.Stock?.ContrastRisks??0:x.Gaps):matches.OrderBy(x=>x.Name)).ToArray();
         if(r.Button("prev","Previous",0,2))coveragePage--;
         if(r.Button("next","Next",1,2))coveragePage++;
         coveragePage=Math.Clamp(coveragePage,0,Math.Max(0,(list.Length-1)/12));
@@ -173,7 +192,8 @@ internal sealed partial class Feature
         foreach(var row in list.Skip(coveragePage*12).Take(12))
         {
             string n=row.Name;
-            if(r.Button("inspect."+n,n+" · "+row.State+" · "+row.Gaps+" gaps"))expanded=expanded==n?"":n;
+            string finding=reportKind=="contrast"?row.Stock?.ContrastRisks+" contrast risks":row.Gaps+" gaps";
+            if(r.Button("inspect."+n,n+" · "+row.State+" · "+finding))expanded=expanded==n?"":n;
             if(expanded!=n)continue;
             bool off=settings.Excluded.Contains(n);
             if(!n.StartsWith("ULD_") && !Watch.Contains(n) && r.Button("restore."+n,off?"Allow styling":"Restore and exclude"))

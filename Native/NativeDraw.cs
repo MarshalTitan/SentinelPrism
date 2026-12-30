@@ -134,6 +134,7 @@ internal sealed unsafe partial class NativeDraw
         {
             Supplement(style,plates,now);
             ControlLabels(style);
+            PanelLabels(style);
         }
     }
 
@@ -512,7 +513,7 @@ internal sealed unsafe partial class NativeDraw
             W = list->Parts[partId].Width, H = list->Parts[partId].Height
         };
         if (path != null) change.Menu = *path;
-        if (symbol >= 0 && (grid != null || iconSheet == null || symbol >= IconArt.Drawn)) return;
+        if (symbol >= 0 && (grid != null || iconSheet == null || symbol >= IconArt.LiveCount)) return;
         var plate = symbol >= 0 ? iconSheet + symbol : plates == null ? null : plates + (int)kind;
         if ((tint is TintOnly.No or TintOnly.HideChrome) && plate != null && plate->List.Parts != null &&
             plate->List.PartCount == 1 &&
