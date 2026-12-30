@@ -1,5 +1,9 @@
 # Sentinel Prism changes
 
+## 0.2.3.2 · Embedded controls
+
+HUD Elements now gives embedded controls the active Prism theme. When opened through Hub, the inspector follows Hub while the native game palette stays independent.
+
 ## 0.2.3.1 · Mogpendium, text contrast and chat controls
 
 Compact chat controls now use centred, inset artwork in normal and highlighted states. The settings, tab, pin and close controls keep their native click targets. Other menu and job icons retain their existing sizes.

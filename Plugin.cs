@@ -76,7 +76,9 @@ internal sealed partial class Feature : IDisposable
         if (!Approved && settings.Enabled) Disable(true);
     }
     private Finish Active => manual ?? settings.Presets.GetValueOrDefault(linked) ?? (current == 0 && settings.PreLogin && !settings.GlobalBeforeLogin && settings.RememberLast ? settings.LastFinish : null) ?? settings.Base;
-    private ThemeSpec Shell => Appearance.Managed ? Appearance.Current :
+    // Embedded controls borrow Hub's chrome. The game's native palette, exported
+    // presets and linked HUD colours still belong to Prism.
+    private ThemeSpec Shell => Appearance.OwnerManaged ? Appearance.OwnerCurrent :
         ThemeSpec.BuiltIns[(uint)settings.Theme < ThemeSpec.BuiltIns.Count ? settings.Theme : Obsidian.Theme];
     private Finish Effective => settings.Sync ? Active.WithPalette(Shell) : Active;
     private NativeStats Stats => native?.Stats ?? new(false, "No game client", 0,0,0,0,0,0);

@@ -3,6 +3,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using SentinelCore.Ipc;
+using SentinelCore.UI;
 
 namespace SentinelPrism;
 
@@ -29,17 +30,18 @@ internal sealed partial class Feature
     internal unsafe bool DrawHub(string section)
     {
         if (disposed || embedded) return false;
+        var ctx = ImGui.GetCurrentContext();
+        if (ctx.Handle == null || ctx.CurrentWindowStack.Size < 2) return false;
+        using var host = EmbeddedTheme.Inherit();
         if (section=="contrast")
         {
-            var currentContext=ImGui.GetCurrentContext();
-            if (currentContext.Handle==null || currentContext.CurrentWindowStack.Size<2) return false;
             embedded=true;
             try
             {
                 var on=settings.ReadableText;
-                if (ImGui.Checkbox("Automatic text contrast",ref on)) { settings.ReadableText=on; Changed(); }
+                if (ObsidianStyle.Checkbox("Automatic text contrast",ref on)) { settings.ReadableText=on; Changed(); }
                 var strong=settings.StrongText;
-                if (on && ImGui.Checkbox("Stronger lettering",ref strong)) { settings.StrongText=strong; Changed(); }
+                if (on && ObsidianStyle.Checkbox("Stronger lettering",ref strong)) { settings.StrongText=strong; Changed(); }
                 int amount=Active.Contrast;
                 ImGui.TextUnformatted("Glass contrast");
                 ImGui.SetNextItemWidth(-1);
@@ -56,8 +58,6 @@ internal sealed partial class Feature
             "windows" => 2, "chat" or "hud" => 3, "settings" => 11, "auto" => 14, _ => -1
         };
         if (requested < 0) return false;
-        var ctx = ImGui.GetCurrentContext();
-        if (ctx.Handle == null || ctx.CurrentWindowStack.Size < 2) return false;
         long now = Environment.TickCount64;
         if (hubSection != section || now - lastHubDraw > 2000) hubPage = requested;
         hubSection = section;
@@ -80,7 +80,8 @@ internal sealed partial class Feature
             {
                 if (!visible) return true;
                 var area = ImGui.GetContentRegionAvail();
-                float scale = Math.Max(.3f, ImGui.GetIO().FontGlobalScale * .78f * settings.Design.TextScale);
+                float scale = Math.Max(.3f, host.Present ? host.Scale :
+                    ImGui.GetIO().FontGlobalScale * .78f * settings.Design.TextScale);
                 scale = Math.Clamp(area.X / 840f, scale * .8f, scale);
                 float width = Math.Max(840, area.X / scale);
                 var start = ImGui.GetCursorScreenPos();

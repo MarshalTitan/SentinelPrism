@@ -178,3 +178,7 @@ python .github/package.py check
 
 The normalized installer is `bin/Release/SentinelPrism/latest.zip`. The release job checks the actual assemblies, embedded manifest, icon and exact commit, requires equal ZIPs from two clean Windows hosts, then uploads the installer as `SentinelPrism.zip`. The versioned source tag and `SOURCE_COMMIT.txt` identify that code even after the child manifest changes. The central feed separately verifies and registers the public package.
 
+
+## 0.2.3.2 · Appearance
+
+HUD Elements now gives embedded controls the active Prism theme. When opened through Hub, the inspector follows Hub while the native game palette stays independent.

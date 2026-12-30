@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.3.1</Version>
+    <Version>0.2.3.2</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Use /sprism contrast to find potential text contrast issues in installed layouts. Automatic text contrast now covers Mogpendium objectives and neutral labels on supported panels and rows. Edit Typography and UI Coverage in Prism or Sentinel Hub. Use /sprism hud to manage shared HUD appearance in Prism, Sentinel HUD or Hub. Native styling is opt-in and requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. Visual checks in FFXIV remain pending.</Description>
+    <Description>HUD Elements now gives embedded controls the active Prism theme. When opened through Hub, the inspector follows Hub while the native game palette stays independent. Use /sprism contrast to find potential text contrast issues in installed layouts. Automatic text contrast now covers Mogpendium objectives and neutral labels on supported panels and rows. Edit Typography and UI Coverage in Prism or Sentinel Hub. Use /sprism hud to manage shared HUD appearance in Prism, Sentinel HUD or Hub. Native styling is opt-in and requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. Visual checks in FFXIV remain pending.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>
@@ -20,7 +20,7 @@
     <Compile Remove="tests/**/*.cs" />
     <InternalsVisibleTo Include="Tests" />
     <None Include="assets/icon.png" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.12.0.1]" />
-    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.12.0.1]" />
+    <PackageReference Include="MarshalTitan.SentinelCore" Version="[0.12.0.2]" />
+    <PackageReference Include="MarshalTitan.SentinelCore.UI" Version="[0.12.0.2]" />
   </ItemGroup>
 </Project>

@@ -258,7 +258,9 @@ internal sealed partial class Feature
         ImGui.BeginGroup();
         try
         {
-            HudStudio.Draw();
+            // Forward Hub's appearance unchanged when Prism is itself embedded.
+            using (EmbeddedTheme.Publish(settings.Theme, settings.Design.ReducedMotion))
+                HudStudio.Draw();
             if (ImGui.CollapsingHeader("Native addon lookup"))
             {
                 ImGui.SetNextItemWidth(-1);

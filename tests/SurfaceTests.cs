@@ -6,6 +6,48 @@ namespace SentinelPrism;
 
 internal static class SurfaceTests
 {
+    // Draw the real Hub contrast page before Prism's own window has ever opened.
+    // A distinctive switch colour catches a missing inheritance scope even if the
+    // surrounding ImGui colours and stacks are otherwise correct.
+    private static unsafe void FirstEmbeddedFrame()
+    {
+        var settings = new Settings { Theme = 1, Sync = true, ReadableText = true };
+        using var feature = new Feature(settings, () => { });
+        feature.CheckBuild("test");
+        feature.Enable(true);
+        var host = ThemeSpec.BuiltIns[2] with { Toggle = 0x33d672, ReducedMotion = true };
+        var io = ImGui.GetIO();
+        io.DisplaySize = new Vector2(1920, 1080);
+        ImGui.NewFrame();
+        using (Appearance.Preview(host))
+        using (ObsidianStyle.Push(new ObsidianOptions { TextScale = 1.2f }))
+        {
+            ImGui.SetNextWindowSize(new Vector2(600, 400), ImGuiCond.Always);
+            ImGui.Begin("Hub first");
+            try
+            {
+                using var publish = EmbeddedTheme.Publish(2);
+                using var owner = Appearance.Preview(ThemeSpec.BuiltIns[1]);
+                string palette = feature.Palette();
+                int start = ImGui.GetWindowDrawList().VtxBuffer.Size;
+                if (!feature.DrawHub("contrast")) throw new Exception("Cold Hub contrast page unavailable");
+                var vertices = ImGui.GetWindowDrawList().VtxBuffer;
+                uint expected = ImGui.GetColorU32(new Vector4(0x33, 0xd6, 0x72, 255) / 255f);
+                int matches = 0;
+                for (int i = start; i < vertices.Size; i++)
+                    if (vertices[i].Col == expected) matches++;
+                if (matches < 3) throw new Exception("Hub toggle colour missing from Prism contrast controls");
+                using var inspect = EmbeddedTheme.Inherit();
+                if (!inspect.Present || Appearance.Current.Toggle != host.Toggle || palette.Length == 0 ||
+                    feature.Palette() != palette || settings.Theme != 1 || !settings.ReadableText)
+                    throw new Exception("Hub appearance changed Prism's native palette or saved preferences");
+            }
+            finally { ImGui.End(); }
+        }
+        ImGui.Render();
+        Console.WriteLine("PASS Hub-first Prism contrast switch vertices and independent native palette");
+    }
+
     public static unsafe void Run()
     {
         var ctx = ImGui.CreateContext();
@@ -18,6 +60,7 @@ internal static class SurfaceTests
             io.DeltaTime = 1 / 60f;
             io.Fonts.AddFontDefault();
             if (!io.Fonts.Build()) throw new InvalidOperationException("Font build");
+            FirstEmbeddedFrame();
             var options = new Settings();
             using var feature = new Feature(options, () => { });
             feature.SavePreset("Existing preset",new Finish());

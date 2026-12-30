@@ -91,3 +91,7 @@ Use one test character and no other UI mods for the baseline. Keep the game wind
 ### Readability and native control checks
 
 The Windows tests exercise synthetic native layouts, exact restoration, semantic colour preservation, narrow tooltips, Support Desk panels, nested key assignments, compact steppers, gauge widths and the Hub typography panel. For live testing, change the interface scale, switch between an opaque and translucent theme, and try keyboard, gamepad and mouse focus. Inspect both bindings in each category, class sub-tabs, each equipment label and the surrounding item detail text. Check the four Support Desk pages, FAQ search, reply history, dialogs and selection without submitting a ticket. Inspect both price and quantity rows without confirming a listing. Compare the game counters to the visible fill for partially complete and completed achievements. Turn Prism off, reopen each window and verify the original visuals and hit targets. No live client verification is inferred from the fixtures.
+
+## Embedded settings
+
+Open Prism first, then repeat with HUD first and Hub first. Give each a different local theme. Check the Visibility section, switches, value fields, selection and hover under HUD Elements. Repeat in Hub with reduced motion, a custom toggle colour, 85% text, reduced opacity and each navigation layout. Switch Modern 2 and Obsidian while open. Verify the standalone HUD still has its original overrides after closing, reloading and restarting. Recheck native contrast, Mogpendium and chat controls independently.
