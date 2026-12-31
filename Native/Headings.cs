@@ -38,7 +38,7 @@ internal sealed unsafe partial class NativeDraw
     {
         var owner = (AtkResNode*)cm->OwnerNode;
         if (owner->Width < 60 || owner->Height is < 12 or > 64 || (owner->NodeFlags & NodeFlags.Enabled) == 0) return false;
-        if (!readable && !probe) return false;
+        if (!readable) return false;
         int before = Headings;
         var m = &cm->UldManager;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; ++j)
