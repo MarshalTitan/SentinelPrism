@@ -1,6 +1,5 @@
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using SentinelCore.UI;
 using Surface = SentinelPrism.GlassAtlas.Surface;
 
 namespace SentinelPrism;
@@ -122,12 +121,18 @@ internal sealed unsafe partial class NativeDraw
         public AtkResNode* Node;
         public int Slot;
         public MenuPath Path;
+        public bool Full, Foreground;
+        public float Left;
     }
 
     private struct Selector
     {
-        public SelectorPart Left, Right, Track, Thumb;
-        public bool Ambiguous;
+        public SelectorPart Left, Right;
+        public bool Ambiguous, Bound;
+        public SelectorPart* Layers;
+        public int Count;
+        public AtkResNode* Backing;
+        public int Side;
 
         public void Capture(ref SelectorPart part,int slot,AtkResNode* node,MenuPath* path)
         {
@@ -136,101 +141,180 @@ internal sealed unsafe partial class NativeDraw
         }
     }
 
-    // Work only from verified native parts. Neither a button's IsChecked bit
-    // nor a single label proves the sliding selection artwork exists.
+    // Prefer the game's actual control. It can be linked directly through the addon
+    // even when a wrapper does not expose it in the root ULD node list.
     private void DisciplineSwitch(NativeStyle style,NativeAtlas.Plate* plates,long now)
     {
-        var typed=name=="CharacterClass" && unit->IsReady && sizeof(AddonCharacterClass)==0x8D8 &&
-            unit->Name[..15].SequenceEqual("CharacterClass\0"u8)
-            ? (AtkComponentBase*)((AddonCharacterClass*)unit)->TabsNode : null;
+        var page=ClassPageReady() ? (AddonCharacterClass*)unit : null;
+        var typed=page==null ? null : (AtkComponentBase*)page->TabsNode;
         MenuPath path=default, match=default;
         int budget=1536;
         FindDiscipline(&unit->UldManager,&path,&match,typed,0,0,ref budget);
+        if (typed!=null && (match.Depth==0 || match.Steps[match.Depth-1].Component!=typed))
+        {
+            var linked=typed->OwnerNode;
+            var node=(AtkResNode*)linked;
+            if (Visible(node) && IsComponent(node) && linked->Component==typed && Ready(typed,linked))
+            {
+                var hop=DisciplineHop(linked,-1);
+                if (hop.Type is ComponentType.Button or ComponentType.Tab or ComponentType.RadioButton)
+                {
+                    hop.Via=Link.ClassTabs;
+                    match=default;
+                    match.Steps[match.Depth++]=hop;
+                    ReserveStrip(node,node,0,0);
+                }
+            }
+        }
         var owner=disciplineOwner;
         if (name=="CharacterClass" || stripWidth!=0)
             DisciplineStatus=stripWidth==0 ? "Selector not identified" : owner==null ? "Native · no verified control" :
-                !readable || !style.Tabs ? "Native · styling off" : plates==null ? "Native · awaiting artwork" :
+                !style.Tabs ? "Native · styling off" : plates==null ? "Native · awaiting artwork" :
                 "Native · control unavailable";
-        if (owner==null || match.Depth==0 || budget<=0 || !readable || !style.Tabs || plates==null ||
+        if (owner==null || match.Depth==0 || budget<=0 || !style.Tabs || plates==null ||
             (owner->NodeFlags & NodeFlags.Enabled)==0 || owner->Color.A<64 || owner->Alpha_2 is >0 and <64 ||
             owner->Width is <180 or >1100 || owner->Height is <12 or >64 ||
             typed!=null && match.Steps[match.Depth-1].Component!=typed) return;
 
-        Selector selector=default;
-        DisciplineParts(&match,&selector,0,0,ref budget);
-        // The ULD may put one or both legends alongside the switch.
+        // TabIndex defines the active page even when there is no separate thumb.
+        // A geometry-only match must still prove that it has two captions and a selection.
+        SelectorPart* layers=stackalloc SelectorPart[12];
+        Selector selector=new() { Layers=layers, Bound=typed!=null && page->TabIndex is 0 or 1,
+            Side=typed==null ? -1 : page->TabIndex, Backing=typed==null ? null : page->TabsNode->ButtonBGNode };
+        if (!selector.Bound && !readable) return;
+        int headings=Headings;
+        DisciplineParts(&match,&selector,0,0,style,ref budget);
         match.Depth--;
         var m=match.Depth==0 ? &unit->UldManager : &match.Steps[match.Depth-1].Component->UldManager;
         for (int i=0;i<m->NodeListCount && budget-- >0;i++)
         {
             var n=m->NodeList[i];
             if (!Visible(n) || n->Type!=NodeType.Text) continue;
-            if (n->ParentNode==owner) DisciplineLabel(&selector,i,n,&match,n->X,n->Y);
-            else if (n->ParentNode==owner->ParentNode)
-                DisciplineLabel(&selector,i,n,&match,n->X-owner->X,n->Y-owner->Y);
+            if (n->ParentNode==owner) DisciplineLabel(&selector,i,n,&match,n->X,n->Y,true);
+            else if (n->ParentNode==owner->ParentNode || selector.Bound && ((AtkTextNode*)n)->TextId is 1080 or 1081)
+                DisciplineLabel(&selector,i,n,&match,n->X-owner->X,n->Y-owner->Y,false);
         }
-        if (budget<=0 || selector.Ambiguous || Count>undo.Length-4)
+        int white=Headings-headings;
+        AdjustedInk+=white;
+        if (budget<=0 || selector.Ambiguous || Count>undo.Length-selector.Count-2)
         {
-            DisciplineStatus="Native · ambiguous layout";
+            DisciplineStatus="Selector · ambiguous layout";
             return;
         }
-        if (selector.Left.Node==null || selector.Right.Node==null || selector.Left.Node==selector.Right.Node)
+        if (!selector.Bound && (selector.Left.Node==null || selector.Right.Node==null ||
+            selector.Left.Node==selector.Right.Node))
         {
             DisciplineStatus="Native · no separate pair of labels";
             return;
         }
-        if (selector.Track.Node==null || selector.Thumb.Node==null)
+
+        // Pick one backing below the glyphs. Never turn the transparent frame
+        // or hover trim above the labels into a second opaque glass plate.
+        int track=-1, thumb=-1;
+        for (int i=0;i<selector.Count;i++)
+        {
+            ref var part=ref layers[i];
+            if (part.Foreground) continue;
+            if (part.Full)
+            {
+                if (track<0 || part.Node==selector.Backing) track=i;
+            }
+            else if (thumb<0 || Math.Abs(part.Left-selector.Side*stripWidth*.5f) <
+                                 Math.Abs(layers[thumb].Left-selector.Side*stripWidth*.5f)) thumb=i;
+        }
+        if (!selector.Bound && (track<0 || thumb<0 || selector.Count!=2))
         {
             DisciplineStatus="Native · no separate selection";
             return;
         }
-
+        if (selector.Count==0)
+        {
+            DisciplineStatus=white>0 ? "White labels · no verified backing" : "Native · no verified backing";
+            return;
+        }
         bool focus=unit->FocusNode==owner || unit->CursorTarget==owner || unit->ComponentFocusNode==owner ||
-            unit->CursorTarget==selector.Thumb.Node || unit->CursorTarget==selector.Track.Node;
+            thumb>=0 && unit->CursorTarget==layers[thumb].Node || track>=0 && unit->CursorTarget==layers[track].Node;
         float glow=motion.Sample(unit->Id,owner->NodeId,now,focus,style)*.35f;
-        uint plate=Finish.Pack(GlassAtlas.Color(GlassAtlas.InactiveTint(style)));
-        int keep=Count, prior=Replaced, headings=Headings;
-        ApplyDisciplineLabel(&selector.Left,plate);
-        ApplyDisciplineLabel(&selector.Right,plate);
-        PaintGrid(-1,selector.Track.Slot,Surface.Inactive,style,plates,glow,
-            path:&selector.Track.Path,leaf:selector.Track.Node,discipline:true);
-        PaintGrid(-1,selector.Thumb.Slot,Surface.Selected,style,plates,glow,
-            path:&selector.Thumb.Path,leaf:selector.Thumb.Node,discipline:true);
-        // Failed uploads and unsupported blend modes can tint a grid without
-        // replacing it. Commit only if both legends and both plates succeeded.
-        if (Replaced!=prior+2 || Headings!=headings+2)
+        int keep=Count, prior=Replaced;
+        if (!selector.Bound)
+        {
+            ApplyDisciplineLabel(selector.Left.Slot,selector.Left.Node,&selector.Left.Path);
+            ApplyDisciplineLabel(selector.Right.Slot,selector.Right.Node,&selector.Right.Path);
+        }
+        for (int i=0;i<selector.Count;i++)
+        {
+            var part=layers+i;
+            Surface kind=part->Foreground ? Surface.DisciplineRim :
+                i==track ? thumb>=0 ? Surface.Inactive : selector.Side==0 ? Surface.DisciplineCombat : Surface.DisciplineTrade :
+                i==thumb ? Surface.Selected :
+                !part->Full && thumb>=0 && Math.Abs(part->Left-layers[thumb].Left)>stripWidth*.3f
+                    ? Surface.Inactive : Surface.Clear;
+            PaintGrid(-1,part->Slot,kind,style,plates,glow,path:&part->Path,leaf:part->Node,discipline:true);
+        }
+        if (Replaced!=prior+selector.Count || !selector.Bound && Headings!=headings+2)
         {
             Rollback(keep);
             Replaced=prior;
-            Headings=headings;
-            DisciplineStatus="Native · artwork unavailable";
+            Headings=headings+white;
+            DisciplineStatus="Selector · artwork unavailable";
             return;
         }
-        DisciplineStatus="Prism · both labels and selection";
-        AdjustedInk+=2;
+        if (!selector.Bound) AdjustedInk+=2;
+        DisciplineStatus=track<0 && thumb<0 ? "Prism · transparent frame" :
+            !readable ? "Prism · text contrast off" : Headings-headings>=2 ?
+            "Prism · both labels and selection" : "Prism · native caption layers";
         TabsDrawn+=2;
-        ActiveTabs++;
+        if (track>=0 || thumb>=0) ActiveTabs++;
     }
 
-    private void DisciplineParts(MenuPath* path,Selector* selector,float x,float y,ref int budget)
+    // ULD list indices are lookup slots, not painter order. Walk only verified
+    // siblings behind this layer. A foreground frame must keep a clear centre.
+    private static bool InFrontOfCaption(AtkUldManager* m,AtkResNode* n)
     {
-        var m=&path->Steps[path->Depth-1].Component->UldManager;
+        var below=n->NextSiblingNode;
+        for (int i=0;i<32 && below!=null && below!=n;i++)
+        {
+            if (!Present(m,-1,below) || below->ParentNode!=n->ParentNode) break;
+            if (Visible(below) && below->Color.A!=0 &&
+                (below->Type==NodeType.Text || below->Type==NodeType.Image && below->Width is >=8 and <=32 ||
+                 IsComponent(below) && below->Width>=36)) return true;
+            below=below->NextSiblingNode;
+        }
+        return false;
+    }
+
+    private void DisciplineParts(MenuPath* path,Selector* selector,float x,float y,NativeStyle style,ref int budget)
+    {
+        var cm=path->Steps[path->Depth-1].Component;
+        var m=&cm->UldManager;
         for (int i=0;i<m->NodeListCount && budget-- >0;i++)
         {
             var n=m->NodeList[i];
             if (!Visible(n) || n->Color.A==0) continue;
             float left=x+n->X, top=y+n->Y;
-            if (n->Type==NodeType.Text) { DisciplineLabel(selector,i,n,path,left,top); continue; }
+            if (n->Type==NodeType.Text) { DisciplineLabel(selector,i,n,path,left,top,true); continue; }
             if (n->Type is NodeType.Image or NodeType.NineGrid)
             {
-                if (Sheet(n)!=Asset.Split || n->Type==NodeType.Image && !SwitchFaceImage(n) ||
-                    n->Color.A<64 || n->Alpha_2 is >0 and <64 || n->Height<stripHeight*.65f ||
-                    n->Height>stripHeight+6 || Math.Abs(top+(n->Height-stripHeight)*.5f)>stripHeight*.32f) continue;
-                if (Math.Abs(n->Width-stripWidth)<=12 && Math.Abs(left)<=8)
-                    selector->Capture(ref selector->Track,i,n,path);
-                else if (Math.Abs(n->Width-stripWidth*.5f)<=12 &&
-                    (Math.Abs(left)<=10 || Math.Abs(left+n->Width-stripWidth)<=10))
-                    selector->Capture(ref selector->Thumb,i,n,path);
+                if (n->Width<=40)
+                {
+                    if (hasSymbols && n->Type==NodeType.Image && Sheet(n)==Asset.Split)
+                        MenuImage(n,cm,i,path,style);
+                    continue;
+                }
+                if (n->Type==NodeType.Image && !SwitchFaceImage(n) ||
+                    n->Type==NodeType.NineGrid && ((AtkNineGridNode*)n)->BlendMode!=0 ||
+                    n->Color.A<64 || n->Alpha_2 is >0 and <64 || n->Height<stripHeight*.55f ||
+                    n->Height>stripHeight+8 || Math.Abs(top+(n->Height-stripHeight)*.5f)>stripHeight*.5f) continue;
+                var resource=Resource(n);
+                if (resource==null || resource->IconId is not (0 or uint.MaxValue) ||
+                    !selector->Bound && Sheet(n)!=Asset.Split) continue;
+                bool full=Math.Abs(n->Width-stripWidth)<=16 && Math.Abs(left)<=12;
+                bool half=Math.Abs(n->Width-stripWidth*.5f)<=14 &&
+                    (selector->Bound || Math.Abs(left)<=10 || Math.Abs(left+n->Width-stripWidth)<=10);
+                if (!full && !half) continue;
+                if (selector->Count>=12) { selector->Ambiguous=true; return; }
+                selector->Layers[selector->Count++]=new SelectorPart { Node=n,Slot=i,Path=*path,Left=left,
+                    Full=full,Foreground=InFrontOfCaption(m,n) };
                 continue;
             }
             if (!IsComponent(n) || path->Depth>=MenuDepth) continue;
@@ -245,31 +329,35 @@ internal sealed unsafe partial class NativeDraw
             for(int j=0;j<path->Depth;j++) if(path->Steps[j].Component==next.Component) cycle=true;
             if (cycle) continue;
             path->Steps[path->Depth++]=next;
-            DisciplineParts(path,selector,left,top,ref budget);
+            DisciplineParts(path,selector,left,top,style,ref budget);
             path->Depth--;
         }
     }
 
-    private void DisciplineLabel(Selector* selector,int slot,AtkResNode* n,MenuPath* path,float x,float y)
+    private void DisciplineLabel(Selector* selector,int slot,AtkResNode* n,MenuPath* path,float x,float y,bool inside)
     {
-        if (!Caption(n,disciplineOwner) || n->Color.A<32 || n->Alpha_2 is >0 and <32 ||
-            ((AtkTextNode*)n)->TextColor.A<32 || Math.Abs(y+(n->Height-stripHeight)*.5f)>Math.Max(4,stripHeight*.28f))
-            return;
-        // The localized Addon rows also identify full-width, aligned text
-        // nodes. TextId is metadata. Never open the text buffer.
-        if (x < -4 || x+n->Width>stripWidth+4) return;
+        if (!readable || !Caption(n,disciplineOwner) || n->Color.A<32 || n->Alpha_2 is >0 and <32 ||
+            ((AtkTextNode*)n)->TextColor.A<32) return;
         uint id=((AtkTextNode*)n)->TextId;
+        bool aligned=Math.Abs(y+(n->Height-stripHeight)*.5f)<=Math.Max(4,stripHeight*.28f) &&
+                     x>=-4 && x+n->Width<=stripWidth+4;
+        if (selector->Bound)
+        {
+            // A caption may be aligned by the game, translated by a resource
+            // parent, duplicated for hover or wider than its visible text.
+            if (inside || aligned || id is 1080 or 1081) ApplyDisciplineLabel(slot,n,path);
+            return;
+        }
+        if (!aligned) return;
         if (id==1080 || id!=1081 && x+n->Width<=stripWidth*.5f+4)
             selector->Capture(ref selector->Left,slot,n,path);
         else if (id==1081 || x>=stripWidth*.5f-4)
             selector->Capture(ref selector->Right,slot,n,path);
     }
 
-    private void ApplyDisciplineLabel(SelectorPart* label,uint plate)
+    private void ApplyDisciplineLabel(int slot,AtkResNode* n,MenuPath* path)
     {
-        var n=label->Node;
         byte floor=InkAlpha(n)<200 ? (byte)228 : (byte)0;
-        uint ink=Legible(0xffffff,plate,Math.Max(200,InkAlpha(n)));
-        HeadingInk(-1,-1,label->Slot,n,&label->Path,contrastEdge:true,custom:ByteInk(ink),discipline:true,alphaFloor:floor);
+        HeadingInk(-1,-1,slot,n,path,contrastEdge:true,custom:0xffffff,discipline:true,alphaFloor:floor);
     }
 }

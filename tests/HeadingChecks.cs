@@ -87,16 +87,18 @@ internal static unsafe partial class SurfaceFixChecks
         second->Color.A = 0;
         button.ButtonBGNode = nodes[3];
         draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
-        Check(draw.Count == 0 && track.PartsList == &list && thumb.PartsList == &list &&
-            Same(&baked, &oldBaked) && Same(&unrelated, &beforeRow), "Keep a mixed switch native when neither caption is visible");
+        Check(draw.Headings == 0 && track.PartsList == &plates[(int)Surface.Inactive].List &&
+            thumb.PartsList == &plates[(int)Surface.Selected].List && Same(&baked, &oldBaked) &&
+            Same(&unrelated, &beforeRow), "Typed switch keeps glass without revealing hidden text or replacing baked artwork");
         draw.Restore();
         button.ButtonBGNode = null;
         second->Color.A = 224;
         other.TextColor.RGBA = 0xfffbf6ef;
         var oneLabel = other;
         draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
-        Check(draw.Headings == 0 && track.PartsList == &list && thumb.PartsList == &list && Same(&other,&oneLabel),
-            "One widget-owned caption cannot authorize either plate or a partial ink change");
+        Check(draw.Headings == 1 && track.PartsList == &plates[(int)Surface.Inactive].List &&
+            thumb.PartsList == &plates[(int)Surface.Selected].List && other.TextColor.RGBA==0xffffffff &&
+            (other.TextFlags&TextFlags.Edge)!=0, "A single visible native legend keeps the same glass and white ink");
         draw.Restore();
         character.TabsNode = null;
         nodes[0]->Y = 96;

@@ -6,9 +6,9 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
-## 0.2.3.5 · Classes/Jobs
+## 0.2.3.6 · Classes/Jobs
 
-Open **Character → Classes/Jobs** and switch between **DoW/DoM** and **DoH/DoL**. Enable the Character group, tab styling and **Typography → Automatic text contrast**. Prism styles the two captions and selected segment together. If it cannot verify every part, it leaves the whole switch native. Open **/sprism diagnostics** within two minutes and check **Last Classes/Jobs selector** to see the result. The game keeps control of selection and interaction. No separate setting or preset reset is required.
+Open **Character → Classes/Jobs** and switch between **DoW/DoM** and **DoH/DoL**. Enable the Character group, tab styling and **Typography → Automatic text contrast**. Prism uses the game’s active page for the glass selector and applies white outlined lettering to the visible captions. Class and job icons are handled independently. Existing icon and theme choices stay in effect. Open **/sprism diagnostics** within two minutes and check **Last Classes/Jobs selector** to see the result. The game keeps control of selection and interaction. No separate setting or preset reset is required.
 
 ## 0.2.3.3 · Delivery Moogle and diagnostics
 
@@ -79,7 +79,7 @@ To match FFXIV, choose **Liquid Crystal** in **Theme Gallery**. Alternatively, t
 ## Changes in 0.1.4.0
 
 1. Use `/sprism` to enable the updated build. For live styling leave **Texture Pack → Pack only** off. Under **Native Windows**, choose **Enable Crystal menus and class tabs** to select Character and Main menus, turn on icon matching and enable tab backgrounds. Other window groups, HUD preferences and the separate class icon switch stay as configured.
-2. Inspect **Character → Classes/Jobs** and switch between combat and crafting/gathering. Prism brightens dark lettering on the discipline switch. If the lettering cannot be separated from the button art, Prism keeps the original control. It also checks segmented captions in Duty Finder and Duty Recorder.
+2. Inspect **Character → Classes/Jobs** and switch between combat and crafting/gathering. Prism brightens dark lettering on the discipline switch. A verified switch keeps the same glass style even when the game exposes a single caption or background. Check class and job icons on both pages. It also checks segmented captions in Duty Finder and Duty Recorder.
 3. Check the seven main menu buttons, **Actions & Traits → Main Commands** and the three Orders categories. Prism handles layered buttons, drag targets and recycled list rows. It retains game artwork for combat actions, traits, cooldowns and items.
 4. For broader coverage choose **Additional standard window frames** or **Add all supported windows**. The latter reselects every non-HUD group. In 0.2.0.0 the standard frame switch covers 374 names. Mail and 16 other cases now have dedicated families. Shared automatic controls are independently selectable.
 5. If using Penumbra, older packs are static. Export a new pack with **Include main menu, command and settings icons** checked, import it and use only one Prism pack at a time. The optional export includes both the menu strip and category sheet in both resolutions. Live heading adjustments require live styling.

@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Surface = SentinelPrism.GlassAtlas.Surface;
 
@@ -10,7 +11,7 @@ internal sealed unsafe partial class NativeDraw
     // Retain the precise route for one draw only. Restore walks the same chain
     // from the root and never uses a component after its owner has changed.
     private const int MenuDepth = 6;
-    private enum Link : byte { Slot, Row, Drag, Icon }
+    private enum Link : byte { Slot, Row, Drag, Icon, ClassSlot, ClassTabs }
     private struct Hop
     {
         public AtkComponentNode* Owner;
@@ -52,6 +53,19 @@ internal sealed unsafe partial class NativeDraw
             {
                 if (!Present(m, hop.Key, (AtkResNode*)hop.Owner)) return false;
             }
+            else if (hop.Via == Link.ClassTabs)
+            {
+                if (i != 0 || !ClassPageReady() ||
+                    ((AddonCharacterClass*)unit)->TabsNode != (AtkComponentButton*)hop.Component ||
+                    hop.Component->OwnerNode != hop.Owner) return false;
+            }
+            else if (hop.Via == Link.ClassSlot)
+            {
+                if (i != 0 || !ClassPageReady()) return false;
+                var slots = ((AddonCharacterClass*)unit)->ClassComponents;
+                if ((uint)hop.Key >= (uint)slots.Length || slots[hop.Key].Value != hop.Component ||
+                    hop.Component->OwnerNode != hop.Owner) return false;
+            }
             else if (cm == null || Linked(cm, type, hop.Via, hop.Key) != hop.Owner) return false;
             // A recycled slot can still point to the same owner while the
             // component is being unloaded or its ULD manager is rebuilt.
@@ -66,6 +80,28 @@ internal sealed unsafe partial class NativeDraw
             ? cm != null && type == ComponentType.Icon && ((AtkComponentIcon*)cm)->IconImage == (AtkImageNode*)change.Node
             : Present(m, change.NodeIndex, change.Node);
         return owned && change.Node->Type == change.Type && change.Node->NodeId == change.NodeId;
+    }
+
+    private bool ClassPageReady() =>
+        name=="CharacterClass" && unit->IsReady && sizeof(AddonCharacterClass)==0x8D8 &&
+        unit->Name[..15].SequenceEqual("CharacterClass\0"u8);
+
+    // The crafting buttons and other job rows need not be immediate children
+    // of the root list. Use each live row only as a route to its images. The
+    // texture or Icon foreground must still identify a known class or job.
+    private void ClassSymbols(NativeStyle style)
+    {
+        if (!ClassPageReady()) return;
+        var slots = ((AddonCharacterClass*)unit)->ClassComponents;
+        MenuPath path = default;
+        for (int i=0; i<slots.Length && Count<undo.Length; ++i)
+        {
+            var cm = slots[i].Value;
+            if (cm==null || cm->OwnerNode==null || cm->OwnerNode->Component!=cm) continue;
+            // One large row cannot exhaust the allowance for the next row.
+            int budget = 64;
+            MenuBranch(cm->OwnerNode,Link.ClassSlot,i,&path,style,ref budget);
+        }
     }
 
     private void MenuSymbols(NativeStyle style)
@@ -92,7 +128,7 @@ internal sealed unsafe partial class NativeDraw
             if (path->Steps[i].Component == cm) return;
         var m = &cm->UldManager;
         var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
-        if (type is not (ComponentType.Base or ComponentType.Button or ComponentType.RadioButton or
+        if (via != Link.ClassSlot && type is not (ComponentType.Base or ComponentType.Button or ComponentType.RadioButton or
             ComponentType.Tab or ComponentType.CheckBox or ComponentType.Icon or ComponentType.IconText or
             ComponentType.DragDrop or ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer or
             ComponentType.Multipurpose or ComponentType.Window or ComponentType.DropDownList)) return;
@@ -144,6 +180,7 @@ internal sealed unsafe partial class NativeDraw
     {
         if (!Visible(node) || node->Type != NodeType.Image || Count >= undo.Length) return;
         int cell = IconArt.Match(name, (AtkImageNode*)node, cm, unit);
+        if (trail->Steps[0].Via==Link.ClassSlot && !IconArt.IsJob(cell)) return;
         if (cell < 0 || cell >= IconArt.Drawn || cell >= IconArt.Count || iconSheet == null ||
             !style.JobIcons && IconArt.IsJob(cell)) return;
         if (iconSheet[cell].List.PartCount == 0)

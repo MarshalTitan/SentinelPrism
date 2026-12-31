@@ -125,6 +125,10 @@ internal static unsafe partial class IconArt
                 parent->OwnerNode->Component != parent) return -1;
             var icon = (AtkComponentIcon*)parent;
             if (icon->IconImage != image) return -1;
+            // A recycled class slot may still advertise the previous component
+            // icon. Prefer an exact loaded job texture if it has no numeric ID.
+            if (addonName=="CharacterClass" && Unset(id) &&
+                JobPaths.TryGetValue(resource->TexPathHash,out var loadedJob)) return loadedJob;
             if (Unset(id)) id = icon->IconId;
         }
         // For individual textures the loaded resource takes precedence. Never

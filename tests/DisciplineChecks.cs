@@ -141,6 +141,7 @@ internal static unsafe partial class SurfaceFixChecks
             labels[1] = before[1];
         }
         AlternateSelectors(&list,plates);
+        LayeredSwitch(&list,plates);
         Console.WriteLine($"Prism class switch · {checks-start} checks passed");
     }
 
@@ -300,5 +301,93 @@ internal static unsafe partial class SurfaceFixChecks
             l->Width=r->Width=108;
             left.TextId=right.TextId=0;
         }
+    }
+
+    // A single backing under two aligned captions and a transparent ornamental
+    // foreground. Slots are deliberately out of painter order.
+    private static void LayeredSwitch(AtkUldPartsList* list, NativeAtlas.Plate* plates)
+    {
+        AddonCharacterClass page=default;
+        var unit=(AtkUnitBase*)&page;
+        "CharacterClass\0"u8.CopyTo(unit->Name);
+        unit->Flags1A1=1;
+        AtkResNode root=new(){Type=NodeType.Res,NodeFlags=NodeFlags.Visible,Width=300,Height=430};
+        unit->RootNode=&root;
+        AtkComponentButton control=default;
+        page.TabsNode=&control;
+        AtkComponentNode owner=default;
+        AtkUldComponentInfo type=new(){ComponentType=ComponentType.Button};
+        var background=Grid(list,1,292,22);
+        var rim=Grid(list,2,292,22);
+        AtkTextNode left=default;
+        var a=(AtkResNode*)&left;
+        a->Type=NodeType.Text;
+        a->NodeFlags=NodeFlags.Visible;
+        a->NodeId=3;
+        a->Width=292;
+        a->Height=20;
+        a->Color.RGBA=0xff252525;
+        a->Alpha_2=128;
+        left.TextColor.RGBA=0xff111102;
+        var right=left;
+        var b=(AtkResNode*)&right;
+        b->NodeId=4;
+        AtkResNode** pieces=stackalloc AtkResNode*[4];
+        pieces[0]=(AtkResNode*)&rim;
+        pieces[1]=a;
+        pieces[2]=b;
+        pieces[3]=(AtkResNode*)&background;
+        control.ButtonBGNode=pieces[3];
+        Component(&owner,(AtkComponentBase*)&control,&type,pieces,4,5);
+        for (int j=0;j<4;++j) pieces[j]->ParentNode=(AtkResNode*)&owner;
+        pieces[0]->NextSiblingNode=b;
+        b->NextSiblingNode=a;
+        a->NextSiblingNode=pieces[3];
+        var holder=(AtkResNode*)&owner;
+        Manager(&unit->UldManager,&holder,1);
+        var draw=new NativeDraw();
+        var group=Group("CharacterClass");
+        var oldBg=background;
+        var oldRim=rim;
+        var oldLeft=left;
+        var oldRight=right;
+        var oldOwner=owner;
+        foreach (int side in new[]{0,1})
+        foreach (bool linkedOnly in new[]{false,true})
+        foreach (float opacity in new[]{.35f,.85f,1f})
+        {
+            var style=Style with {Opacity=opacity};
+            holder=linkedOnly ? &root : (AtkResNode*)&owner;
+            page.TabIndex=side;
+            var pair=side==0 ? Surface.DisciplineCombat : Surface.DisciplineTrade;
+            draw.Begin(unit,group,style,plates,300,"CharacterClass");
+            Check(background.PartsList==&plates[(int)pair].List && rim.PartsList==&plates[(int)Surface.DisciplineRim].List,
+                "Single glass plate follows TabIndex under a foreground rim");
+            Check(draw.AdjustedInk==2 && left.TextColor.RGBA==0xffffffff && right.TextColor.RGBA==0xffffffff &&
+                (left.TextFlags&TextFlags.Edge)!=0 && (right.TextFlags&TextFlags.Edge)!=0 &&
+                a->Color.RGBA==0xffffffff && b->Color.RGBA==0xffffffff && a->Alpha_2>=220 && b->Alpha_2>=220,
+                "Two aligned full-width legends without IDs are white");
+            Check(Same(&owner,&oldOwner) && page.TabIndex==side,"Page and click target are unchanged");
+            draw.Restore();
+            Check(Same(&background,&oldBg) && Same(&rim,&oldRim) && Same(&left,&oldLeft) &&
+                Same(&right,&oldRight) && !draw.Detached && draw.Conflicts==0,"Layered rollback");
+            var pixels=GlassAtlas.Render(style,292,22,pair);
+            var frame=GlassAtlas.Render(style,64,22,Surface.DisciplineRim);
+            var selected=GlassAtlas.Render(style,146,22,Surface.Selected);
+            var idle=GlassAtlas.Render(style,146,22,Surface.Inactive);
+            bool same=true,clear=true;
+            for(int y=0;y<22;y++)
+            {
+                same &= pixels.AsSpan((y*292+side*146)*4,146*4).SequenceEqual(selected.AsSpan(y*146*4,146*4));
+                same &= pixels.AsSpan((y*292+(1-side)*146)*4,146*4).SequenceEqual(idle.AsSpan(y*146*4,146*4));
+                if(y>0 && y<21) for(int x=1;x<63;x++) clear &= frame[(y*64+x)*4+3]==0;
+            }
+            Check(same,"Both halves use the primary tab artwork");
+            Check(clear,"The foreground frame cannot obscure either legend");
+        }
+        draw.Begin(unit,group,Style with { ReadableText=false },plates,305,"CharacterClass");
+        Check(background.PartsList==&plates[(int)Surface.DisciplineTrade].List && Same(&left,&oldLeft) &&
+            Same(&right,&oldRight), "Disabling automatic ink leaves tab styling enabled");
+        draw.Restore();
     }
 }

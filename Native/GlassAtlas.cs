@@ -7,7 +7,7 @@ namespace SentinelPrism;
 internal static class GlassAtlas
 {
     internal enum Surface { Window, Panel, Button, Selected, Tooltip, Inactive, Row, Paper, Clear, ButtonShine, SelectedShine, InactiveShine, MapEdge,
-        Stepper, StepperShine, AchievementTrack, AchievementFill, ChatButton, ChatButtonShine, Count }
+        Stepper, StepperShine, AchievementTrack, AchievementFill, ChatButton, ChatButtonShine, DisciplineCombat, DisciplineTrade, DisciplineRim, Count }
 
     public static byte[] Render(NativeStyle style, int width, int height, bool button) =>
         Render(style, width, height, button ? Surface.Button : Surface.Window);
@@ -20,7 +20,7 @@ internal static class GlassAtlas
     internal static bool IsControl(Surface kind) =>
         kind is Surface.Button or Surface.Selected or Surface.Inactive or Surface.Row
             or Surface.ButtonShine or Surface.SelectedShine or Surface.InactiveShine or Surface.Stepper or Surface.StepperShine
-            or Surface.ChatButton or Surface.ChatButtonShine;
+            or Surface.ChatButton or Surface.ChatButtonShine or Surface.DisciplineCombat or Surface.DisciplineTrade or Surface.DisciplineRim;
 
     internal static Surface Highlight(Surface kind, float glow, NativeStyle style)
         => glow < .045f || style.Reflection <= 0 || style.Hover <= 0 ? kind : kind switch
@@ -59,6 +59,32 @@ internal static class GlassAtlas
             throw new ArgumentOutOfRangeException(nameof(width));
         var pixels = new byte[width * height * 4];
         if (surface == Surface.Clear) return pixels;
+        if (surface == Surface.DisciplineRim)
+        {
+            // The native switch may draw its outer frame after the lettering.
+            // No interior pixels are allowed on this foreground layer.
+            var rim = Render(style, width, height, Surface.Inactive);
+            for (int y = 1; y < height - 1; ++y)
+                Array.Clear(rim, (y * width + 1) * 4, (width - 2) * 4);
+            return rim;
+        }
+        if (surface is Surface.DisciplineCombat or Surface.DisciplineTrade)
+        {
+            // A single native backing can carry both halves. Reuse the exact
+            // primary tab finishes. The game supplies localized text and input.
+            int left = width / 2;
+            bool combat = surface == Surface.DisciplineCombat;
+            for (int halfIndex = 0; halfIndex < 2; ++halfIndex)
+            {
+                int offset = halfIndex == 0 ? 0 : left;
+                int span = halfIndex == 0 ? left : width - left;
+                int sourceWidth = Math.Max(8, span);
+                var face = Render(style, sourceWidth, height, (halfIndex == 0) == combat ? Surface.Selected : Surface.Inactive);
+                for (int y = 0; y < height; ++y)
+                    Buffer.BlockCopy(face, y * sourceWidth * 4, pixels, (y * width + offset) * 4, span * 4);
+            }
+            return pixels;
+        }
         if (surface is Surface.Stepper or Surface.StepperShine or Surface.ChatButton or Surface.ChatButtonShine)
         {
             // Transparent pixels supply the gutter. Hitboxes, ULD offsets,

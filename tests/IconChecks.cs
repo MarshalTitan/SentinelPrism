@@ -109,6 +109,13 @@ internal static unsafe class IconChecks
             resource.TexPathHash = ~IconArt.PathHash("ui/icon/062000/" + language + "062043" + suffix);
             Require(IconArt.Match("CharacterClass", &face) == IconArt.Beastmaster, "Job path with sentinel ID");
         }
+        icon.IconId=62131;
+        Require(IconArt.Match("CharacterClass",&face,parent)==IconArt.Beastmaster,
+            "Loaded class texture wins over the previous row's cached component ID");
+        resource.IconId=2301;
+        Require(IconArt.Match("CharacterClass",&face,parent)<0,"Explicit non-job resources remain untouched");
+        resource.IconId=uint.MaxValue;
+        icon.IconId=0;
         resource.TexPathHash = IconArt.PathHash("ui/icon/000000/hq/000004.tex");
         Require(IconArt.Match("ActionMenu", &face, parent) < 0, "HQ items excluded");
         resource.TexPathHash = IconArt.PathHash("ui/uld/img03/CircleButtons_hr1.tex");

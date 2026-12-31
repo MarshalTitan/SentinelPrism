@@ -174,6 +174,7 @@ internal sealed unsafe partial class NativeDraw
             else Adaptive(group, style, plates, now);
             return;
         }
+        if (name=="CharacterClass" && hasSymbols && style.JobIcons) ClassSymbols(style);
         if (name is "CharacterClass" or "Character") DisciplineSwitch(style,plates,now);
         if (name is "Achievement" or "AchievementInfo") AchievementMeters(style,plates);
         if (Notice || Toolbar) Supplement(style,plates,now,details:true);
@@ -491,7 +492,8 @@ internal sealed unsafe partial class NativeDraw
         var n = path != null ? leaf : nested != null ? nested->UldManager.NodeList[index] :
             cm == null ? unit->UldManager.NodeList[index] : cm->UldManager.NodeList[index];
         if (!Visible(n) || n->Type is not (NodeType.NineGrid or NodeType.Image)) return;
-        if (!discipline && InDisciplineStrip(n,owner,child,path)) return;
+        // Verified symbols use row-local coordinates, often (0,0) even far below the switch.
+        if (symbol<0 && !discipline && InDisciplineStrip(n,owner,child,path)) return;
         for (int i = 0; i < Count; ++i) if (undo[i].Node == n) return;
         var grid = n->Type == NodeType.NineGrid ? (AtkNineGridNode*)n : null;
         var list = grid == null ? ((AtkImageNode*)n)->PartsList : grid->PartsList;

@@ -1,5 +1,11 @@
 # Sentinel Prism changes
 
+## 0.2.3.6 · Classes/Jobs artwork
+
+- Restore Prism icons on both pages. A job icon can share local coordinates with the selector without belonging to it.
+- Keep the themed DoW/DoM and DoH/DoL switch when the game supplies a single backing or only one visible caption. Use white outlined lettering and keep decorative frames transparent over the text.
+- Preserves native page selection, input, job levels, equipment and saved appearance settings. Includes regression checks for both pages, layering, icon loading and restoration. Live gameplay verification is pending.
+
 ## 0.2.3.5 · Classes/Jobs selector
 
 - Handle the selector before ordinary tabs, buttons and rows. Style both headings, the background and the selected segment together. Keep native artwork and labels when the layout is incomplete or uncertain.

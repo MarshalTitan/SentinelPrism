@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.3.5</Version>
+    <Version>0.2.3.6</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Fixes partial styling of the DoW/DoM and DoH/DoL switch under Classes/Jobs. Prism now styles both labels and the selected segment together, or keeps the entire native selector. Check Last Classes/Jobs selector in diagnostics. Enable Character, tabs and Automatic text contrast. Open /sprism diagnostics for live contrast and resource checks or local Rewind review. Use /sprism contrast for installed layouts. Native styling requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. In-game visual verification remains pending.</Description>
+    <Description>Restores themed class and job icons on both Classes/Jobs pages. Keeps Prism glass on the discipline selector with white, outlined DoW/DoM and DoH/DoL labels. Respects existing tab, class icon and contrast preferences. Open /sprism diagnostics for live contrast and resource checks or local Rewind review. Use /sprism contrast for installed layouts. Native styling requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. In-game visual verification remains pending.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>

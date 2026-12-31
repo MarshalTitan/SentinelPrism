@@ -29,7 +29,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
     private readonly NativeStyle appearance;
     private byte[]? cpuSymbols;
     private readonly byte[] tile = new byte[IconArt.Size * IconArt.Size * 4];
-    private GlyphSet pending, completed;
+    private GlyphSet pending, completed, classWarmup;
 
     internal NativeAtlas(NativeStyle style, ITextureProvider textures)
     {
@@ -62,6 +62,18 @@ internal sealed unsafe class NativeAtlas : IDisposable
                     width = 32;
                     height = 14;
                 }
+                if (kind is GlassAtlas.Surface.DisciplineCombat or GlassAtlas.Surface.DisciplineTrade)
+                {
+                    if (!style.Tabs) continue;
+                    width = 292;
+                    height = 22;
+                }
+                if (kind == GlassAtlas.Surface.DisciplineRim)
+                {
+                    if (!style.Tabs) continue;
+                    width = 64;
+                    height = 22;
+                }
                 if (kind == GlassAtlas.Surface.Clear) width = height = 8;
                 var rgba = GlassAtlas.Render(style, width, height, kind);
                 var plate = Plates + i;
@@ -72,6 +84,7 @@ internal sealed unsafe class NativeAtlas : IDisposable
                 plate->List.Parts = &plate->Part;
                 plate->List.PartCount = 1;
                 plate->Slice = (short)Math.Ceiling(GlassAtlas.Radius(style, width, height, button) + 2);
+                if (kind is GlassAtlas.Surface.DisciplineCombat or GlassAtlas.Surface.DisciplineTrade) plate->Slice = 2;
                 if (kind is GlassAtlas.Surface.Stepper or GlassAtlas.Surface.StepperShine) plate->Slice = 6;
                 if (kind is GlassAtlas.Surface.ChatButton or GlassAtlas.Surface.ChatButtonShine) plate->Slice = 9;
                 if (kind is GlassAtlas.Surface.AchievementTrack or GlassAtlas.Surface.AchievementFill) plate->Slice = 3;
@@ -99,10 +112,27 @@ internal sealed unsafe class NativeAtlas : IDisposable
         foreach (int id in new[] { 0,48,53,55,56,58,59,60,61,62,63,64,65,66,67,68,71,77,85,86,87,90,IconArt.StepUp,IconArt.StepDown })
             warm.Add(id);
         Request(warm);
+        classWarmup = ClassWarmup(appearance);
+    }
+
+    internal static GlyphSet ClassWarmup(NativeStyle style)
+    {
+        GlyphSet jobs = default;
+        if (style.Icons && style.JobIcons && style.Groups.Contains("character"))
+            for (int cell=1; cell<IconArt.Drawn; ++cell)
+                if (IconArt.IsJob(cell)) jobs.Add(cell);
+        return jobs;
     }
 
     internal void Prepare(ITextureProvider textures, int limit = 5)
     {
+        // Keep the first common-controls upload and visible requests ahead
+        // of class artwork. Fill both class pages under the usual frame cap.
+        if (pending.Empty && !classWarmup.Empty)
+        {
+            Request(classWarmup);
+            classWarmup = default;
+        }
         if (pending.Empty || Icons == null) return;
         cpuSymbols ??= IconArt.Render(appearance);
         for (int i = 0; i < limit && !pending.Empty; i++)
