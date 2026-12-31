@@ -7,6 +7,7 @@ internal static unsafe partial class SurfaceFixChecks
 {
     private static void SwitchHeadings()
     {
+        DisciplineChecks();
         int start = checks;
         AtkTextureResource resource = new() { TexPathHash = IconArt.PathHash("ui/uld/ToggleButton_hr1.tex") };
         AtkUldAsset asset = default;

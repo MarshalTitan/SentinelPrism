@@ -1,5 +1,11 @@
 # Sentinel Prism changes
 
+## 0.2.3.4 · Classes/Jobs
+
+- Give the DoW/DoM and DoH/DoL legends high-contrast text and a dark outline on themed tabs. Handle muted native tints, low caption opacity, nested labels and captions outside the button.
+- Keep native hover, selection, input targets, class entries and artwork intact. Leave the verified switch native when independent text cannot be safely identified.
+- Added selection, hover, visibility and restoration fixtures. In-game review is pending.
+
 ## 0.2.3.3 · Delivery Moogle
 
 - Added contrast and outline handling for letter bodies, nested editors, recycled rows and mail controls. Preserved disabled states, coloured text, links and artwork.

@@ -107,3 +107,9 @@ Live client checks remain pending.
 3. Try several themes, game scales and opacity settings. Switch to another message, teleport, reopen, then disable Prism. Confirm the original appearance returns.
 4. Compare Hub counts with **/sprism diagnostics** and use **Report UI Issue** with Rewind loaded. Only technical readings should appear. Leave screenshots off. Repeat without Hub or Rewind and test **Copy diagnostics**.
 5. Check Mogpendium, chat buttons, Keybind, Classes/Jobs, item labels and HUD bars during theme changes. A matched surface still needs visual confirmation.
+
+## Character discipline switch · 0.2.3.4
+
+1. With Character, tabs and automatic contrast on, open Character → Classes/Jobs. Verify both DoW/DoM and DoH/DoL labels from each selection, including hover and controller focus. Check the job names, icons, role headings and level colours below the strip.
+2. Reopen, switch themes and adjust opacity and UI scale. Check that the labels stay legible and the selected side still follows the native switch. Verify Delivery Moogle independently.
+3. Turn off tab styling, then disable native styling and compare the original appearance. Test real rendering in game. Native fixture tests cover node changes and restoration.

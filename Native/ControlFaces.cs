@@ -57,10 +57,29 @@ internal sealed unsafe partial class NativeDraw
         // Some discipline switches combine the legends and backing in a
         // single texture. Without a visible, independent caption, keep
         // the entire face and prevent the generic Button fallback.
-        if (typed && name == "CharacterClass" &&
-            (!style.Tabs || plates == null || !ContrastHeadings(parent, child, cm, ref budget, probe: true)))
+        bool discipline=typed && name=="CharacterClass";
+        if (!discipline && name=="CharacterClass" && owner->Width>=180 &&
+            unit->Name[..15].SequenceEqual("CharacterClass\0"u8))
+        {
+            // The addon can populate its TabsNode pointer after its node list.
+            // Require the split track itself until that pointer is available.
+            for(int j=0;j<m->NodeListCount && budget-- >0;j++)
+            {
+                var part=m->NodeList[j];
+                if (Visible(part) && part->Type is NodeType.Image or NodeType.NineGrid &&
+                    part->Width>=owner->Width*.8f && Sheet(part)==Asset.Split)
+                { discipline=true; break; }
+            }
+        }
+        int keep=Count, headings=Headings, adjusted=AdjustedInk;
+        if (discipline && (plates==null || !DisciplineCaptions(parent,child,cm,style,ref budget)))
+        {
+            Rollback(keep);
+            Headings=headings;
+            AdjustedInk=adjusted;
             return true;
-        bool found = typed;
+        }
+        bool found = typed || discipline;
         int prior = Replaced;
         bool focus = unit->FocusNode == owner || unit->CursorTarget == owner || unit->ComponentFocusNode == owner;
         for (int j = 0; j < m->NodeListCount && budget-- > 0; j++)
@@ -86,7 +105,16 @@ internal sealed unsafe partial class NativeDraw
             PaintGrid(parent, j, thumb ? Surface.Selected : Surface.Inactive, style, plates, glow * .35f, child);
             if (before != Count) { TabsDrawn++; if (thumb) ActiveTabs++; }
         }
-        if (Replaced > prior && HeadingWindow)
+        if (discipline)
+        {
+            if (Replaced==prior)
+            {
+                Rollback(keep);
+                Headings=headings;
+                AdjustedInk=adjusted;
+            }
+        }
+        else if (Replaced > prior && HeadingWindow)
             ContrastHeadings(parent, child, cm, ref budget);
         return found;
     }

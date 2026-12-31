@@ -74,6 +74,12 @@ internal sealed unsafe partial class NativeDraw
             r = g = b = r2 = g2 = b2 = 100;
         }
 
+        public void LiftCaption(byte minimum)
+        {
+            if (alpha!=0 && alpha<minimum) alpha=minimum;
+            if (alpha2!=0 && alpha2<minimum) alpha2=minimum;
+        }
+
         public void Tint(Vector3 v, float opacity)
         {
             static short Add(short x, float a) => (short)Math.Clamp(x + (int)MathF.Round(a), -255, 255);

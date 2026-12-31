@@ -63,7 +63,7 @@ internal sealed unsafe partial class NativeDraw
         private TextFlags flags,paintedFlags;
         private bool marked;
         private uint selection,paintedSelection;
-        internal void Apply(AtkResNode* node,bool lightSurface,bool outline,bool intense,uint? custom,bool highlight)
+        internal void Apply(AtkResNode* node,bool lightSurface,bool outline,bool intense,uint? custom,bool highlight,byte alphaFloor)
         {
             var caption=(AtkTextNode*)node;
             text=caption->TextColor.RGBA;
@@ -72,6 +72,8 @@ internal sealed unsafe partial class NativeDraw
             flags=caption->TextFlags;
             uint target=lightSurface ? 0x0019110bu : intense ? 0x00ffffffu : 0x00fff7efu;
             paintedText=(text & 0xff000000u) | (custom??target);
+            if (alphaFloor>0 && caption->TextColor.A<alphaFloor)
+                paintedText=(paintedText & 0x00ffffffu) | ((uint)alphaFloor<<24);
             marked=highlight;
             if (marked)
             {

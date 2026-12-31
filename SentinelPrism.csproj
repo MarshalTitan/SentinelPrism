@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.2.3.3</Version>
+    <Version>0.2.3.4</Version>
     <Author>MTitan</Author>
     <Name>Sentinel Prism</Name>
     <Punchline>Give native FFXIV windows a translucent Liquid Crystal finish.</Punchline>
-    <Description>Improves Delivery Moogle letter contrast on themed panels, including scrolling bodies, replies and selected text. Enable Delivery service and attachments in Native Windows and Automatic text contrast under Typography. Open /sprism diagnostics for live contrast and resource checks or local Rewind review. Use /sprism contrast for installed layouts. Native styling requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. In-game visual verification remains pending.</Description>
+    <Description>Improves DoW/DoM and DoH/DoL readability in Character → Classes/Jobs. Both labels use bright outlined text on the themed switch, including nested and dimmed captions. Preserves native selection, job rows and Delivery Moogle styling. Enable Character, tabs and Automatic text contrast. Open /sprism diagnostics for live contrast and resource checks or local Rewind review. Use /sprism contrast for installed layouts. Native styling requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. In-game visual verification remains pending.</Description>
     <RepoUrl>https://github.com/MarshalTitan/SentinelPrism</RepoUrl>
     <IconUrl>https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png</IconUrl>
     <Tags>sentinel;ui;appearance</Tags>

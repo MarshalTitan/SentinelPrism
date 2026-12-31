@@ -50,6 +50,9 @@ internal static class GlassAtlas
         }));
     }
 
+    internal static Vector3 InactiveTint(NativeStyle style) =>
+        new Vector3(.023f, .055f, .119f) + BaseTint(style,Surface.Inactive) * .13f;
+
     internal static byte[] Render(NativeStyle style, int width, int height, Surface surface)
     {
         if (width is < 8 or > 2048 || height is < 8 or > 2048)
@@ -120,7 +123,7 @@ internal static class GlassAtlas
         // Preserve the game's dark type on book and PvP pages. The selected
         // tab has a light floor even when the user has a black accent.
         if (selected) color = Vector3.Lerp(new(.11f, .47f, .87f), accent, .41f) + new Vector3(.035f);
-        if (surface == Surface.Inactive) color = new Vector3(.023f, .055f, .119f) + color * .13f;
+        if (surface == Surface.Inactive) color = InactiveTint(style);
         if (surface == Surface.Row) color *= .57f;
         var radius = Radius(style, width, height, button);
         var half = new Vector2(width, height) * .5f;

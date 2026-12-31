@@ -6,6 +6,10 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
+## 0.2.3.4 · Classes/Jobs
+
+Open **Character → Classes/Jobs** and switch between **DoW/DoM** and **DoH/DoL**. Enable the Character group, tab styling and **Typography → Automatic text contrast**. The native discipline switch uses the letter contrast tools to brighten the two labels. The game keeps control of selection and interaction. No separate setting or preset reset is required.
+
 ## 0.2.3.3 · Delivery Moogle and diagnostics
 
 For received and sent mail, select **Native Windows → Delivery service and attachments**, **Settings → Inner backgrounds** and **Typography → Automatic text contrast**. Open the message again. Dark plates use bright body text with a contrasting outline. Bright plates use dark ink. Prism evaluates the current message on each draw and restores native colours afterwards. Disabled buttons retain a muted tone. Existing semantic colours, attachment artwork, links and the watermark stay under native control.
