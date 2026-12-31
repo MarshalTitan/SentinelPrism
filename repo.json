@@ -2,11 +2,11 @@
   {
     "AcceptsFeedback": true,
     "ApplicableVersion": "any",
-    "AssemblyVersion": "0.2.3.6",
+    "AssemblyVersion": "0.2.3.7",
     "Author": "MTitan",
     "CanUnloadAsync": false,
     "DalamudApiLevel": 15,
-    "Description": "Restores themed class and job icons on both Classes/Jobs pages. Keeps Prism glass on the discipline selector with white, outlined DoW/DoM and DoH/DoL labels. Respects existing tab, class icon and contrast preferences. Open /sprism diagnostics for live contrast and resource checks or local Rewind review. Use /sprism contrast for installed layouts. Native styling requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. In-game visual verification remains pending.",
+    "Description": "Keeps DoW/DoM and DoH/DoL legible when the game draws the frame over the labels. Adds clear-centred Prism trim and a theme-coloured selection that preserves native transparency. Retains the themed job icons. Respects existing tab, class icon and contrast preferences. Open /sprism diagnostics for live contrast and resource checks or local Rewind review. Use /sprism contrast for installed layouts. Native styling requires game build approval. Use /sprism off to stop it. Manage packs separately in Penumbra. In-game visual verification remains pending.",
     "IconUrl": "https://raw.githubusercontent.com/MarshalTitan/SentinelPrism/main/assets/icon.png",
     "InternalName": "SentinelPrism",
     "LoadPriority": 0,
@@ -21,13 +21,13 @@
       "ui",
       "appearance"
     ],
-    "TestingAssemblyVersion": "0.2.3.6",
+    "TestingAssemblyVersion": "0.2.3.7",
     "TestingDalamudApiLevel": 15,
-    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.3.6/SentinelPrism.zip",
-    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.3.6/SentinelPrism.zip",
-    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.3.6/SentinelPrism.zip",
+    "DownloadLinkInstall": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.3.7/SentinelPrism.zip",
+    "DownloadLinkUpdate": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.3.7/SentinelPrism.zip",
+    "DownloadLinkTesting": "https://github.com/MarshalTitan/SentinelPrism/releases/download/v0.2.3.7/SentinelPrism.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1798724708
+    "LastUpdate": 1798725305
   }
 ]
