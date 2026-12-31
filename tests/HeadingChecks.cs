@@ -75,7 +75,7 @@ internal static unsafe partial class SurfaceFixChecks
         var draw = new NativeDraw();
         var group = Group("CharacterClass");
         draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
-        Check(thumb.PartsList == &plates[(int)Surface.Selected].List && track.PartsList == &plates[(int)Surface.Inactive].List,
+        Check(thumb.PartsList == &list && nodes[4]->AddBlue > nodes[4]->AddRed && track.PartsList == &plates[(int)Surface.DisciplineCombat].List,
             "The selected and idle faces of the discipline switch remain distinct");
         Check(draw.Headings == 2 && text.TextColor.G==255 && other.TextColor.G==255 && (text.TextFlags&TextFlags.Edge)!=0 &&
             caption->MultiplyRed_2 == 100 && caption->Alpha_2 == 205 && text.TextColor.A == original.TextColor.A,
@@ -87,8 +87,8 @@ internal static unsafe partial class SurfaceFixChecks
         second->Color.A = 0;
         button.ButtonBGNode = nodes[3];
         draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
-        Check(draw.Headings == 0 && track.PartsList == &plates[(int)Surface.Inactive].List &&
-            thumb.PartsList == &plates[(int)Surface.Selected].List && Same(&baked, &oldBaked) &&
+        Check(draw.Headings == 0 && track.PartsList == &plates[(int)Surface.DisciplineCombat].List &&
+            thumb.PartsList == &list && nodes[4]->AddBlue > nodes[4]->AddRed && Same(&baked, &oldBaked) &&
             Same(&unrelated, &beforeRow), "Typed switch keeps glass without revealing hidden text or replacing baked artwork");
         draw.Restore();
         button.ButtonBGNode = null;
@@ -96,8 +96,8 @@ internal static unsafe partial class SurfaceFixChecks
         other.TextColor.RGBA = 0xfffbf6ef;
         var oneLabel = other;
         draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
-        Check(draw.Headings == 1 && track.PartsList == &plates[(int)Surface.Inactive].List &&
-            thumb.PartsList == &plates[(int)Surface.Selected].List && other.TextColor.RGBA==0xffffffff &&
+        Check(draw.Headings == 1 && track.PartsList == &plates[(int)Surface.DisciplineCombat].List &&
+            thumb.PartsList == &list && nodes[4]->AddBlue > nodes[4]->AddRed && other.TextColor.RGBA==0xffffffff &&
             (other.TextFlags&TextFlags.Edge)!=0, "A single visible native legend keeps the same glass and white ink");
         draw.Restore();
         character.TabsNode = null;

@@ -140,6 +140,7 @@ internal static unsafe partial class SurfaceFixChecks
             labels[0] = before[0];
             labels[1] = before[1];
         }
+        LastDrawnFrame(&list,plates);
         AlternateSelectors(&list,plates);
         LayeredSwitch(&list,plates);
         Console.WriteLine($"Prism class switch · {checks-start} checks passed");
@@ -262,7 +263,7 @@ internal static unsafe partial class SurfaceFixChecks
                 r->Color.A=failure=="none" ? (byte)0 : (byte)255;
                 pieces[1]->Color.A=failure=="no thumb" ? (byte)0 : (byte)245;
                 single[0]->NodeFlags=NodeFlags.Visible | (failure=="disabled" ? 0 : NodeFlags.Enabled);
-                if (failure=="upload") plates[(int)Surface.Selected].List.PartCount=0;
+                if (failure=="upload") plates[(int)Surface.DisciplineCombat].List.PartCount=0;
                 var oldLeft=left;
                 var oldRight=right;
                 var oldThumb=thumb;
@@ -273,7 +274,7 @@ internal static unsafe partial class SurfaceFixChecks
                 draw.Restore();
                 Check(!draw.Detached && draw.Conflicts==0 && Same(&frame,&oldFrame) && Same(&primary,&oldPrimary),
                     "Fallback also restores sibling controls");
-                if (failure=="upload") plates[(int)Surface.Selected].List.PartCount=1;
+                if (failure=="upload") plates[(int)Surface.DisciplineCombat].List.PartCount=1;
             }
             // Full-width aligned text nodes can be identified by the pair
             // of stock Addon IDs, with no dependency on localized strings.
@@ -290,7 +291,8 @@ internal static unsafe partial class SurfaceFixChecks
                 draw.Begin(unit,page,Style,plates,202,"CharacterClass");
                 Check(draw.AdjustedInk==2 && left.TextColor.R==255 && right.TextColor.R==255 &&
                     (left.TextFlags&TextFlags.Edge)!=0 && (right.TextFlags&TextFlags.Edge)!=0 &&
-                    thumb.PartsList==&plates[(int)Surface.Selected].List && track.PartsList==&plates[(int)Surface.Inactive].List &&
+                    thumb.PartsList==list && pieces[1]->AddBlue>pieces[1]->AddRed &&
+                    track.PartsList==&plates[(int)Surface.DisciplineCombat].List &&
                     Same(&layer,&originalLayer) && draw.DisciplineStatus.StartsWith("Prism"),
                     $"Two IDs, one verified selection · {kind} nested {nested} bound {bound}");
                 draw.Restore();
@@ -378,16 +380,117 @@ internal static unsafe partial class SurfaceFixChecks
             bool same=true,clear=true;
             for(int y=0;y<22;y++)
             {
-                same &= pixels.AsSpan((y*292+side*146)*4,146*4).SequenceEqual(selected.AsSpan(y*146*4,146*4));
-                same &= pixels.AsSpan((y*292+(1-side)*146)*4,146*4).SequenceEqual(idle.AsSpan(y*146*4,146*4));
+                if (y<2 || y>=20)
+                {
+                    same &= pixels.AsSpan((y*292+side*146)*4,146*4).SequenceEqual(selected.AsSpan(y*146*4,146*4));
+                    same &= pixels.AsSpan((y*292+(1-side)*146)*4,146*4).SequenceEqual(idle.AsSpan(y*146*4,146*4));
+                }
+                else
+                    for(int x=0;x<292;x++) clear &= pixels[(y*292+x)*4+3]==0;
                 if(y>0 && y<21) for(int x=1;x<63;x++) clear &= frame[(y*64+x)*4+3]==0;
             }
-            Check(same,"Both halves use the primary tab artwork");
+            Check(same,"Both halves use the primary tab highlights");
             Check(clear,"The foreground frame cannot obscure either legend");
         }
         draw.Begin(unit,group,Style with { ReadableText=false },plates,305,"CharacterClass");
         Check(background.PartsList==&plates[(int)Surface.DisciplineTrade].List && Same(&left,&oldLeft) &&
             Same(&right,&oldRight), "Disabling automatic ink leaves tab styling enabled");
         draw.Restore();
+    }
+
+    // A full-width ButtonBGNode and a separate moving segment can both be
+    // present without sibling links. Test the pixels when the frame draws
+    // *after* the text and selection, not merely the text colour in memory.
+    private static void LastDrawnFrame(AtkUldPartsList* list,NativeAtlas.Plate* plates)
+    {
+        int start=checks;
+        AddonCharacterClass page=default;
+        var unit=(AtkUnitBase*)&page;
+        "CharacterClass\0"u8.CopyTo(unit->Name);
+        unit->Flags1A1=1;
+        AtkResNode root=new(){Type=NodeType.Res,NodeFlags=NodeFlags.Visible,Width=300,Height=430};
+        unit->RootNode=&root;
+        AtkComponentNode owner=default;
+        AtkComponentButton button=default;
+        AtkUldComponentInfo type=new(){ComponentType=ComponentType.Button};
+        var frame=Grid(list,1,292,22);
+        var slide=OuterImage(list,2,146,22);
+        var left=new AtkTextNode();
+        var a=(AtkResNode*)&left;
+        a->NodeId=3;
+        a->NodeFlags=NodeFlags.Visible;
+        a->Type=NodeType.Text;
+        a->Color.RGBA=0xffeeeeee;
+        a->Alpha_2=255;
+        a->Width=112;
+        a->Height=18;
+        a->X=20;
+        a->Y=2;
+        left.TextColor.RGBA=0xff191815;
+        var right=left;
+        var b=(AtkResNode*)&right;
+        b->X=166;
+        b->NodeId=4;
+        AtkResNode** pieces=stackalloc AtkResNode*[4];
+        pieces[0]=(AtkResNode*)&frame;
+        pieces[1]=(AtkResNode*)&slide;
+        pieces[2]=a;
+        pieces[3]=b;
+        button.ButtonBGNode=pieces[0];
+        Component(&owner,(AtkComponentBase*)&button,&type,pieces,4,5);
+        var parent=(AtkResNode*)&owner;
+        Manager(&unit->UldManager,&parent,1);
+        var draw=new NativeDraw();
+        var group=Group("CharacterClass");
+        static int Over(byte[] rgba,int offset,int channel,int under)
+        {
+            int alpha=rgba[offset+3];
+            return (rgba[offset+channel]*alpha+under*(255-alpha)+127)/255;
+        }
+        foreach(int side in new[]{0,1})
+        foreach(bool typed in new[]{false,true})
+        foreach(float opacity in new[]{.35f,.85f,1f})
+        foreach(bool focused in new[]{false,true})
+        {
+            page.TabIndex=side;
+            page.TabsNode=typed ? &button : null;
+            pieces[1]->X=146*side;
+            unit->CursorTarget=focused ? parent : null;
+            var style=Style with {Opacity=opacity};
+            var oldFrame=frame;
+            var oldSlide=slide;
+            var oldLeft=left;
+            var oldRight=right;
+            draw.Begin(unit,group,style,plates,400,"CharacterClass");
+            int index=0;
+            while(index<(int)Surface.Count && frame.PartsList!=&plates[index].List) index++;
+            Check(index==(int)(side==0 ? Surface.DisciplineCombat : Surface.DisciplineTrade),
+                "Use the correct page trim even with a separate slide and unknown sibling order");
+            var rgba=GlassAtlas.Render(style,292,22,(Surface)index);
+            var oldOpaque=GlassAtlas.Render(style,292,22,Surface.Inactive);
+            Check(Over(oldOpaque,(11*292+64)*4,0,255)<100,"Regression fixture catches the old opaque track");
+            Check(left.TextColor.RGBA==0xffffffff && right.TextColor.RGBA==0xffffffff,
+                "Both labels supply white ink");
+            bool clear=true;
+            for(int y=3;y<19;y++)
+            for(int x=0;x<292;x++)
+            for(int channel=0;channel<3;channel++)
+            {
+                int k=(y*292+x)*4;
+                // White text, its dark outline and the blue selection must all survive.
+                clear &= Over(rgba,k,channel,255)==255 && Over(rgba,k,channel,12)==12 &&
+                    Over(rgba,k,channel,160)==160;
+            }
+            Check(clear,"Last-drawn glass frame leaves letters, emblems and selection unchanged");
+            var prior=(AtkResNode*)&oldSlide;
+            Check(slide.PartsList==oldSlide.PartsList && slide.PartId==oldSlide.PartId &&
+                pieces[1]->Alpha_2==prior->Alpha_2 && pieces[1]->Color.A==prior->Color.A &&
+                pieces[1]->AddBlue>pieces[1]->AddRed && pieces[1]->AddBlue_2>pieces[1]->AddRed_2 &&
+                pieces[1]->X==146*side, "Accent the moving selection without filling its transparent pixels");
+            draw.Restore();
+            Check(Same(&frame,&oldFrame) && Same(&slide,&oldSlide) && Same(&left,&oldLeft) &&
+                Same(&right,&oldRight) && !draw.Detached && draw.Conflicts==0,"Restore the original switch");
+        }
+        Console.WriteLine($"Prism frame-last regression · {checks-start} checks passed");
     }
 }

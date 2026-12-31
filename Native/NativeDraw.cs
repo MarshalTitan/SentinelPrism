@@ -8,7 +8,7 @@ namespace SentinelPrism;
 // selection, event handlers, text, visibility flags or the game's resource objects.
 internal sealed unsafe partial class NativeDraw
 {
-    private enum TintOnly { No, CheckOn, CheckOff, Gauge, GaugeBorder, HideChrome, MapTrim, Detail, CheckFace }
+    private enum TintOnly { No, CheckOn, CheckOff, Gauge, GaugeBorder, HideChrome, MapTrim, Detail, CheckFace, Discipline }
 
     private struct Undo
     {
@@ -72,6 +72,21 @@ internal sealed unsafe partial class NativeDraw
         {
             red = green = blue = red2 = green2 = blue2 = 0;
             r = g = b = r2 = g2 = b2 = 100;
+        }
+
+        public void ShadeDiscipline(bool active, NativeStyle style, float glow)
+        {
+            // Use the source alpha exactly. A small amount of the original
+            // luminance keeps the moving bevel without bringing back gold.
+            var accent = GlassAtlas.Color(style.Accent);
+            var ink = active ? Vector3.Lerp(new(.045f,.35f,.73f), accent, .36f)
+                             : GlassAtlas.InactiveTint(style);
+            ink = Vector3.Min(ink + new Vector3(glow * .10f),
+                active ? new Vector3(.31f,.45f,.81f) : new Vector3(.12f,.18f,.23f));
+            red = red2 = (short)MathF.Round(ink.X * 255);
+            green = green2 = (short)MathF.Round(ink.Y * 255);
+            blue = blue2 = (short)MathF.Round(ink.Z * 255);
+            r = g = b = r2 = g2 = b2 = active ? (byte)14 : (byte)9;
         }
 
         public void LiftCaption(byte minimum)
@@ -591,7 +606,10 @@ internal sealed unsafe partial class NativeDraw
             if (tint != TintOnly.HideChrome) Replaced++;
             if (symbol >= 0) SymbolsDrawn++;
         }
-        change.Applied.Tint(addition, opacity);
+        if (tint == TintOnly.Discipline)
+            change.Applied.ShadeDiscipline(kind == Surface.Selected, style, glow);
+        else
+            change.Applied.Tint(addition, opacity);
         // The undo entry is live before the first field changes.
         Count++;
         if (change.Borrowed != null && grid == null)

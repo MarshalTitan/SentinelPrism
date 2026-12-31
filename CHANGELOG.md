@@ -1,5 +1,11 @@
 # Sentinel Prism changes
 
+## 0.2.3.7 · Classes/Jobs header visibility
+
+- Remove the dark fill that could obscure DoW/DoM and DoH/DoL when a frame draws over the captions. The centre of every replacement frame is transparent.
+- Apply the theme accent to the moving selection while keeping its original transparency. Retain white outlined captions, themed class and job icons, and existing user preferences.
+- New tests draw the frame last on both pages and check the resulting text, outline and selection pixels. Live gameplay confirmation is pending.
+
 ## 0.2.3.6 · Classes/Jobs artwork
 
 - Restore Prism icons on both pages. A job icon can share local coordinates with the selector without belonging to it.

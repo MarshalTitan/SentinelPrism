@@ -121,7 +121,7 @@ internal sealed unsafe partial class NativeDraw
         public AtkResNode* Node;
         public int Slot;
         public MenuPath Path;
-        public bool Full, Foreground;
+        public bool Full;
         public float Left;
     }
 
@@ -208,15 +208,16 @@ internal sealed unsafe partial class NativeDraw
             return;
         }
 
-        // Pick one backing below the glyphs. Never turn the transparent frame
-        // or hover trim above the labels into a second opaque glass plate.
-        int track=-1, thumb=-1;
+        // A button background can actually be the frame drawn over both
+        // captions. Neither its slot nor a missing sibling link proves depth.
+        // Every full-width layer must have a completely clear text band.
+        int track=-1, thumb=-1, frames=0;
         for (int i=0;i<selector.Count;i++)
         {
             ref var part=ref layers[i];
-            if (part.Foreground) continue;
             if (part.Full)
             {
+                frames++;
                 if (track<0 || part.Node==selector.Backing) track=i;
             }
             else if (thumb<0 || Math.Abs(part.Left-selector.Side*stripWidth*.5f) <
@@ -241,17 +242,27 @@ internal sealed unsafe partial class NativeDraw
             ApplyDisciplineLabel(selector.Left.Slot,selector.Left.Node,&selector.Left.Path);
             ApplyDisciplineLabel(selector.Right.Slot,selector.Right.Node,&selector.Right.Path);
         }
+        int beforeLayers=Count;
+        int side=selector.Bound ? selector.Side : layers[thumb].Left>stripWidth*.25f ? 1 : 0;
         for (int i=0;i<selector.Count;i++)
         {
             var part=layers+i;
-            Surface kind=part->Foreground ? Surface.DisciplineRim :
-                i==track ? thumb>=0 ? Surface.Inactive : selector.Side==0 ? Surface.DisciplineCombat : Surface.DisciplineTrade :
-                i==thumb ? Surface.Selected :
-                !part->Full && thumb>=0 && Math.Abs(part->Left-layers[thumb].Left)>stripWidth*.3f
-                    ? Surface.Inactive : Surface.Clear;
-            PaintGrid(-1,part->Slot,kind,style,plates,glow,path:&part->Path,leaf:part->Node,discipline:true);
+            if (part->Full)
+            {
+                // Outline the selected page even on a one-piece switch. All
+                // foreground frames, including ButtonBGNode, stay hollow.
+                Surface rim=i!=track ? Surface.DisciplineRim :
+                    side==0 ? Surface.DisciplineCombat : Surface.DisciplineTrade;
+                PaintGrid(-1,part->Slot,rim,style,plates,0,path:&part->Path,leaf:part->Node,discipline:true);
+                continue;
+            }
+            // Preserve the slide's own transparency, cutouts and animation.
+            // Recolour the native pixels without introducing a filled quad.
+            bool selected=i==thumb || Math.Abs(part->Left-layers[thumb].Left)<stripWidth*.3f;
+            PaintGrid(-1,part->Slot,selected ? Surface.Selected : Surface.Inactive,style,null,glow,
+                tint:TintOnly.Discipline,path:&part->Path,leaf:part->Node,discipline:true);
         }
-        if (Replaced!=prior+selector.Count || !selector.Bound && Headings!=headings+2)
+        if (Replaced!=prior+frames || Count!=beforeLayers+selector.Count || !selector.Bound && Headings!=headings+2)
         {
             Rollback(keep);
             Replaced=prior;
@@ -260,27 +271,10 @@ internal sealed unsafe partial class NativeDraw
             return;
         }
         if (!selector.Bound) AdjustedInk+=2;
-        DisciplineStatus=track<0 && thumb<0 ? "Prism · transparent frame" :
-            !readable ? "Prism · text contrast off" : Headings-headings>=2 ?
-            "Prism · both labels and selection" : "Prism · native caption layers";
+        DisciplineStatus=!readable ? "Prism · text contrast off" : Headings-headings>=2 ?
+            "Prism · white labels and clear frame" : "Prism · native caption layers and clear frame";
         TabsDrawn+=2;
-        if (track>=0 || thumb>=0) ActiveTabs++;
-    }
-
-    // ULD list indices are lookup slots, not painter order. Walk only verified
-    // siblings behind this layer. A foreground frame must keep a clear centre.
-    private static bool InFrontOfCaption(AtkUldManager* m,AtkResNode* n)
-    {
-        var below=n->NextSiblingNode;
-        for (int i=0;i<32 && below!=null && below!=n;i++)
-        {
-            if (!Present(m,-1,below) || below->ParentNode!=n->ParentNode) break;
-            if (Visible(below) && below->Color.A!=0 &&
-                (below->Type==NodeType.Text || below->Type==NodeType.Image && below->Width is >=8 and <=32 ||
-                 IsComponent(below) && below->Width>=36)) return true;
-            below=below->NextSiblingNode;
-        }
-        return false;
+        ActiveTabs++;
     }
 
     private void DisciplineParts(MenuPath* path,Selector* selector,float x,float y,NativeStyle style,ref int budget)
@@ -313,8 +307,7 @@ internal sealed unsafe partial class NativeDraw
                     (selector->Bound || Math.Abs(left)<=10 || Math.Abs(left+n->Width-stripWidth)<=10);
                 if (!full && !half) continue;
                 if (selector->Count>=12) { selector->Ambiguous=true; return; }
-                selector->Layers[selector->Count++]=new SelectorPart { Node=n,Slot=i,Path=*path,Left=left,
-                    Full=full,Foreground=InFrontOfCaption(m,n) };
+                selector->Layers[selector->Count++]=new SelectorPart { Node=n,Slot=i,Path=*path,Left=left,Full=full };
                 continue;
             }
             if (!IsComponent(n) || path->Depth>=MenuDepth) continue;

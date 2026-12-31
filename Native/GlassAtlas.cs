@@ -70,8 +70,9 @@ internal static class GlassAtlas
         }
         if (surface is Surface.DisciplineCombat or Surface.DisciplineTrade)
         {
-            // A single native backing can carry both halves. Reuse the exact
-            // primary tab finishes. The game supplies localized text and input.
+            // Use only the top and bottom rules of the themed tabs. A native
+            // frame may draw last, even over a separate selection indicator.
+            // Transparent black also avoids colour bleed with filtered edges.
             int left = width / 2;
             bool combat = surface == Surface.DisciplineCombat;
             for (int halfIndex = 0; halfIndex < 2; ++halfIndex)
@@ -80,8 +81,13 @@ internal static class GlassAtlas
                 int span = halfIndex == 0 ? left : width - left;
                 int sourceWidth = Math.Max(8, span);
                 var face = Render(style, sourceWidth, height, (halfIndex == 0) == combat ? Surface.Selected : Surface.Inactive);
-                for (int y = 0; y < height; ++y)
-                    Buffer.BlockCopy(face, y * sourceWidth * 4, pixels, (y * width + offset) * 4, span * 4);
+                int edgeRows = Math.Min(2, height / 4);
+                for (int row = 0; row < edgeRows; row++)
+                {
+                    int lower = height - 1 - row;
+                    Buffer.BlockCopy(face, row * sourceWidth * 4, pixels, (row * width + offset) * 4, span * 4);
+                    Buffer.BlockCopy(face, lower * sourceWidth * 4, pixels, (lower * width + offset) * 4, span * 4);
+                }
             }
             return pixels;
         }
