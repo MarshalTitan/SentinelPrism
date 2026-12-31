@@ -63,10 +63,10 @@ internal static class GlassAtlas
         {
             // The native switch may draw its outer frame after the lettering.
             // No interior pixels are allowed on this foreground layer.
-            var rim = Render(style, width, height, Surface.Inactive);
+            var framePixels = Render(style, width, height, Surface.Inactive);
             for (int y = 1; y < height - 1; ++y)
-                Array.Clear(rim, (y * width + 1) * 4, (width - 2) * 4);
-            return rim;
+                Array.Clear(framePixels, (y * width + 1) * 4, (width - 2) * 4);
+            return framePixels;
         }
         if (surface is Surface.DisciplineCombat or Surface.DisciplineTrade)
         {
