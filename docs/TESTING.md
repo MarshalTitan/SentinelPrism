@@ -95,3 +95,15 @@ The Windows tests exercise synthetic native layouts, exact restoration, semantic
 ## Embedded settings
 
 Open Prism first, then repeat with HUD first and Hub first. Give each a different local theme. Check the Visibility section, switches, value fields, selection and hover under HUD Elements. Repeat in Hub with reduced motion, a custom toggle colour, 85% text, reduced opacity and each navigation layout. Switch Modern 2 and Obsidian while open. Verify the standalone HUD still has its original overrides after closing, reloading and restarting. Recheck native contrast, Mogpendium and chat controls independently.
+
+## Delivery Moogle and Native UI Diagnostics
+
+The release workflow uses synthetic native layouts. It exercises six Delivery Service addons with the built-in themes, three opacity settings, selected text, long scrolled messages, delayed creation, empty data, disabled controls, tinted labels, warning and link preservation, rollback and changed native values. The contrast estimate uses the face material. Artwork, a backdrop visible through translucent glass, rich-text spans and inherited animation can change perceived contrast.
+
+Live client checks remain pending.
+
+1. Verify the approved game build and enable Delivery service, Inner backgrounds and Automatic text contrast. Open short and scrolling received mail, then sent and system mail. Look for legible timestamps, gil and attachment quantities. Switch to an empty letter list.
+2. Compose a reply, select text, hover item attachments and check selected and disabled control states. Check native links, scrollbar movement, unread markers and watermark. Do not record the mail contents.
+3. Try several themes, game scales and opacity settings. Switch to another message, teleport, reopen, then disable Prism. Confirm the original appearance returns.
+4. Compare Hub counts with **/sprism diagnostics** and use **Report UI Issue** with Rewind loaded. Only technical readings should appear. Leave screenshots off. Repeat without Hub or Rewind and test **Copy diagnostics**.
+5. Check Mogpendium, chat buttons, Keybind, Classes/Jobs, item labels and HUD bars during theme changes. A matched surface still needs visual confirmation.

@@ -125,6 +125,9 @@ internal static unsafe partial class SurfaceFixChecks
         Check(before==GC.GetAllocatedBytesForCurrentThread(),"Letter draw allocated");
         Check(NativePrism.SameArtwork(obsidian,obsidian with {ReadableText=false,StrongText=true,IntervalMs=950}) &&
             !NativePrism.SameArtwork(obsidian,bright),"Rebuild artwork only for material changes");
+        var pending=NativePrism.OnExistingMaterial(bright with { Buttons=false },obsidian);
+        Check(!pending.Buttons && pending.Tint==obsidian.Tint && pending.Contrast==obsidian.Contrast &&
+            pending.Opacity==obsidian.Opacity,"Pair foreground with current plates during throttling");
         Check(UiHealth.Coverage(0,true,false,0,false)==0 &&
             UiHealth.Coverage(2,false,false,0,false)==1 && UiHealth.Coverage(2,true,false,1,false)==1 &&
             UiHealth.Coverage(2,true,false,0,true)==1 && UiHealth.Coverage(2,true,false,0,false)==2,"Health classification");

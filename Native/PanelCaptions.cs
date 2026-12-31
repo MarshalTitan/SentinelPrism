@@ -106,14 +106,18 @@ internal sealed unsafe partial class NativeDraw
     private void PanelLabels(NativeStyle style)
     {
         if ((!readable && recognition==null) || !style.Panels || style.PackOnly || unit==null || Replaced==0 ||
-            Withheld || Review || Canvas || shared || paper || popup || Mogpendium ||
-            GroupId is "lobby" or "frames" or "adaptive" or "dialogue") return;
+            Withheld || Review || Canvas || paper || popup || Mogpendium ||
+            GroupId is "lobby" or "dialogue") return;
         int bound=Count, budget=1536;
         for (int k=0;k<bound && budget>0 && Count<undo.Length;k++)
         {
             ref readonly var face=ref undo[k];
             if (face.Borrowed==null || face.Symbol || face.Cleared ||
                 face.Kind is not (Surface.Panel or Surface.Row or Surface.Window)) continue;
+            // Newly discovered layouts can only qualify on a real list
+            // plate already approved by recognition in this same draw.
+            if ((shared || GroupId is "adaptive" or "frames") &&
+                Known.GetValueOrDefault(face.SourceSheet)!=Asset.List) continue;
             var back=face.Node;
             if (back->Width<64 || back->Height<12 || back->Color.A<96 ||
                 face.Kind!=Surface.Row && Full(back,unit->RootNode)) continue;

@@ -125,6 +125,9 @@ internal sealed partial class Feature
         r.Value("Unsupported",d.Unsupported.ToString());
         r.Value("Contrast risks / corrected",$"{d.ContrastRisks} / {d.CorrectedCaptions}",d.ContrastRisks>0 ? Gold : Mint);
         r.Value("Resource warnings",d.ResourceIssues.ToString(),d.ResourceIssues>0 ? Gold : Muted);
+        if (native?.Deep is { Layouts.Count:>0 } deep)
+            r.Value("Missing stock textures",deep.Layouts.Sum(x=>x.MissingTextures).ToString());
+        if (r.Button("compareContrast","Check installed layouts")) Control("contrast");
         r.Paragraph("Last issue · "+(d.LastIssue.Length==0 ? "None detected" : d.LastIssue));
         r.Paragraph("Counts cover recently drawn, enabled windows. Fully themed means all sampled surfaces matched. Check the result in game. Contrast is estimated from the material and text opacity.");
         if (r.Button("reportNative","Report UI Issue",0,2,Mint,"Open a local Rewind preview. No automatic export."))

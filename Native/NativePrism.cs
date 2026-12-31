@@ -71,7 +71,7 @@ internal sealed unsafe partial class NativePrism : IDisposable
     private readonly string key;
     private NativeAtlas? atlas;
     private volatile NativeStyle? requested;
-    private NativeStyle? active, installed;
+    private NativeStyle? active, installed, drawing, delayed;
     private long nextBuild, scans;
     private double total, last, peak;
     private int transactions;
@@ -188,6 +188,14 @@ internal sealed unsafe partial class NativePrism : IDisposable
         Checks=b.Checks, JobIcons=b.JobIcons, TintHudBorder=b.TintHudBorder, FadeHudBackground=b.FadeHudBackground
     })==b;
 
+    // While a slider is throttled the most recently uploaded plates can
+    // still be on screen. Pair their colours with the *current* controls.
+    internal static NativeStyle OnExistingMaterial(NativeStyle next,NativeStyle uploaded) => next with
+    {
+        Tint=uploaded.Tint,Accent=uploaded.Accent,Opacity=uploaded.Opacity,
+        Contrast=uploaded.Contrast,Saturation=uploaded.Saturation
+    };
+
     private void Sync()
     {
         var next = requested;
@@ -263,6 +271,16 @@ internal sealed unsafe partial class NativePrism : IDisposable
                     status = next.PackOnly ? "Pack only · live changes off" : "Native HUD tint";
                 }
             }
+        }
+        if (atlas==null || installed==null || ReferenceEquals(next,installed))
+        {
+            delayed=null;
+            drawing=next;
+        }
+        else if (!ReferenceEquals(next,delayed))
+        {
+            delayed=next;
+            drawing=OnExistingMaterial(next,installed);
         }
         if (!next.PackOnly && next.Icons && atlas != null)
         {
@@ -357,7 +375,7 @@ internal sealed unsafe partial class NativePrism : IDisposable
         try
         {
             long now = Environment.TickCount64;
-            free.Begin(unit, probe.Group, active, atlas == null ? null : atlas.Plates, now, args.AddonName,
+            free.Begin(unit, probe.Group, probe.Group.Hud ? active : drawing??active, atlas == null ? null : atlas.Plates, now, args.AddonName,
                 atlas == null ? null : atlas.Icons, Ledger);
             if (Ledger.Options.Discovery && !Ledger.Paused)
             {
@@ -433,7 +451,7 @@ internal sealed unsafe partial class NativePrism : IDisposable
     {
         if (transactions != 0) return; // Restore in the matching PostDraw
         ResetReadings();
-        active = installed = null;
+        active = installed = drawing = delayed = null;
         nextBuild = 0;
         if (registered)
         {

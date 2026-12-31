@@ -6,6 +6,14 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
+## 0.2.3.3 · Delivery Moogle and diagnostics
+
+For received and sent mail, select **Native Windows → Delivery service and attachments**, **Settings → Inner backgrounds** and **Typography → Automatic text contrast**. Open the message again. Dark plates use bright body text with a contrasting outline. Bright plates use dark ink. Prism evaluates the current message on each draw and restores native colours afterwards. Disabled buttons retain a muted tone. Existing semantic colours, attachment artwork, links and the watermark stay under native control.
+
+Open **/sprism diagnostics** for the recent window counts and **Report UI Issue**. Compatible Rewind versions open a local preview. **Copy diagnostics** copies the technical counts and last known issue category. Prism never reads the message body, input or sender. Leave screenshots disabled when reviewing private correspondence.
+
+The read-only **Sentinel.SentinelPrism.NativeDiagnostics.v1** endpoint returns JSON for Hub and Rewind. Counts refer to enabled windows drawn within the past 1.2 seconds. Fully themed means all measured surfaces matched during discovery. Protected content, visual overlap and game-rendered rich text still need inspection. Resource warnings include delayed glyph uploads. Use **Check installed layouts** for separate stock texture and contrast checks.
+
 ## 0.2.3.1 · Mogpendium, text contrast and chat controls
 
 Compact chat controls now use centred, inset artwork in normal and highlighted states. The settings, tab, pin and close controls keep their native click targets. Other menu and job icons retain their existing sizes.

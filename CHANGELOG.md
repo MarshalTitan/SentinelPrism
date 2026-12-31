@@ -1,5 +1,13 @@
 # Sentinel Prism changes
 
+## 0.2.3.3 · Delivery Moogle
+
+- Added contrast and outline handling for letter bodies, nested editors, recycled rows and mail controls. Preserved disabled states, coloured text, links and artwork.
+- Extended neutral caption checks to longer text and eligible nested panels. Background estimates include text modulation and effective opacity.
+- Added Native UI Diagnostics to **/sprism diagnostics** with local Rewind review, aggregate readings shared with Hub and a shortcut to check installed layouts.
+- Reused artwork when only typography changes. Paired ink with the actual plate palette during throttled theme updates and refreshed discovery readings on character and area changes.
+- Preserved independent native and embedded appearance preferences. Live visual verification remains pending.
+
 ## 0.2.3.2 · Embedded controls
 
 HUD Elements now gives embedded controls the active Prism theme. When opened through Hub, the inspector follows Hub while the native game palette stays independent.
