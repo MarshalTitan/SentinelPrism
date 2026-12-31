@@ -77,6 +77,7 @@ internal static unsafe partial class SurfaceFixChecks
         AtkResNode root = new() { Type = NodeType.Res, Width = 360, Height = 300, NodeFlags = NodeFlags.Visible };
         AtkUnitBase unit = default;
         unit.RootNode = &root;
+        MailChecks(&list,plates);
         Tabs(&unit, &list, plates);
         Windows(&unit, &list, plates);
         Rows(&unit, &list, plates);

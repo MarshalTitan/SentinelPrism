@@ -101,6 +101,7 @@ internal sealed partial class Feature : IDisposable
         ReportPrism();
         RegisterControl(pi,framework);
         ConnectPanel(pi, framework);
+        ConnectHealth(pi, framework);
         openHub = () => { if (!hub || !commands.ProcessCommand("/shub prism")) note = "Open Sentinel Hub 0.19.1 or later to use this shortcut."; };
         try
         {
@@ -129,7 +130,7 @@ internal sealed partial class Feature : IDisposable
             {
                 bool changingAreas = condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51];
                 bool changedLogin = client.IsLoggedIn && player.IsLoaded ? current != player.ContentId : current != 0;
-                if (now < nextCheck && !dirty && (!Enabled || !changedLogin &&
+                if (now < nextCheck && !dirty && (!Enabled || !changedLogin && (!settings.Sync || palette==Shell) &&
                 native!.Suspended == (changingAreas || current == 0 && !settings.PreLogin))) return;
                 nextCheck = now + 200;
                 if (now >= nextBackground && (Enabled || recentlyOpen > now || dirty))
@@ -169,6 +170,11 @@ internal sealed partial class Feature : IDisposable
                     settings.Crowded && crowded ? "Busy area" : "";
                 dirty |= reason != economy || settings.Sync && palette != Shell;
                 economy = reason;
+                if (changingAreas && !native!.Suspended)
+                {
+                    native.ResetReadings();
+                    nextHealth=0;
+                }
                 native!.Suspended = changingAreas || id == 0 && !settings.PreLogin;
                 if (native.Suspended)
                 {
@@ -221,6 +227,8 @@ internal sealed partial class Feature : IDisposable
             var previous = Active;
             bool leaving = current != 0 && id == 0;
             current = id;
+            native?.ResetReadings();
+            nextHealth=0;
             character = Settings.Character(id);
             manual = null;
             dirty = true;
@@ -386,6 +394,8 @@ internal sealed partial class Feature : IDisposable
         try { disconnectPanel?.Invoke(); } catch {}
         try { unregister?.Invoke(); } catch {}
         try { unregisterPalette?.Invoke(); } catch {}
+        try { unregisterHealth?.Invoke(); } catch {}
+        openRewind=null;
         try { detach?.Invoke(); } finally
         {
             try { native?.Dispose(); } finally { ReleasePreview(); Flush(); }

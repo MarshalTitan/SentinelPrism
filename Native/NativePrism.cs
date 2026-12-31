@@ -9,7 +9,7 @@ using GameFramework = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework
 
 namespace SentinelPrism;
 
-internal sealed unsafe class NativePrism : IDisposable
+internal sealed unsafe partial class NativePrism : IDisposable
 {
     private sealed class Probe(NativeGroup group)
     {
@@ -24,7 +24,8 @@ internal sealed unsafe class NativePrism : IDisposable
     }
 
     private readonly record struct Reading(long At, int Replacements, int Tints, int Hidden,
-        int Active, int Tabs, int Headings, int Icons, bool Canvas, bool Frame, int Buttons, int Popups, int Insets);
+        int Active, int Tabs, int Headings, int Icons, bool Canvas, bool Frame, int Buttons, int Popups, int Insets,
+        int Risks,int Corrected,long PendingSince);
     internal readonly Coverage Capture = new();
     internal readonly DeepScan Deep;
     internal readonly Recognition Ledger;
@@ -38,7 +39,7 @@ internal sealed unsafe class NativePrism : IDisposable
     internal void ResetCache(bool all)
     {
         Ledger.Clear(all);
-        if (all) { Capture.Clear(); Deep.Clear(); recent.Clear(); }
+        if (all) { Capture.Clear(); Deep.Clear(); ResetReadings(); }
         if (transactions>0) { purge=true; return; }
         ForgetDynamic();
     }
@@ -178,6 +179,15 @@ internal sealed unsafe class NativePrism : IDisposable
         Publish();
     }
 
+    // Glyph and plate pixels do not depend on the text policy, animation
+    // rate or the set of observed addons. Reuse the existing atlas for those.
+    internal static bool SameArtwork(NativeStyle a,NativeStyle b) => (a with
+    {
+        Groups=b.Groups, HudStyles=b.HudStyles, HudOriginal=b.HudOriginal, IntervalMs=b.IntervalMs,
+        ReducedMotion=b.ReducedMotion, Speed=b.Speed, ReadableText=b.ReadableText, StrongText=b.StrongText,
+        Checks=b.Checks, JobIcons=b.JobIcons, TintHudBorder=b.TintHudBorder, FadeHudBackground=b.FadeHudBackground
+    })==b;
+
     private void Sync()
     {
         var next = requested;
@@ -214,15 +224,17 @@ internal sealed unsafe class NativePrism : IDisposable
         // A new style can be requested continuously while dragging a slider.
         // Group changes take effect on the next draw, without recompiling artwork.
         long now = Environment.TickCount64;
-        if (now >= nextBuild && !ReferenceEquals(installed, next))
+        // A change from HUD-only coverage must not wait for a prior
+        // artwork throttle. Keep the backoff after an allocation failure.
+        if ((now>=nextBuild || installed!=null && atlas==null && !hadWindows) &&
+            !ReferenceEquals(installed,next))
         {
             var old = installed;
             installed = next;
             bool wantsTextures = false;
             foreach (var p in byGroup.Values)
                 if (!next.PackOnly && p.Enabled && (!p.Group.Hud || p.Group.Id == "chat" || p.Group.Id == "map" && next.Icons)) { wantsTextures = true; break; }
-            if (old == null || hadWindows != wantsTextures || wantsTextures && atlas == null || (old with { Groups = next.Groups, HudStyles = next.HudStyles, IntervalMs = next.IntervalMs,
-                    ReducedMotion = next.ReducedMotion, Speed = next.Speed }) != next)
+            if (old == null || hadWindows != wantsTextures || wantsTextures && atlas == null || !SameArtwork(old,next))
             {
                 hadWindows = wantsTextures;
                 nextBuild = now + Math.Clamp(next.IntervalMs, 100, 2000);
@@ -358,9 +370,13 @@ internal sealed unsafe class NativePrism : IDisposable
                 try { Capture.Inspect(free, args.AddonName, now); }
                 catch { Capture.Stop(); log.Warning("Prism paused local coverage sampling."); }
             }
-            recent[args.AddonName] = new(now, free.Replaced, free.Count - free.Replaced - free.Hidden,
+            long pending=0;
+            if (!free.RequestedIcons.Empty)
+                pending=recent.TryGetValue(name,out var prior) && prior.PendingSince!=0 && now-prior.At<1200
+                    ? prior.PendingSince : now;
+            recent[name] = new(now, free.Replaced, free.Count - free.Replaced - free.Hidden,
                 free.Hidden, free.ActiveTabs, free.TabsDrawn, free.Headings, free.SymbolsDrawn, free.Canvas, free.Framed,
-                free.ButtonsDrawn, free.PopupFrames, free.Insets);
+                free.ButtonsDrawn, free.PopupFrames, free.Insets, free.ContrastRisks,free.AdjustedInk,pending);
             probe.Scans++;
             scans++;
             probe.Windows++;
@@ -416,7 +432,7 @@ internal sealed unsafe class NativePrism : IDisposable
     private void Stop()
     {
         if (transactions != 0) return; // Restore in the matching PostDraw
-        recent.Clear();
+        ResetReadings();
         active = installed = null;
         nextBuild = 0;
         if (registered)

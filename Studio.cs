@@ -163,6 +163,7 @@ internal sealed partial class Feature
                 break;
             case 9: Profiles(c,ref r); break;
             case 10:
+                NativeHealth(ref r);
                 var v = Stats;
                 r.Paragraph(v.Status);
                 r.Value("Last / peak CPU sample",$"{v.ScanMs:F3} / {v.PeakMs:F3} ms");
