@@ -54,6 +54,7 @@ internal sealed unsafe partial class NativeDraw
         if (!Valid(m) || m->LoadedState != AtkLoadState.Loaded || m->BaseType != AtkUldManagerBaseType.Widget) return;
         int budget = 2048;
         bookInk=(Mogpendium || RewardBook) && readable && style.Panels && !Withheld && !Review && BookSurface();
+        mailInk=Mail && readable && !Withheld && !Review && BookSurface();
         Captions(-1,m,ref budget);
         bool deep = CompactTip || details || !Notice && GroupId is "layout" or "configuration" or "shop" or "market" or "retainer" or
             "workshop" or "letters" or "auxiliary" or "repairs" or "glamour" or "equipment" or "character"
@@ -64,6 +65,7 @@ internal sealed unsafe partial class NativeDraw
             if (!Visible(n)) continue;
             if (!IsComponent(n))
             {
+                if (mailInk && n->Type==NodeType.Text) LetterCaption(i,n,null,style);
                 if (bookInk && n->Type==NodeType.Text) ObjectiveLabel(i,n,style,null);
                 if (details) DetailRoot(i,n,style,plates);
                 continue;
@@ -91,7 +93,8 @@ internal sealed unsafe partial class NativeDraw
         if (role is not (ComponentType.Base or ComponentType.Window or ComponentType.Button or ComponentType.CheckBox
             or ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer or ComponentType.NumericInput
             or ComponentType.DropDownList or ComponentType.Slider or ComponentType.RadioButton or ComponentType.Tab or ComponentType.TextInput)
-            && !((Notice || SupportDesk) && role == ComponentType.ScrollBar)) return;
+            && !((Notice || SupportDesk || Mail) && role == ComponentType.ScrollBar)
+            && !(Mail && role is ComponentType.TextNineGrid or ComponentType.IconText)) return;
         if (Toolbar && (role is ComponentType.List or ComponentType.TreeList or ComponentType.ListItemRenderer or
             ComponentType.TextInput or ComponentType.NumericInput or ComponentType.Slider ||
             DetachedChat != null && cm == DetachedChat->ChatComponent)) return;
@@ -112,7 +115,8 @@ internal sealed unsafe partial class NativeDraw
             if (n->Type is not (NodeType.Image or NodeType.NineGrid) || n->Color.A == 0) continue;
             var texture = Resource(n);
             if (texture==null || texture->IconId is not (0 or uint.MaxValue)) continue;
-            if (SupportDesk && SupportPart(trail,i,n,texture->TexPathHash,style,plates,now))
+            if ((SupportDesk || Mail && (role is ComponentType.TextInput or ComponentType.ListItemRenderer ||
+                parent.Type==ComponentType.ScrollBar)) && SupportPart(trail,i,n,texture->TexPathHash,style,plates,now))
                 continue;
             if ((Notice || Toolbar) && DetailPart(trail,i,n,texture->TexPathHash,style,plates,now))
                 continue;
@@ -167,7 +171,7 @@ internal sealed unsafe partial class NativeDraw
             int end=Math.Min(Math.Min(list->ListLength,list->AllocatedItemRendererListLength),Math.Min(65536,start+32));
             for (int i=start;i<end && budget-->0;i++)
                 Branch(trail,(AtkComponentNode*)Renderer(cm,-2-i),Link.Row,-2-i,style,plates,now,ref budget);
-            if (SupportDesk || bookInk)
+            if (SupportDesk || bookInk || mailInk)
                 for (int i=0; i<list->NumCategoryRenderers && i<32 && budget-->0; i++)
                     Branch(trail,(AtkComponentNode*)Renderer(cm,CategoryBase-i),Link.Row,CategoryBase-i,style,plates,now,ref budget);
         }

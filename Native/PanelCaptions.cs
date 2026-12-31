@@ -105,19 +105,21 @@ internal sealed unsafe partial class NativeDraw
     // window behind a mixture of artwork and glass is not enough evidence.
     private void PanelLabels(NativeStyle style)
     {
-        if (!readable || !style.Panels || style.PackOnly || unit==null || Replaced==0 ||
+        if ((!readable && recognition==null) || !style.Panels || style.PackOnly || unit==null || Replaced==0 ||
             Withheld || Review || Canvas || shared || paper || popup || Mogpendium ||
             GroupId is "lobby" or "frames" or "adaptive" or "dialogue") return;
         int bound=Count, budget=1536;
         for (int k=0;k<bound && budget>0 && Count<undo.Length;k++)
         {
             ref readonly var face=ref undo[k];
-            if (face.Borrowed==null || face.Symbol || face.Cleared || face.Menu.Depth!=0 ||
+            if (face.Borrowed==null || face.Symbol || face.Cleared ||
                 face.Kind is not (Surface.Panel or Surface.Row or Surface.Window)) continue;
             var back=face.Node;
             if (back->Width<64 || back->Height<12 || back->Color.A<96 ||
                 face.Kind!=Surface.Row && Full(back,unit->RootNode)) continue;
             var cm=face.NestedButton!=null ? face.NestedButton : face.Component;
+            var trail=face.Menu;
+            if (trail.Depth>0) cm=trail.Steps[trail.Depth-1].Component;
             if (cm!=null)
             {
                 if (cm->OwnerNode==null || !Ready(cm,cm->OwnerNode)) continue;
@@ -133,7 +135,7 @@ internal sealed unsafe partial class NativeDraw
             for (int i=0;i<manager->NodeListCount && budget-->0 && Count<undo.Length;i++)
             {
                 var n=manager->NodeList[i];
-                if (!PlainLabel(n) || n->Color.A<128 || n->Width<20 || n->ParentNode!=back->ParentNode ||
+                if (!PlainLabel(n,mail:true) || n->Color.A<128 || n->Width<20 || n->ParentNode!=back->ParentNode ||
                     !(n->X>=back->X-2 && n->Y>=back->Y-2 && n->X+n->Width<=back->X+back->Width+2 &&
                       n->Y+n->Height<=back->Y+back->Height+2)) continue;
                 var ink=((AtkTextNode*)n)->TextColor;
@@ -141,10 +143,17 @@ internal sealed unsafe partial class NativeDraw
                     !Neutral(n->Color.R,n->Color.G,n->Color.B)) continue;
                 // The final colour is modulated by the node. White text on
                 // a darkened node can otherwise incorrectly pass the check.
-                uint original=(uint)(ink.R*n->Color.R/255<<16 | ink.G*n->Color.G/255<<8 | ink.B*n->Color.B/255);
+                int alpha=InkAlpha(n);
+                uint original=CompositeInk(NativeInk(n),background,alpha);
                 if (ThemeSpec.Contrast(original,background)>=4.5) continue;
+                if (!readable) { ContrastRisks++; continue; }
                 darkInk??=ThemeSpec.Contrast(0x0b1119,background)>ThemeSpec.Contrast(0xffffff,background);
-                HeadingInk(face.OwnerIndex,face.ChildIndex,i,n,pale:darkInk.Value,contrastEdge:true);
+                int before=Count;
+                HeadingInk(face.OwnerIndex,face.ChildIndex,i,n,trail.Depth==0?null:&trail,
+                    pale:darkInk.Value,contrastEdge:true,mail:n->Height>128);
+                if (Count>before) AdjustedInk++;
+                if (ThemeSpec.Contrast(CompositeInk(NativeInk(n),background,alpha),background)<4.5)
+                    ContrastRisks++;
             }
         }
 

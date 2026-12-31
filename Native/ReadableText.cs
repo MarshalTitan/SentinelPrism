@@ -21,6 +21,8 @@ internal sealed unsafe partial class NativeDraw
 
     private void PrepareInk(NativeStyle style)
     {
+        ContrastRisks=AdjustedInk=0;
+        mailInk=false;
         readable=style.ReadableText && sizeof(AtkTextNode)==0x180;
         strong=style.StrongText;
         brightWindow=readable && BrightWindow(style);
@@ -29,10 +31,10 @@ internal sealed unsafe partial class NativeDraw
 
     // Neutral captions only. Ignore coloured values even when the surrounding
     // control is themed. No localized strings, bindings or input buffers are read.
-    private static bool PlainLabel(AtkResNode* n, bool objective = false)
+    private static bool PlainLabel(AtkResNode* n, bool objective = false,bool mail = false)
     {
         if (!Visible(n) || n->Type!=NodeType.Text || n->Color.A==0 ||
-            n->Width is 0 or >4096 || n->Height < 6 || n->Height > (objective ? 384 : 128)) return false;
+            n->Width is 0 or >4096 || n->Height < 6 || n->Height > (mail ? 8192 : objective ? 384 : 128)) return false;
         var c=((AtkTextNode*)n)->TextColor;
         if(c.A==0) return false;
         // Some status, rarity and requirement labels have white glyphs and
@@ -43,6 +45,12 @@ internal sealed unsafe partial class NativeDraw
         var tint=n->Color;
         if (Spread(tint.R,tint.G,tint.B)>42 && !(objective && Ochre(tint.R,tint.G,tint.B))) return false;
         int spread=Spread(c.R,c.G,c.B);
+        if (mail)
+        {
+            // Dark ink and muted sepia used by the parchment style. Keep
+            // warning red, rarity, gil highlights and native link colours.
+            return spread<=42 || (c.R<154 && Ochre(c.R,c.G,c.B) && spread<=105);
+        }
         if (objective) return spread<=42 || Ochre(c.R,c.G,c.B);
         return spread<=42 || c.R>=c.G && c.G>=c.B && c.R-c.G<=40 && c.G-c.B<=60 && spread<=80;
     }
@@ -53,7 +61,9 @@ internal sealed unsafe partial class NativeDraw
     {
         private uint text,edge,modulation,paintedText,paintedEdge,paintedModulation;
         private TextFlags flags,paintedFlags;
-        internal void Apply(AtkResNode* node,bool lightSurface,bool outline,bool intense)
+        private bool marked;
+        private uint selection,paintedSelection;
+        internal void Apply(AtkResNode* node,bool lightSurface,bool outline,bool intense,uint? custom,bool highlight)
         {
             var caption=(AtkTextNode*)node;
             text=caption->TextColor.RGBA;
@@ -61,7 +71,14 @@ internal sealed unsafe partial class NativeDraw
             modulation=node->Color.RGBA;
             flags=caption->TextFlags;
             uint target=lightSurface ? 0x0019110bu : intense ? 0x00ffffffu : 0x00fff7efu;
-            paintedText=(text & 0xff000000u) | target;
+            paintedText=(text & 0xff000000u) | (custom??target);
+            marked=highlight;
+            if (marked)
+            {
+                selection=caption->BackgroundColor.RGBA;
+                paintedSelection=(selection&0xff000000u)|ByteInk(0x245e50);
+                caption->BackgroundColor.RGBA=paintedSelection;
+            }
             paintedModulation=modulation | 0x00ffffffu;
             paintedFlags=outline ? flags|TextFlags.Edge : flags;
             paintedEdge=outline ? (lightSurface ? 0xfffcfaf7u : 0xff100b08u) : edge;
@@ -75,6 +92,11 @@ internal sealed unsafe partial class NativeDraw
         {
             var caption=(AtkTextNode*)node;
             bool ok=true;
+            if (marked)
+            {
+                if (caption->BackgroundColor.RGBA==paintedSelection) caption->BackgroundColor.RGBA=selection;
+                else ok=false;
+            }
             if(caption->TextColor.RGBA==paintedText) caption->TextColor.RGBA=text; else ok=false;
             if(caption->EdgeColor.RGBA==paintedEdge) caption->EdgeColor.RGBA=edge; else ok=false;
             if(caption->TextFlags==paintedFlags) caption->TextFlags=flags; else ok=false;
@@ -119,6 +141,11 @@ internal sealed unsafe partial class NativeDraw
     // children. Empty slots and modifier chords have the same ownership chain.
     private void RowCaption(MenuPath* path,int slot,AtkResNode* node,NativeStyle style)
     {
+        if (mailInk)
+        {
+            LetterCaption(slot,node,path,style);
+            return;
+        }
         if (bookInk)
         {
             ObjectiveLabel(slot,node,style,path);
