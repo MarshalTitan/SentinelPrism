@@ -6,9 +6,9 @@ Liquid Crystal gives eligible FFXIV window backgrounds a translucent blue and vi
 
 **Native styling starts off.** The texture generator and native node transactions have automated tests. They still need in-game validation. Native UI access can cause a client crash on incompatible layouts. Try one window on one client before expanding coverage. Prism never edits the game installation. Exporting a pack writes a new local file. You control installation and activation in Penumbra.
 
-## 0.2.3.4 · Classes/Jobs
+## 0.2.3.5 · Classes/Jobs
 
-Open **Character → Classes/Jobs** and switch between **DoW/DoM** and **DoH/DoL**. Enable the Character group, tab styling and **Typography → Automatic text contrast**. The native discipline switch uses the letter contrast tools to brighten the two labels. The game keeps control of selection and interaction. No separate setting or preset reset is required.
+Open **Character → Classes/Jobs** and switch between **DoW/DoM** and **DoH/DoL**. Enable the Character group, tab styling and **Typography → Automatic text contrast**. Prism styles the two captions and selected segment together. If it cannot verify every part, it leaves the whole switch native. Open **/sprism diagnostics** within two minutes and check **Last Classes/Jobs selector** to see the result. The game keeps control of selection and interaction. No separate setting or preset reset is required.
 
 ## 0.2.3.3 · Delivery Moogle and diagnostics
 

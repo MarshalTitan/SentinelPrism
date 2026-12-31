@@ -140,6 +140,165 @@ internal static unsafe partial class SurfaceFixChecks
             labels[0] = before[0];
             labels[1] = before[1];
         }
+        AlternateSelectors(&list,plates);
         Console.WriteLine($"Prism class switch · {checks-start} checks passed");
+    }
+
+    // Exercise the *other* writers in the same draw. The frame enables
+    // general caption correction and the separate primary tab enables
+    // RowCaption. Neither may touch an incomplete secondary selector.
+    private static void AlternateSelectors(AtkUldPartsList* list, NativeAtlas.Plate* plates)
+    {
+        AddonCharacterClass character=default;
+        var unit=(AtkUnitBase*)&character;
+        "CharacterClass\0"u8.CopyTo(unit->Name);
+        unit->Flags1A1=1;
+        AtkResNode root=new() { Type=NodeType.Res,Width=590,Height=440,NodeFlags=NodeFlags.Visible };
+        unit->RootNode=&root;
+        var frame=Grid(list,1,590,440);
+        var primary=Grid(list,2,142,20);
+        var track=Grid(list,3,292,22);
+        var thumb=OuterImage(list,4,146,22);
+        var layer=Grid(list,5,292,22);
+        var unrelated=Grid(list,6,292,22);
+        AtkComponentNode header=default, panel=default, owner=default;
+        AtkComponentTab first=default;
+        AtkComponentBase container=default;
+        AtkComponentRadioButton control=default;
+        AtkUldComponentInfo tab=new() {ComponentType=ComponentType.Tab};
+        AtkUldComponentInfo wrapper=new() {ComponentType=ComponentType.Base};
+        AtkUldComponentInfo role=default;
+        AtkTextNode left=default, right=default;
+        var l=(AtkResNode*)&left;
+        l->NodeId=10;
+        l->NodeFlags=NodeFlags.Visible;
+        l->Type=NodeType.Text;
+        l->Width=108;
+        l->Height=18;
+        l->Color.RGBA=0xfffefefe;
+        l->Alpha_2=221;
+        l->X=16;
+        l->Y=2;
+        left.TextColor.RGBA=0xff180f11;
+        right=left;
+        var r=(AtkResNode*)&right;
+        r->NodeId=11;
+        r->X=162;
+        r->ParentNode=&root;
+
+        AtkResNode** nodes=stackalloc AtkResNode*[8];
+        AtkResNode** pieces=stackalloc AtkResNode*[4];
+        AtkResNode** single=stackalloc AtkResNode*[1];
+        AtkResNode** main=stackalloc AtkResNode*[1];
+        nodes[0]=(AtkResNode*)&frame;
+        nodes[1]=(AtkResNode*)&layer;
+        nodes[2]=r;
+        nodes[3]=(AtkResNode*)&header;
+        nodes[4]=(AtkResNode*)&unrelated;
+        nodes[4]->Y=196;
+        main[0]=(AtkResNode*)&primary;
+        Component(&header,(AtkComponentBase*)&first,&tab,main,1,15);
+        nodes[3]->Y=32;
+        ((AtkComponentButton*)&first)->Flags=1u<<18;
+        single[0]=(AtkResNode*)&owner;
+        pieces[0]=(AtkResNode*)&track;
+        pieces[1]=(AtkResNode*)&thumb;
+        pieces[2]=l;
+        pieces[3]=r;
+        var draw=new NativeDraw();
+        var page=Group("CharacterClass");
+        var oldFrame=frame;
+        var oldPrimary=primary;
+        var oldUnrelated=unrelated;
+        var oldTrack=track;
+
+        // No component, stock path hash, or TabsNode required to protect
+        // a bare grid in the secondary band. A row lower down stays themed.
+        uint hash=list->Parts->UldAsset->AtkTexture.Resource->TexPathHash;
+        list->Parts->UldAsset->AtkTexture.Resource->TexPathHash=0;
+        Manager(&unit->UldManager,nodes,5);
+        foreach (string name in new[] { "CharacterClass", "Character" })
+        {
+            nodes[1]->Y=name=="Character" ? 60 : 4;
+            r->Y=nodes[1]->Y+2;
+            var oldLayer=layer;
+            var oldRight=right;
+            draw.Begin(unit,Group(name),Style,plates,200,name);
+            Check(Same(&layer,&oldLayer) && Same(&right,&oldRight) && draw.DisciplineStatus.Contains("no verified control"),
+                "Raw class strip and adjacent label remain native · "+name);
+            Check(primary.PartsList==&plates[(int)Surface.Selected].List && unrelated.PartsList==&plates[(int)Surface.Row].List &&
+                frame.PartsList==&plates[(int)Surface.Window].List, "Preserve primary tabs, unrelated rows and window · "+name);
+            draw.Restore();
+            Check(Same(&primary,&oldPrimary) && Same(&unrelated,&oldUnrelated) && Same(&frame,&oldFrame),
+                "Restore other surfaces · "+name);
+        }
+        list->Parts->UldAsset->AtkTexture.Resource->TexPathHash=hash;
+        nodes[1]->Y=6;
+        r->Y=8;
+        var originalLayer=layer;
+        foreach (var kind in new[] { ComponentType.Button, ComponentType.RadioButton, ComponentType.Tab })
+        foreach (bool nested in new[] { false,true })
+        {
+            role.ComponentType=kind;
+            Component(&owner,(AtkComponentBase*)&control,&role,pieces,(ushort)(nested ? 4 : 3),18);
+            single[0]->ParentNode=&root;
+            single[0]->Y=6;
+            ((AtkComponentButton*)&control)->ButtonBGNode=pieces[0];
+            Component(&panel,&container,&wrapper,single,1,19);
+            nodes[5]=nested ? (AtkResNode*)&panel : single[0];
+            Manager(&unit->UldManager,nodes,6);
+            // For nested buttons keep the second legend in the control.
+            // For unwrapped ones it is a sibling on the widget instead.
+            nodes[2]=nested ? null : r;
+            r->Y=nested ? 2 : 8;
+            foreach (string failure in new[] { "none","single","no thumb","same side","disabled","upload","tabs off","contrast off" })
+            {
+                character.TabsNode=null;
+                var style=failure=="tabs off" ? Style with { Tabs=false } :
+                    failure=="contrast off" ? Style with { ReadableText=false } : Style;
+                r->X=failure=="same side" ? 18 : 162;
+                l->Color.A=failure is "none" or "single" ? (byte)0 : (byte)255;
+                r->Color.A=failure=="none" ? (byte)0 : (byte)255;
+                pieces[1]->Color.A=failure=="no thumb" ? (byte)0 : (byte)245;
+                single[0]->NodeFlags=NodeFlags.Visible | (failure=="disabled" ? 0 : NodeFlags.Enabled);
+                if (failure=="upload") plates[(int)Surface.Selected].List.PartCount=0;
+                var oldLeft=left;
+                var oldRight=right;
+                var oldThumb=thumb;
+                draw.Begin(unit,page,style,plates,201,"CharacterClass");
+                Check(Same(&track,&oldTrack) && Same(&thumb,&oldThumb) && Same(&layer,&originalLayer) &&
+                    Same(&left,&oldLeft) && Same(&right,&oldRight) && draw.AdjustedInk==0,
+                    $"Entire switch fallback · {kind} nested {nested} · {failure}");
+                draw.Restore();
+                Check(!draw.Detached && draw.Conflicts==0 && Same(&frame,&oldFrame) && Same(&primary,&oldPrimary),
+                    "Fallback also restores sibling controls");
+                if (failure=="upload") plates[(int)Surface.Selected].List.PartCount=1;
+            }
+            // Full-width aligned text nodes can be identified by the pair
+            // of stock Addon IDs, with no dependency on localized strings.
+            l->X=r->X=0;
+            l->Width=r->Width=292;
+            left.TextId=1080;
+            right.TextId=1081;
+            foreach (bool bound in new[] { false,true })
+            {
+                character.TabsNode=bound ? (AtkComponentButton*)&control : null;
+                var oldLeft=left;
+                var oldRight=right;
+                var oldThumb=thumb;
+                draw.Begin(unit,page,Style,plates,202,"CharacterClass");
+                Check(draw.AdjustedInk==2 && left.TextColor.R==255 && right.TextColor.R==255 &&
+                    (left.TextFlags&TextFlags.Edge)!=0 && (right.TextFlags&TextFlags.Edge)!=0 &&
+                    thumb.PartsList==&plates[(int)Surface.Selected].List && track.PartsList==&plates[(int)Surface.Inactive].List &&
+                    Same(&layer,&originalLayer) && draw.DisciplineStatus.StartsWith("Prism"),
+                    $"Two IDs, one verified selection · {kind} nested {nested} bound {bound}");
+                draw.Restore();
+                Check(!draw.Detached && draw.Conflicts==0 && Same(&left,&oldLeft) && Same(&right,&oldRight) &&
+                    Same(&track,&oldTrack) && Same(&thumb,&oldThumb), "Exact selector restoration");
+            }
+            l->X=16;
+            l->Width=r->Width=108;
+            left.TextId=right.TextId=0;
+        }
     }
 }

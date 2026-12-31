@@ -157,6 +157,7 @@ internal sealed unsafe partial class NativeDraw
         ShapeHash = Potential = Uncertain = Verified = Compatible = fixedCount = heldCount = 0;
         PrepareInk(style);
         Configure(addonName, style, icons);
+        DisciplineStatus="";
         if (addon == null || !style.Enabled ||
             group.Hud && (group.Id == "chat" || style.HudStyles != null) && !NativeCatalog.Eligible(style,group)) return;
         unit = addon;
@@ -173,6 +174,7 @@ internal sealed unsafe partial class NativeDraw
             else Adaptive(group, style, plates, now);
             return;
         }
+        if (name is "CharacterClass" or "Character") DisciplineSwitch(style,plates,now);
         if (name is "Achievement" or "AchievementInfo") AchievementMeters(style,plates);
         if (Notice || Toolbar) Supplement(style,plates,now,details:true);
         if (group.Id == "chat")
@@ -288,7 +290,7 @@ internal sealed unsafe partial class NativeDraw
     {
         var owner = (AtkComponentNode*)unit->UldManager.NodeList[parent];
         var component = owner->Component;
-        if (!Ready(component, owner)) return;
+        if ((AtkResNode*)owner==disciplineOwner || !Ready(component, owner)) return;
         var m = &component->UldManager;
         var type = ((AtkUldComponentInfo*)m->Objects)->ComponentType;
         if (name == "_NaviMap")
@@ -477,7 +479,7 @@ internal sealed unsafe partial class NativeDraw
 
     private void PaintGrid(int parent, int index, Surface kind, NativeStyle style, NativeAtlas.Plate* plates, float glow,
         int childIndex = -1, TintOnly tint = TintOnly.No, int symbol = -1,
-        MenuPath* path = null, AtkResNode* leaf = null)
+        MenuPath* path = null, AtkResNode* leaf = null, bool discipline = false)
     {
         if (Count >= undo.Length) return;
         AtkResNode* owner = parent < 0 ? null : unit->UldManager.NodeList[parent];
@@ -489,6 +491,7 @@ internal sealed unsafe partial class NativeDraw
         var n = path != null ? leaf : nested != null ? nested->UldManager.NodeList[index] :
             cm == null ? unit->UldManager.NodeList[index] : cm->UldManager.NodeList[index];
         if (!Visible(n) || n->Type is not (NodeType.NineGrid or NodeType.Image)) return;
+        if (!discipline && InDisciplineStrip(n,owner,child,path)) return;
         for (int i = 0; i < Count; ++i) if (undo[i].Node == n) return;
         var grid = n->Type == NodeType.NineGrid ? (AtkNineGridNode*)n : null;
         var list = grid == null ? ((AtkImageNode*)n)->PartsList : grid->PartsList;
@@ -684,6 +687,8 @@ internal sealed unsafe partial class NativeDraw
         Rollback(0);
         recognition = null;
         iconSheet = null;
+        disciplineOwner = null;
+        stripWidth = 0;
         unit = null;
         Depth = 0;
     }

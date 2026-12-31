@@ -104,9 +104,13 @@ internal static unsafe partial class SurfaceFixChecks
         foreach (string name in new[] { "CharacterClass", "ContentsFinder", "ContentsReplaySetting", "ShopExchangeCurrency", "RecipeNote" })
         {
             frame.Begin(&unit, Group(name), Style, plates, 10, name);
-            Check(track.PartsList == &plates[(int)Surface.Inactive].List &&
-                slide.PartsList == &plates[(int)Surface.Selected].List && Same(&icon,&oldIcon),
-                "Segmented switch preserves small emblems " + name);
+            if (name=="CharacterClass")
+                Check(frame.Count==0 && Same(&track,&beforeTrack) && Same(&slide,&beforeSlide) && Same(&icon,&oldIcon),
+                    "A class switch with no labels or TabsNode must remain native");
+            else
+                Check(track.PartsList == &plates[(int)Surface.Inactive].List &&
+                    slide.PartsList == &plates[(int)Surface.Selected].List && Same(&icon,&oldIcon),
+                    "Segmented switch preserves small emblems " + name);
             frame.Restore();
             Check(Same(&track,&beforeTrack) && Same(&slide,&beforeSlide), "Segmented switch rollback " + name);
             frame.Begin(&unit, Group(name), Style with { Tabs = false }, plates, 11, name);

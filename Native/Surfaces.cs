@@ -236,7 +236,7 @@ internal sealed unsafe partial class NativeDraw
             var n = m->NodeList[j];
             if (!Visible(n)) continue;
             if (hasSymbols && n->Type == NodeType.Image) Symbol(parent, j, cm, n, style);
-            if (!IsComponent(n)) continue;
+            if (!IsComponent(n) || n==disciplineOwner) continue;
             var child = ((AtkComponentNode*)n)->Component;
             if (!Ready(child, (AtkComponentNode*)n)) continue;
             var sub = &child->UldManager;

@@ -1,5 +1,11 @@
 # Sentinel Prism changes
 
+## 0.2.3.5 · Classes/Jobs selector
+
+- Handle the selector before ordinary tabs, buttons and rows. Style both headings, the background and the selected segment together. Keep native artwork and labels when the layout is incomplete or uncertain.
+- Check **Last Classes/Jobs selector** in **/sprism diagnostics** to see which path ran. The result contains no player or UI text.
+- Added tests for alternate layouts, missing parts, selection and restoration. In-game visual verification is pending.
+
 ## 0.2.3.4 · Classes/Jobs
 
 - Give the DoW/DoM and DoH/DoL legends high-contrast text and a dark outline on themed tabs. Handle muted native tints, low caption opacity, nested labels and captions outside the button.

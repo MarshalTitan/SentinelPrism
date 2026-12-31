@@ -74,6 +74,16 @@ internal sealed unsafe partial class NativePrism
         return new(1,true,theme,full+partial+unsupported,full,partial,unsupported,risks,resources,corrected,lastIssue);
     }
 
+    internal string? LastDisciplineStatus()
+    {
+        long now=Environment.TickCount64;
+        if (recent.TryGetValue("CharacterClass",out var page) && now-page.At<=120000 && page.Discipline.Length>0)
+            return page.Discipline;
+        if (recent.TryGetValue("Character",out var host) && now-host.At<=120000 && host.Discipline.Length>0)
+            return host.Discipline;
+        return null;
+    }
+
     internal void ResetReadings()
     {
         recent.Clear();
@@ -125,6 +135,8 @@ internal sealed partial class Feature
         r.Value("Unsupported",d.Unsupported.ToString());
         r.Value("Contrast risks / corrected",$"{d.ContrastRisks} / {d.CorrectedCaptions}",d.ContrastRisks>0 ? Gold : Mint);
         r.Value("Resource warnings",d.ResourceIssues.ToString(),d.ResourceIssues>0 ? Gold : Muted);
+        if (d.Enabled && native?.LastDisciplineStatus() is { } selector)
+            r.Value("Last Classes/Jobs selector",selector);
         if (native?.Deep is { Layouts.Count:>0 } deep)
             r.Value("Missing stock textures",deep.Layouts.Sum(x=>x.MissingTextures).ToString());
         if (r.Button("compareContrast","Check installed layouts")) Control("contrast");

@@ -52,6 +52,7 @@ internal static unsafe partial class SurfaceFixChecks
         var other = text;
         var second = (AtkResNode*)&other;
         second->NodeId = 34;
+        second->X = 164;
         second->ParentNode = (AtkResNode*)&owner;
         var oldOther = other;
         var unrelated = text;
@@ -92,10 +93,19 @@ internal static unsafe partial class SurfaceFixChecks
         button.ButtonBGNode = null;
         second->Color.A = 224;
         other.TextColor.RGBA = 0xfffbf6ef;
+        var oneLabel = other;
         draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
-        Check(draw.Headings == 1 && track.PartsList != &list && second->AddRed == 0 && second->AddGreen == 0 &&
-            second->AddBlue == 0, "A visible widget-owned caption qualifies without saturating light ink");
+        Check(draw.Headings == 0 && track.PartsList == &list && thumb.PartsList == &list && Same(&other,&oneLabel),
+            "One widget-owned caption cannot authorize either plate or a partial ink change");
         draw.Restore();
+        character.TabsNode = null;
+        nodes[0]->Y = 96;
+        draw.Begin(unit, group, Style, plates, 10, "CharacterClass");
+        Check(draw.Count == 0 && track.PartsList == &list && thumb.PartsList == &list && Same(&other,&oneLabel) &&
+            draw.DisciplineStatus.Contains("no separate pair"), "Relocated split switch stays native before TabsNode binds");
+        draw.Restore();
+        nodes[0]->Y = 0;
+        character.TabsNode = &button;
         text = original;
         other = oldOther;
         foreach (var style in new[] { Style with { Tabs = false }, Style with { PackOnly = true }, Style with { Enabled = false } })

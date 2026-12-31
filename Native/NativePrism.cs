@@ -25,7 +25,7 @@ internal sealed unsafe partial class NativePrism : IDisposable
 
     private readonly record struct Reading(long At, int Replacements, int Tints, int Hidden,
         int Active, int Tabs, int Headings, int Icons, bool Canvas, bool Frame, int Buttons, int Popups, int Insets,
-        int Risks,int Corrected,long PendingSince);
+        int Risks,int Corrected,long PendingSince,string Discipline);
     internal readonly Coverage Capture = new();
     internal readonly DeepScan Deep;
     internal readonly Recognition Ledger;
@@ -58,6 +58,7 @@ internal sealed unsafe partial class NativePrism : IDisposable
             long seconds = (now - entry.At) / 1000;
             if (seconds > 120 || !byName.TryGetValue(name,out var current) || !current.Enabled) continue;
             text.AppendLine($"{name} | {seconds}s ago | swaps {entry.Replacements} | tint {entry.Tints} | frame {entry.Frame} | layers removed {entry.Hidden} | insets {entry.Insets} | buttons {entry.Buttons} | popups {entry.Popups} | selected/tabs {entry.Active}/{entry.Tabs} | headings {entry.Headings} | icons {entry.Icons} | protected canvas {entry.Canvas}");
+            if (entry.Discipline.Length!=0) text.AppendLine($"Classes/Jobs selector | {entry.Discipline}");
         }
     }
 
@@ -394,7 +395,7 @@ internal sealed unsafe partial class NativePrism : IDisposable
                     ? prior.PendingSince : now;
             recent[name] = new(now, free.Replaced, free.Count - free.Replaced - free.Hidden,
                 free.Hidden, free.ActiveTabs, free.TabsDrawn, free.Headings, free.SymbolsDrawn, free.Canvas, free.Framed,
-                free.ButtonsDrawn, free.PopupFrames, free.Insets, free.ContrastRisks,free.AdjustedInk,pending);
+                free.ButtonsDrawn, free.PopupFrames, free.Insets, free.ContrastRisks,free.AdjustedInk,pending,free.DisciplineStatus);
             probe.Scans++;
             scans++;
             probe.Windows++;

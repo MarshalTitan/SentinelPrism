@@ -76,6 +76,7 @@ internal sealed unsafe partial class NativeDraw
         var button=child< -1 ? (AtkComponentNode*)Renderer(container->Component,child) :
             child<0 ? null : (AtkComponentNode*)container->Component->UldManager.NodeList[child];
         if (child!=-1 && button==null) return;
+        if (!discipline && InDisciplineStrip(n,(AtkResNode*)container,(AtkResNode*)button,path)) return;
         ref var entry=ref undo[Count];
         entry=new Undo
         {
